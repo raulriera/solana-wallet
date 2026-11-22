@@ -386,7 +386,7 @@ actor PrivateBalances: PrivateBalancing {
             case .mergedDeposit(let amount, let asset, let merge):
                 try saved.recording(depositOf: amount + merge.receivedAmount, of: asset, signature: signature)
                     .recording(merge, signature: signature)
-            case .spend(let spend), .merge(let spend, _), .createCode(let spend, _, _):
+            case .spend(let spend), .merge(let spend, _), .createCode(let spend, _, _, _):
                 try saved.recording(spend, signature: signature)
             case .redeem(let redemption): try saved.recording(depositOf: redemption.lamports, of: .nativeSOL, signature: signature)
             }

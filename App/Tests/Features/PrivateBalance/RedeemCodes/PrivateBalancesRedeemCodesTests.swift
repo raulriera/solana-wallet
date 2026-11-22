@@ -23,8 +23,9 @@ struct PrivateBalancesRedeemCodesTests {
 
         let prepared = try await balances.prepare(.createCode(1_000_000), from: sender.account, on: .devnet)
 
-        let (spend, index, reserve) = try #require(prepared.effect.codeCreation)
+        let (spend, index, code, reserve) = try #require(prepared.effect.codeCreation)
         #expect(index == 1)
+        #expect(code == (try RedeemCode(secret: sender.keys.oneTimeAccount(at: 1).secret, network: .devnet)))
         #expect(reserve == RedeemCodeFixtures.reserve)
         #expect(spend.amount == 1_000_000)
         #expect(spend.receivedAmount == Self.senderLamports - 1_000_000 - reserve)
@@ -489,7 +490,7 @@ struct PrivateBalancesRedeemCodesTests {
     }
 
     private static func index(of transaction: PreparedPrivateTransaction) -> UInt32? {
-        guard case .createCode(_, let index, _) = transaction.effect else { return nil }
+        guard case .createCode(_, let index, _, _) = transaction.effect else { return nil }
         return index
     }
 }

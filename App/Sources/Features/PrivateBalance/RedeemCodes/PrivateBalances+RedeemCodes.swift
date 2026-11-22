@@ -72,11 +72,14 @@ extension PrivateBalances {
         async let treeFee = ShieldedPool.treeFee(of: [treeID], using: client)
         let reserve = try Redemption.reserve(rent: try await rent, treeFee: try await treeFee)
         let index = try await chosenIndex
-        let recipient = try keys.oneTimeAccount(at: index).shieldedAccount.recipient
+        let oneTime = try keys.oneTimeAccount(at: index)
+        let code = try RedeemCode(secret: oneTime.secret, network: network)
+        let recipient = try oneTime.shieldedAccount.recipient
         let spend = try await state.spend(lamports, of: .nativeSOL, to: .fundedTransfer(recipient, publicLamports: reserve),
                                           from: shielded, rpc: client, prover: client)
         return PreparedPrivateTransaction(instructions: spend.instructions, account: account, network: network,
-                                          effect: .createCode(spend, index: index, reserve: reserve), registers: false,
+                                          effect: .createCode(spend, index: index, code: code, reserve: reserve),
+                                          registers: false,
                                           authorities: [.account(account)])
     }
 
@@ -173,13 +176,13 @@ extension PrivateBalances {
     func recordCode(of effect: PreparedPrivateTransaction.Effect, outcome: TransactionOutcome.Status, signature: String,
                     id: String, from generation: Int) async throws {
         switch (effect, outcome) {
-        case (.createCode(let spend, let index, let reserve), .succeeded):
+        case (.createCode(let spend, let index, _, let reserve), .succeeded):
             let record = RedeemCodeRecord(index: index, amount: spend.amount, reserve: reserve, created: .now,
                                           fundingSignature: signature)
             try await update(\.codes, from: generation) {
                 $0[id, default: RedeemCodeLedger(isDiscovered: false)].add(record)
             }
-        case (.createCode(_, let index, _), _):
+        case (.createCode(_, let index, _, _), _):
             try await update(\.codes, from: generation) { $0[id]?.release(index) }
         case (.redeem(let redemption), .succeeded):
             guard let index = redemption.takenBackIndex else { return }

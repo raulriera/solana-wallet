@@ -16,9 +16,10 @@ struct RedeemCodeProposal: TransactionProposal {
 
     /// What the review shows about the transaction.
     nonisolated enum Review: Equatable, Sendable {
-        /// A new code's costs, in lamports: the network fee, the pool's fee for the trees that the spend writes or
-        /// `nil` when there's none, and the public SOL that the code holds to pay for redeeming it.
-        case creation(networkFee: UInt64, privacyFee: UInt64?, redeemFees: UInt64)
+        /// A new code at an index of the code root, which shows once the transaction succeeds, and its costs in
+        /// lamports: the network fee, the pool's fee for the trees that the spend writes or `nil` when there's none,
+        /// and the public SOL that the code holds to pay for redeeming it.
+        case creation(index: UInt32, code: RedeemCode, networkFee: UInt64, privacyFee: UInt64?, redeemFees: UInt64)
         /// The SOL that a redeem or take-back moves into the private balance after the fees that the code pays, in
         /// lamports.
         case redemption(received: UInt64)
@@ -64,9 +65,11 @@ struct RedeemCodeProposal: TransactionProposal {
         let networkFee = try simulation.checkedNetworkFee(lackingFunds: lackingFunds)
         let (review, kind): (Review, TransactionRecord.Kind) =
             switch transaction.effect {
-            case .createCode(_, _, let reserve):
+            case .createCode(_, let index, let code, let reserve):
                 (
                     .creation(
+                        index: index,
+                        code: code,
                         networkFee: networkFee,
                         privacyFee: try simulation.otherFee(of: account.address, paying: 0, receiving: 0).nonZero,
                         redeemFees: reserve

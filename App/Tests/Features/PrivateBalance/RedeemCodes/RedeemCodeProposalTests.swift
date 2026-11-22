@@ -26,12 +26,16 @@ struct RedeemCodeProposalTests {
     )
 
     @Test(arguments: [UInt64(0), RedeemCodeFixtures.treeFee])
-    func `Reviewing a new code shows its fees and the redeem fees it holds`(privacyFee: UInt64) async throws {
+    func `Reviewing a new code shows the code, its fees, and the redeem fees it holds`(privacyFee: UInt64)
+        async throws {
         let model = try await Self.local(.creation, privacyFee: privacyFee).model
+        let keys = try await PrivateBalanceFixtures.keys(for: try await PrivateBalanceFixtures.account())
 
         try await model.runReview()
 
         let expected = RedeemCodeProposal.Review.creation(
+            index: 2,
+            code: try RedeemCode(secret: keys.oneTimeAccount(at: 2).secret, network: .devnet),
             networkFee: Self.networkFee,
             privacyFee: privacyFee.nonZero,
             redeemFees: RedeemCodeFixtures.reserve
