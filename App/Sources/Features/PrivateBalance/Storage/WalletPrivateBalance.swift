@@ -6,10 +6,12 @@ import RPC
 import Transactions
 import Wallet
 
-/// An account's private balance on a network, read and polled while it has observers.
+/// An account's private balance on a network, with its open redeem codes, read and polled while it has observers.
 @MainActor
 @Observable
 final class WalletPrivateBalance {
+    /// The account's redeem codes that nobody has redeemed or taken back, or `nil` before the first read.
+    private(set) var codes: [OutstandingRedeemCode]?
     /// The last read balance, or `nil` before the first read.
     private(set) var status: PrivateBalanceStatus? {
         didSet {
@@ -145,6 +147,7 @@ final class WalletPrivateBalance {
         reading = nil
         lastReadStarted = nil
         status = nil
+        codes = nil
         isStale = false
     }
 
@@ -184,14 +187,17 @@ final class WalletPrivateBalance {
         polling = nil
     }
 
-    /// Reads the balance once, marking it stale if the read fails.
+    /// Reads the balance once, marking it stale if the read fails, then its open codes unless the read follows up on
+    /// pending assets.
     private func read() async {
         let settled = lastSettledMove?.settled
         let started = Date.now
+        let readsCodes = !isFollowingUp
         do {
             let status = try await balances.refresh(account, on: network)
             guard !Task.isCancelled else { return }
             receive(status, settled: settled, started: started)
+            if readsCodes { await readCodes() }
         } catch {
             guard !Task.isCancelled, !isStale(started) else { return }
             guard !(error is CancellationError) else {
@@ -207,6 +213,23 @@ final class WalletPrivateBalance {
             }
             isStale = true
         }
+    }
+
+    /// Reads the open codes while private balances hold a balance, or forgets them otherwise.
+    ///
+    /// A failed read keeps the last codes, and a failure that reading again can't fix pauses polling.
+    private func readCodes() async {
+        guard case .balance? = status else {
+            codes = nil
+            return
+        }
+        do {
+            let codes = try await balances.outstandingCodes(of: account, on: network)
+            guard !Task.isCancelled else { return }
+            self.codes = codes
+        } catch let error as RPCError where !error.isRecoverable {
+            isPollingPaused = true
+        } catch {}
     }
 
     /// Shows a read balance as current, resumes polling, and starts or ends a follow-up on its pending assets.

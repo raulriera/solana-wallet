@@ -228,6 +228,25 @@ struct WalletPrivateBalanceTests {
         try await PrivateBalanceFixtures.status(of: account, in: store, becomes: .balance(available: 0, pending: 0, of: .nativeSOL))
     }
 
+    @Test
+    func `A read of a balance reads its open codes`() async throws {
+        let account = try await PrivateBalanceFixtures.account()
+        let keys = try await PrivateBalanceFixtures.keys(for: account)
+        let registry = try PrivateBalanceFixtures.registry(publishing: keys.shieldedAccount(for: account.address))
+        let id = PrivateBalances.noteID(of: account, on: .devnet)
+        let store = try PrivateBalanceStore.fixture(
+            HTTPResponses.privateNotes(registry: [registry]),
+            keys: StoredValue([account.address.value: keys]),
+            notes: StoredValue([id: NoteSyncState()]),
+            codes: StoredValue([id: RedeemCodeLedger(isDiscovered: true)])
+        )
+
+        let balance = try await PrivateBalanceFixtures.read(account, in: store)
+
+        #expect(balance.status == .balance(available: 0, pending: 0, of: .nativeSOL))
+        #expect(balance.codes == [])
+    }
+
     @Test(arguments: [TransactionRecord.Kind.privateDeposit, .privatePayment])
     func `Pending SOL after a settled private move is read again quickly`(kind: TransactionRecord.Kind) async throws {
         let account = try await PrivateBalanceFixtures.account()
