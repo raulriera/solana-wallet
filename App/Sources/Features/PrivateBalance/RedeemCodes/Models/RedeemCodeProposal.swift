@@ -1,0 +1,86 @@
+import Privacy
+import RPC
+import Transactions
+
+/// A proposed creation, redeem, or take-back of a redeem code.
+struct RedeemCodeProposal: TransactionProposal {
+    /// What the transaction does with a code.
+    nonisolated enum Action: Equatable, Sendable {
+        /// Moves an amount of the account's private asset, in its smallest unit, into a new code.
+        case create(UInt64, of: PrivateAsset)
+        /// Moves a code's SOL into the account's private balance.
+        case redeem(RedeemCode)
+        /// Moves the account's own code at an index back into its private balance.
+        case takeBack(index: UInt32)
+    }
+
+    /// What the review shows about the transaction.
+    nonisolated enum Review: Equatable, Sendable {
+        /// A new code's costs, in lamports: the network fee, the pool's fee for the trees that the spend writes or
+        /// `nil` when there's none, and the public SOL that the code holds to pay for redeeming it.
+        case creation(networkFee: UInt64, privacyFee: UInt64?, redeemFees: UInt64)
+        /// The SOL that a redeem or take-back moves into the private balance after the fees that the code pays, in
+        /// lamports.
+        case redemption(received: UInt64)
+    }
+
+    typealias Error = PrivateBalanceError
+
+    let action: Action
+    let balances: any PrivateBalancing
+
+    var refreshInterval: Duration { .seconds(30) }
+
+    /// Prepares the transaction of the action.
+    ///
+    /// - Parameters:
+    ///   - account: The account whose private balance changes.
+    ///   - network: The network to run on.
+    /// - Returns: The prepared transaction.
+    /// - Throws: ``PrivateBalanceError/preparationFailed`` for a new code of an asset other than SOL, which codes
+    ///   don't hold, or the error of preparing the transaction.
+    func prepare(from account: Account, on network: Network) async throws -> PreparedPrivateTransaction {
+        let request: PrivateTransactionRequest =
+            switch action {
+            case .create(let amount, .nativeSOL): .createCode(amount)
+            case .create: throw PrivateBalanceError.preparationFailed
+            case .redeem(let code): .redeem(code)
+            case .takeBack(let index): .takeBack(index: index)
+            }
+        return try await balances.prepare(request, from: account, on: network)
+    }
+
+    func simulate(
+        _ preparation: PreparedPrivateTransaction,
+        with coordinator: any TransactionCoordinating,
+        from account: Account
+    ) async throws -> ProposedTransaction<Review> {
+        let (simulation, transaction) = try await coordinator.simulate(preparation)
+        let lackingFunds: PrivateBalanceError =
+            switch action {
+            case .create: .insufficientPublicBalanceForFees
+            case .redeem, .takeBack: .codeUnderfunded
+            }
+        let networkFee = try simulation.checkedNetworkFee(lackingFunds: lackingFunds)
+        let (review, kind): (Review, TransactionRecord.Kind) =
+            switch transaction.effect {
+            case .createCode(_, _, let reserve):
+                (
+                    .creation(
+                        networkFee: networkFee,
+                        privacyFee: try simulation.otherFee(of: account.address, paying: 0, receiving: 0).nonZero,
+                        redeemFees: reserve
+                    ),
+                    .codeCreation
+                )
+            case .redeem(let redemption): (.redemption(received: redemption.lamports), .codeRedemption)
+            case .deposit, .mergedDeposit, .spend, .merge: throw PrivateBalanceError.preparationFailed
+            }
+        return ProposedTransaction(
+            simulation: simulation,
+            review: review,
+            kind: kind,
+            settling: PrivateBalanceSettlement(balances: balances, transaction: transaction)
+        )
+    }
+}

@@ -204,10 +204,10 @@ struct LocalBalanceMove {
         self.sockets = sockets
     }
 
-    private static func success(of instructions: [Instruction], paidBy payer: Address, holding held: UInt64,
-                                leaving kept: UInt64,
-                                depositing deposits: [Address: UInt64],
-                                fixture: SigningFixture) throws -> SimulateTransaction.Value {
+    static func success(of instructions: [Instruction], paidBy payer: Address, holding held: UInt64,
+                        leaving kept: UInt64,
+                        depositing deposits: [Address: UInt64],
+                        fixture: SigningFixture) throws -> SimulateTransaction.Value {
         let message = try MessageBuilder().message(instructions: instructions, payer: payer,
                                                    recentBlockhash: fixture.blockhash.value.blockhash,
                                                    configuration: fixture.configuration)
