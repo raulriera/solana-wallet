@@ -7,6 +7,7 @@ import Transactions
 struct RedeemCodeScreen: View {
     @Environment(\.palette) private var palette
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismissParentContainer) private var dismissParentContainer
     @Environment(PrivateBalanceStore.self) private var privateBalances
     /// The last open code that showed, kept on screen after the code closes.
     @State private var shownCode: OutstandingRedeemCode?
@@ -18,11 +19,13 @@ struct RedeemCodeScreen: View {
     let network: Network
     /// The asset that the code holds.
     let asset: Asset
+    /// The code that the account just created, shown until reads find it, or `nil` for a code that reads found.
+    var created: OutstandingRedeemCode?
 
     var body: some View {
         let openCode = privateBalances.balance(for: account, on: network)?.codes?.first { $0.record.index == index }
         Form {
-            if let code = openCode ?? shownCode {
+            if let code = openCode ?? shownCode ?? created {
                 let text = code.code.text
                 let amount = TokenAmount(lamports: code.record.amount)
                 Section {
@@ -60,7 +63,7 @@ struct RedeemCodeScreen: View {
             if let code {
                 shownCode = code
             } else if cancellation == nil {
-                dismiss()
+                closeIfClosed()
             }
         }
         .sheet(item: $cancellation, onDismiss: closeIfClosed) { RedeemCodeReviewSheet(review: $0) }
@@ -79,9 +82,13 @@ struct RedeemCodeScreen: View {
         }
     }
 
-    /// Closes the screen once the code is redeemed or cancelled.
+    /// Closes the screen, or the container of a code that the account just created, once reads find that the code
+    /// was redeemed or cancelled.
     private func closeIfClosed() {
         let codes = privateBalances.balance(for: account, on: network)?.codes
-        if codes?.contains(where: { $0.record.index == index }) == false { dismiss() }
+        guard codes?.contains(where: { $0.record.index == index }) == false, created == nil || shownCode != nil else {
+            return
+        }
+        if created != nil, let dismissParentContainer { dismissParentContainer() } else { dismiss() }
     }
 }

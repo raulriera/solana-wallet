@@ -48,8 +48,10 @@ final class TransactionReviewModel<Proposal: TransactionProposal>: Identifiable 
     @ObservationIgnored private var isStopping = false
     /// Whether a transaction of the running send landed, so that its fees left the account.
     @ObservationIgnored private var hasLanded = false
-    private let account: Account
-    private let network: Network
+    /// The account that signs and pays.
+    let account: Account
+    /// The network that the transaction is sent on.
+    let network: Network
     private let coordinator: any TransactionCoordinating
     private let transactions: TransactionStore
     private let clock: any Clock<Duration>
