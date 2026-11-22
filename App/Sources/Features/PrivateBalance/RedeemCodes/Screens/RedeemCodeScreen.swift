@@ -1,49 +1,87 @@
-import CryptoKit
-import Foundation
 import RPC
 import SwiftUI
 import Transactions
 
-/// Shows an open code as a QR code and as text, with ways to share and copy it.
+/// Shows an open code as a QR code and as text, with ways to share, copy, and cancel it, and closes once the code is
+/// redeemed or cancelled.
 struct RedeemCodeScreen: View {
     @Environment(\.palette) private var palette
-    let code: OutstandingRedeemCode
+    @Environment(\.dismiss) private var dismiss
+    @Environment(PrivateBalanceStore.self) private var privateBalances
+    /// The last open code that showed, kept on screen after the code closes.
+    @State private var shownCode: OutstandingRedeemCode?
+    @State private var cancellation: TransactionReviewModel<RedeemCodeProposal>?
+    /// The error that kept a cancellation's review from starting.
+    @State private var cancellationError: PrivateBalanceError?
+    let index: UInt32
+    let account: Account
+    let network: Network
     /// The asset that the code holds.
     let asset: Asset
 
     var body: some View {
-        let text = code.code.text
+        let openCode = privateBalances.balance(for: account, on: network)?.codes?.first { $0.record.index == index }
         Form {
-            Section {
-                QRCode(text: text)
-                    .listRowBackground(Color.clear)
-            } footer: {
-                Text("Created \(code.record.created, format: .relative(presentation: .named)).",
-                     comment: "Footer under a Cash Code's QR code. The variable is when the code was created, such as 2 days ago.")
-                    .frame(maxWidth: .infinity)
-                    .foregroundStyle(palette.secondaryText)
-            }
-
-            Section("Code") {
-                FullAddress(text: text)
-                Group {
-                    ShareLink(item: text)
-                    CopyButton(text: text)
+            if let code = openCode ?? shownCode {
+                let text = code.code.text
+                let amount = TokenAmount(lamports: code.record.amount)
+                Section {
+                    QRCode(text: text)
+                        .listRowBackground(Color.clear)
+                } footer: {
+                    Text("Created \(code.record.created, format: .relative(presentation: .named)).",
+                         comment: "Footer under a Cash Code's QR code. The variable is when the code was created, such as 2 days ago.")
+                        .frame(maxWidth: .infinity)
+                        .foregroundStyle(palette.secondaryText)
                 }
-                .foregroundStyle(palette.primary)
+
+                Section("Code") {
+                    FullAddress(text: text)
+                    Group {
+                        ShareLink(item: text)
+                        CopyButton(text: text)
+                    }
+                    .foregroundStyle(palette.primary)
+                }
+
+                Section {
+                    Button("Cancel Code", systemImage: "trash", role: .destructive, action: cancel)
+                        .labelStyle(.warning)
+                } footer: {
+                    Text("Returns \(amount, format: .amount(of: asset)) to your private balance.",
+                         comment: "Footer under the button that cancels a Cash Code. The variable is the code's amount with its symbol, such as 0.5 SOL.")
+                        .foregroundStyle(palette.secondaryText)
+                }
+                .navigationTitle(Text(amount, format: .amount(of: asset)))
             }
         }
-        .navigationTitle(Text(TokenAmount(lamports: code.record.amount), format: .amount(of: asset)))
         .toolbarTitleDisplayMode(.inline)
-    }
-}
-
-#Preview {
-    if let code = try? RedeemCode(secret: SymmetricKey(data: Data(repeating: 7, count: 32)), network: .devnet) {
-        let record = RedeemCodeRecord(index: 1, amount: 500_000_000, reserve: 1_341_176,
-                                      created: .now.addingTimeInterval(-2 * 24 * 60 * 60), fundingSignature: "funding")
-        NavigationStack {
-            RedeemCodeScreen(code: OutstandingRedeemCode(record: record, code: code), asset: .nativeSOL)
+        .onChange(of: openCode, initial: true) { _, code in
+            if let code {
+                shownCode = code
+            } else if cancellation == nil {
+                dismiss()
+            }
         }
+        .sheet(item: $cancellation, onDismiss: closeIfClosed) { RedeemCodeReviewSheet(review: $0) }
+        .alert(error: $cancellationError)
+    }
+
+    /// Opens and prepares the review of taking the code back, unless one shows.
+    private func cancel() {
+        guard cancellation == nil else { return }
+        do {
+            let review = try privateBalances.codeReview(.takeBack(index: index), for: account, on: network)
+            review.prepareReview()
+            cancellation = review
+        } catch {
+            cancellationError = .preparationFailed
+        }
+    }
+
+    /// Closes the screen once the code is redeemed or cancelled.
+    private func closeIfClosed() {
+        let codes = privateBalances.balance(for: account, on: network)?.codes
+        if codes?.contains(where: { $0.record.index == index }) == false { dismiss() }
     }
 }

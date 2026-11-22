@@ -91,9 +91,7 @@ struct TokenDetailScreen: View {
 
             if privateAsset == .nativeSOL, let codes = walletPrivateBalance?.codes, !codes.isEmpty {
                 Section {
-                    NavigationLink {
-                        RedeemCodeListScreen(account: account, network: network, asset: holding.asset)
-                    } label: {
+                    NavigationLink(value: RedeemCodeRoute.codes) {
                         Label("Cash Codes", systemImage: "qrcode")
                     }
                     .badge(codes.count)
@@ -107,6 +105,14 @@ struct TokenDetailScreen: View {
             if privateAsset != nil { await privateBalances.refresh(account, on: network) }
         }
         .monospacedDigit()
+        .navigationDestination(for: RedeemCodeRoute.self) { route in
+            switch route {
+            case .codes:
+                RedeemCodeListScreen(account: account, network: network, asset: holding.asset)
+            case .code(let index):
+                RedeemCodeScreen(index: index, account: account, network: network, asset: holding.asset)
+            }
+        }
         .navigationTitle(holding.asset.displayName)
         .toolbarTitleDisplayMode(.inline)
         .toolbar {

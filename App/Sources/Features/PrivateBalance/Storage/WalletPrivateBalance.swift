@@ -188,11 +188,11 @@ final class WalletPrivateBalance {
     }
 
     /// Reads the balance once, marking it stale if the read fails, then its open codes unless the read follows up on
-    /// pending assets.
+    /// pending assets of a move that changed no code.
     private func read() async {
         let settled = lastSettledMove?.settled
         let started = Date.now
-        let readsCodes = !isFollowingUp
+        let readsCodes = !isFollowingUp || [.codeCreation, .codeRedemption].contains(lastSettledMove?.kind)
         do {
             let status = try await balances.refresh(account, on: network)
             guard !Task.isCancelled else { return }
