@@ -215,21 +215,17 @@ final class WalletPrivateBalance {
         }
     }
 
-    /// Reads the open codes while private balances hold a balance, or forgets them otherwise.
-    ///
-    /// A failed read keeps the last codes, and a failure that reading again can't fix pauses polling.
+    /// Reads the open codes while private balances hold a balance, or forgets them otherwise, keeping the last codes if
+    /// the read fails.
     private func readCodes() async {
         guard case .balance? = status else {
             codes = nil
             return
         }
-        do {
-            let codes = try await balances.outstandingCodes(of: account, on: network)
-            guard !Task.isCancelled else { return }
-            self.codes = codes
-        } catch let error as RPCError where !error.isRecoverable {
-            isPollingPaused = true
-        } catch {}
+        guard let codes = try? await balances.outstandingCodes(of: account, on: network), !Task.isCancelled else {
+            return
+        }
+        self.codes = codes
     }
 
     /// Shows a read balance as current, resumes polling, and starts or ends a follow-up on its pending assets.

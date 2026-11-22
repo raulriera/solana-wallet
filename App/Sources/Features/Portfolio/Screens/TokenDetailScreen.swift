@@ -88,8 +88,20 @@ struct TokenDetailScreen: View {
                     refresh: refresh
                 )
             }
+
+            if privateAsset == .nativeSOL, let codes = walletPrivateBalance?.codes, !codes.isEmpty {
+                Section {
+                    NavigationLink {
+                        RedeemCodeListScreen(account: account, network: network, asset: holding.asset)
+                    } label: {
+                        Label("Cash Codes", systemImage: "qrcode")
+                    }
+                    .badge(codes.count)
+                }
+            }
         }
         .animation(.default, value: privateStatus)
+        .animation(.default, value: walletPrivateBalance?.codes?.count)
         .animation(.default, value: isPrivateBalanceStale)
         .task(id: holding.id) {
             if privateAsset != nil { await privateBalances.refresh(account, on: network) }

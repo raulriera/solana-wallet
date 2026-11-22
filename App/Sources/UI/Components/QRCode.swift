@@ -1,7 +1,7 @@
 import CoreImage.CIFilterBuiltins
 import SwiftUI
 
-/// Shows text as a QR code with sharp modules at any size.
+/// Shows text as a QR code with sharp modules on a white card, centered in its row.
 struct QRCode: View {
     let text: String
 
@@ -11,6 +11,10 @@ struct QRCode: View {
                 .interpolation(.none)
                 .resizable()
                 .scaledToFit()
+                .frame(maxWidth: 240)
+                .padding(24)
+                .background(.white, in: .rect(cornerRadius: 24))
+                .frame(maxWidth: .infinity)
         }
     }
 }

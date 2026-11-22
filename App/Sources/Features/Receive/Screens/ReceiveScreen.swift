@@ -11,10 +11,6 @@ struct ReceiveScreen: View {
         Form {
             Section {
                 QRCode(text: address.value)
-                    .frame(maxWidth: 240)
-                    .padding(24)
-                    .background(.white, in: .rect(cornerRadius: 24))
-                    .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)
             } footer: {
                 if network == .devnet {

@@ -68,11 +68,14 @@ struct PortfolioSplitView: View {
                     }
                 } detail: {
                     if let holding = holdings.first(where: { $0.id == selection }) {
-                        TokenDetailScreen(holding: holding, account: account, network: network,
-                                          privateBalance: privateBalance)
-                            .privateBalanceLifecycle()
-                            .animation(.default, value: portfolio?.snapshotRevision)
-                            .refreshable { await refreshDetail(of: holding) }
+                        NavigationStack {
+                            TokenDetailScreen(holding: holding, account: account, network: network,
+                                              privateBalance: privateBalance)
+                                .privateBalanceLifecycle()
+                                .animation(.default, value: portfolio?.snapshotRevision)
+                                .refreshable { await refreshDetail(of: holding) }
+                        }
+                        .id(holding.id)
                     } else {
                         UnavailableScreen(title: "No Token Selected",
                                           message: "Select a token to see its balance and value.",
