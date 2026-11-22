@@ -83,28 +83,46 @@ final class PrivateBalanceStore: Erasable, AccountObserving {
         for account: Account,
         on network: Network
     ) -> BalanceMove? {
+        guard let token = token(of: holding, from: direction.source, for: account, on: network),
+            let asset = PrivateAsset(holding.id)
+        else { return nil }
+        return BalanceMove(
+            direction: direction,
+            token: token,
+            privateAsset: asset,
+            account: account,
+            network: network,
+            balances: privateBalances,
+            transactions: transactions
+        )
+    }
+
+    /// Returns a holding's asset with the amount that one of an account's balances holds, while private balances
+    /// are on.
+    ///
+    /// - Parameters:
+    ///   - holding: The account's public holding of the asset.
+    ///   - source: The balance whose amount the token holds.
+    ///   - account: The account that holds the asset.
+    ///   - network: The network of the account's balances.
+    /// - Returns: The token, or `nil` while private balances are off or unread, for another owner's holding or an
+    ///   asset that private balances don't hold, or without an amount in the balance.
+    func token(
+        of holding: Holding,
+        from source: PaymentModel.Source,
+        for account: Account,
+        on network: Network
+    ) -> PaymentToken? {
         guard let balance = balance(for: account, on: network), let publicBalance = holding.balance,
             let asset = PrivateAsset(holding.id)
         else { return nil }
         switch balance.status {
         case .unregistered?, .balance?:
-            let amount = direction.source == .publicBalance ? publicBalance.amount : balance.available(of: asset)
-            guard let amount,
-                let token = PaymentToken(
-                    holding: holding,
-                    balance: TokenAmount(amount: amount, decimals: publicBalance.decimals),
-                    price: nil
-                )
-            else { return nil }
-            return BalanceMove(
-                direction: direction,
-                token: token,
-                privateAsset: asset,
-                account: account,
-                network: network,
-                balances: privateBalances,
-                transactions: transactions
-            )
+            let amount = source == .publicBalance ? publicBalance.amount : balance.available(of: asset)
+            return amount.flatMap {
+                PaymentToken(holding: holding, balance: TokenAmount(amount: $0, decimals: publicBalance.decimals),
+                             price: nil)
+            }
         case .off?, .unavailable?, nil:
             return nil
         }

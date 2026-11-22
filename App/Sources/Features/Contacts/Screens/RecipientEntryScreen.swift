@@ -1,8 +1,12 @@
 import Accessibility
 import SwiftUI
 
-/// Pastes an address and names it for a new payment or a contact.
+/// Pastes an address and names it for a new payment or a contact, or opens a new Cash Code instead of a payment.
 struct RecipientEntryScreen: View {
+    @Environment(\.palette) private var palette
+    @Environment(\.sendCode) private var sendCode
+    /// The new Cash Code being typed, or `nil` when none is.
+    @State private var codeSend: RedeemCodeSend?
     @Bindable var entry: RecipientEntryModel
     let lists: ContactLists
 
@@ -56,11 +60,26 @@ struct RecipientEntryScreen: View {
                     Text("Add a name to save this address as a contact.")
                 }
             }
+
+            if entry.purpose == .payment, let sendCode, sendCode.isAvailable {
+                Section {
+                    Button("Send with a Cash Code") { codeSend = sendCode() }
+                        .foregroundStyle(palette.primary)
+                } footer: {
+                    Text("No address needed.",
+                         comment: "Footer under the button that pays with a Cash Code instead of an address.")
+                        .foregroundStyle(palette.secondaryText)
+                }
+            }
         }
         .animation(.default, value: rejection)
         .animation(.default, value: warnings)
+        .animation(.default, value: sendCode?.isAvailable)
         .confirmationAction(entry.purpose.confirmationTitle, isEnabled: entry.canConfirm, action: entry.confirm)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .navigationDestination(isPresented: $codeSend.isPresented) {
+            if let codeSend { RedeemCodeAmountScreen(send: codeSend) }
+        }
         .navigationTitle(Text(entry.purpose.title))
         .toolbarTitleDisplayMode(.inline)
         .sensoryFeedback(.error, trigger: entry.rejectionCount)
