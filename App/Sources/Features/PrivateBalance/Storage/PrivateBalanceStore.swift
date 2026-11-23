@@ -147,20 +147,6 @@ final class PrivateBalanceStore: Erasable, AccountObserving {
                                    transactions: transactions)
     }
 
-    /// Creates the review of a transaction with a redeem code.
-    ///
-    /// - Parameters:
-    ///   - action: What the transaction does with the code.
-    ///   - account: The account whose private balance the transaction changes.
-    ///   - network: The network that the transaction runs on.
-    /// - Returns: The transaction's review.
-    /// - Throws: The error of creating the network's transaction coordinator.
-    func codeReview(_ action: RedeemCodeProposal.Action, for account: Account, on network: Network) throws
-        -> TransactionReviewModel<RedeemCodeProposal> {
-        try TransactionReviewModel(RedeemCodeProposal(action: action, balances: privateBalances), from: account,
-                                   on: network, transactions: transactions)
-    }
-
     func erase() async throws {
         for balance in balances.values { balance.erase() }
         balances = [:]

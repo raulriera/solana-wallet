@@ -54,7 +54,7 @@ struct RedeemCodeProposalTests {
         )
         let prepared =
             isRedeem
-            ? try await RedeemCodeProposal(action: .redeem(try RedeemCode(secret: oneTime.secret, network: .devnet)),
+            ? try await RedeemCodeProposal(source: .code(try RedeemCode(secret: oneTime.secret, network: .devnet)),
                                            balances: balances).prepare(from: account, on: .devnet)
             : try await NewRedeemCodeProposal(amount: Self.codeLamports, asset: .nativeSOL, balance: .publicBalance,
                                               balances: balances).prepare(from: account, on: .devnet)
@@ -70,7 +70,7 @@ struct RedeemCodeProposalTests {
         try await model.runReview()
 
         let received = Self.codeLamports + RedeemCodeFixtures.reserve - RedeemCodeFixtures.treeFee - Self.networkFee
-        #expect(model.review == .redemption(.nativeSOL, amount: received, leftoverLamports: 0, turnsOn: false))
+        #expect(model.review == .init(asset: .nativeSOL, amount: received, leftoverLamports: 0, turnsOn: false))
         #expect(model.error == nil)
     }
 
@@ -142,10 +142,10 @@ struct RedeemCodeProposalTests {
         statuses: [GetSignatureStatuses.Response] = []
     ) async throws -> LocalCode<RedeemCodeProposal> {
         try await local(code, simulation: simulation, statuses: statuses) { balances, oneTime in
-            let action: RedeemCodeProposal.Action =
+            let source: RedeemCodeProposal.Source =
                 code == .takeBack
-                ? .takeBack(index: 1) : .redeem(try RedeemCode(secret: oneTime.secret, network: .devnet))
-            return RedeemCodeProposal(action: action, balances: balances)
+                ? .ownCode(index: 1) : .code(try RedeemCode(secret: oneTime.secret, network: .devnet))
+            return RedeemCodeProposal(source: source, balances: balances)
         }
     }
 

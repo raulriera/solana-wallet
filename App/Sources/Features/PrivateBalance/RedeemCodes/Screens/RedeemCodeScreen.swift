@@ -74,7 +74,9 @@ struct RedeemCodeScreen: View {
     /// Opens and prepares the review of taking the code back, unless one shows.
     private func cancel() {
         ReviewOpening(presented: $cancellation, error: $cancellationError) {
-            try privateBalances.codeReview(.takeBack(index: index), for: account, on: network)
+            try privateBalances.review(for: account, on: network) {
+                RedeemCodeProposal(source: .ownCode(index: index), balances: $0)
+            }
         }
     }
 

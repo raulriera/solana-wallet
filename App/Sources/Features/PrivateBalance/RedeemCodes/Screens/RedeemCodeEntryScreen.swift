@@ -70,7 +70,10 @@ struct RedeemCodeEntryScreen: View {
     private func redeem() {
         guard !code.isEmpty else { return }
         ReviewOpening(presented: $redemption, error: $error) {
-            try privateBalances.codeReview(.redeem(try RedeemCode(text: code)), for: account, on: network)
+            let source = RedeemCodeProposal.Source.code(try RedeemCode(text: code))
+            return try privateBalances.review(for: account, on: network) {
+                RedeemCodeProposal(source: source, balances: $0)
+            }
         }
     }
 }

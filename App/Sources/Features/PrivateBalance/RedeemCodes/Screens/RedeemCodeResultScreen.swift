@@ -41,26 +41,20 @@ struct RedeemCodeResultScreen: TransactionResultContent {
 
     /// The result's title, message, and symbol.
     private var card: (title: LocalizedStringResource, message: LocalizedStringResource, systemImage: String) {
-        let action = review.proposal.action
-        switch (action, outcome) {
-        case (_, .succeeded):
-            let received: (amount: TokenAmount, asset: Asset)? =
-                if case .redemption(let asset, let amount, _, _)? = review.review {
-                    (TokenAmount(amount: amount, of: asset.displayAsset), asset.displayAsset)
-                } else {
-                    nil
-                }
+        switch outcome {
+        case .succeeded:
             let title: LocalizedStringResource =
-                if case .takeBack = action { "Code Cancelled" } else { "Code Redeemed" }
-            guard let received else { return (title, "", "checkmark.shield.fill") }
+                if case .ownCode = review.proposal.source { "Code Cancelled" } else { "Code Redeemed" }
+            guard let received = review.review else { return (title, "", "checkmark.shield.fill") }
+            let asset = received.asset.displayAsset
             return (title,
-                    LocalizedStringResource("\(received.amount, format: .amount(of: received.asset)) becomes available in your private balance within a minute.",
+                    LocalizedStringResource("\(TokenAmount(amount: received.amount, of: asset), format: .amount(of: asset)) becomes available in your private balance within a minute.",
                                             comment: "Message after a Cash Code was redeemed or cancelled. The variable is the amount with its symbol, such as 0.5 SOL."),
                     "checkmark.shield.fill")
-        case (_, .failed):
+        case .failed:
             return ("Transaction Failed", "The network rejected this transaction. The code still works.",
                     "exclamationmark.triangle.fill")
-        case (_, .dropped):
+        case .dropped:
             return ("Not Sent", "The code still works.", "xmark.circle.fill")
         }
     }
