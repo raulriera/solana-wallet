@@ -151,10 +151,11 @@ actor PrivateBalances: PrivateBalancing {
             switch request {
             case .deposit, .send, .withdraw:
                 return try await preparedTransfer(request, from: account, on: network, client: client)
-            case .createCode(let lamports):
-                return try await preparedCode(holding: lamports, from: account, on: network, client: client)
-            case .depositCode(let lamports):
-                return try await preparedDepositCode(holding: lamports, from: account, on: network, client: client)
+            case .createCode(let amount, let asset, .privateBalance):
+                return try await preparedCode(holding: amount, of: asset, from: account, on: network, client: client)
+            case .createCode(let amount, let asset, .publicBalance):
+                return try await preparedDepositCode(holding: amount, of: asset, from: account, on: network,
+                                                     client: client)
             case .redeem(let code):
                 return try await preparedRedeem(of: code, into: account, on: network, client: client)
             case .takeBack(let index):
@@ -275,7 +276,7 @@ actor PrivateBalances: PrivateBalancing {
                                                     rpc: client, prover: client)
                     (instructions, effect) = (merge.spend.instructions, .merge(merge.spend, following: merge.following))
                 }
-            case .createCode, .depositCode, .redeem, .takeBack:
+            case .createCode, .redeem, .takeBack:
                 throw Transactions.ValidationError.invalidTransaction
             }
             return PreparedPrivateTransaction(instructions: instructions, account: account, network: network,

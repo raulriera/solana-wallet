@@ -42,27 +42,6 @@ struct RedeemCodeProposalTests {
         #expect(model.error == nil)
     }
 
-    @Test
-    func `A new code of a token fails before any request`() async throws {
-        let account = try await PrivateBalanceFixtures.account()
-        let responses = try RedeemCodeFixtures.responses(accounts: [:], deposits: [])
-        let balances = PrivateBalances.inMemory(
-            keys: StoredValue(),
-            notes: StoredValue(),
-            recovery: try PrivateBalanceFixtures.recoveryStore(),
-            responses: responses
-        )
-        let proposal = RedeemCodeProposal(
-            action: .create(Self.codeLamports, of: .token(.devnetUSDC), from: .privateBalance),
-            balances: balances
-        )
-
-        await #expect(throws: widgets.PrivateBalanceError.preparationFailed) {
-            _ = try await proposal.prepare(from: account, on: .devnet)
-        }
-        #expect(await responses.requests.isEmpty)
-    }
-
     @Test(arguments: [true, false])
     func `A code from the public balance or a redeem turns private balances on first`(isRedeem: Bool) async throws {
         let account = try await PrivateBalanceFixtures.account()

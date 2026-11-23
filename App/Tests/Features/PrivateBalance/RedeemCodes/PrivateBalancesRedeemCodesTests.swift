@@ -21,7 +21,8 @@ struct PrivateBalancesRedeemCodesTests {
         let codes = StoredValue<PrivateBalances.Codes>()
         let balances = try await Self.balances(responses, keys: sender.storedKeys, notes: sender.notes, codes: codes)
 
-        let prepared = try await balances.prepare(.createCode(1_000_000), from: sender.account, on: .devnet)
+        let prepared = try await balances.prepare(.createCode(1_000_000, of: .nativeSOL, from: .privateBalance),
+                                                  from: sender.account, on: .devnet)
 
         let (new, spend) = try #require(prepared.effect.codeCreation)
         let reserve = new.reserve
@@ -58,7 +59,8 @@ struct PrivateBalancesRedeemCodesTests {
         let balances = try await Self.balances(responses, keys: sender.storedKeys, notes: sender.notes, codes: codes)
         let notesBefore = await sender.notes.value
 
-        let prepared = try await balances.prepare(.depositCode(1_000_000), from: sender.account, on: .devnet)
+        let prepared = try await balances.prepare(.createCode(1_000_000, of: .nativeSOL, from: .publicBalance),
+                                                  from: sender.account, on: .devnet)
 
         let oneTime = try sender.keys.oneTimeAccount(at: 0)
         let new = try #require(prepared.effect.codeDeposit)
@@ -86,13 +88,16 @@ struct PrivateBalancesRedeemCodesTests {
         let codes = StoredValue<PrivateBalances.Codes>()
         let balances = try await Self.balances(responses, keys: sender.storedKeys, notes: sender.notes, codes: codes)
 
-        async let preparedFirst = balances.prepare(.createCode(1_000), from: sender.account, on: .devnet)
-        async let preparedSecond = balances.prepare(.createCode(2_000), from: sender.account, on: .devnet)
+        async let preparedFirst = balances.prepare(.createCode(1_000, of: .nativeSOL, from: .privateBalance),
+                                                   from: sender.account, on: .devnet)
+        async let preparedSecond = balances.prepare(.createCode(2_000, of: .nativeSOL, from: .privateBalance),
+                                                    from: sender.account, on: .devnet)
         let (first, second) = try await (preparedFirst, preparedSecond)
         try #require(Set([first, second].compactMap(Self.index(of:))) == [0, 1])
         let dropped = Self.index(of: first) == 0 ? first : second
-        _ = try await balances.complete(dropped, with: PrivateBalanceFixtures.outcome(.dropped))
-        let third = try await balances.prepare(.createCode(3_000), from: sender.account, on: .devnet)
+        _ = try await balances.complete(dropped, with: PrivateBalanceFixtures.confirmation(.dropped))
+        let third = try await balances.prepare(.createCode(3_000, of: .nativeSOL, from: .privateBalance),
+                                               from: sender.account, on: .devnet)
 
         #expect(Self.index(of: third) == 2)
         #expect(await codes.value?[sender.id]?.pending.map(\.index) == [1, 2])
@@ -106,7 +111,7 @@ struct PrivateBalancesRedeemCodesTests {
         let codes = StoredValue([sender.id: RedeemCodeLedger(nextIndex: 40, isDiscovered: true)])
 
         let prepared = try await Self.balances(responses, keys: sender.storedKeys, notes: sender.notes, codes: codes)
-            .prepare(.createCode(1_000), from: sender.account, on: .devnet)
+            .prepare(.createCode(1_000, of: .nativeSOL, from: .privateBalance), from: sender.account, on: .devnet)
 
         #expect(Self.index(of: prepared) == 40)
         #expect(try await RedeemCodeFixtures.tagCounts(of: responses).contains(RedeemCodeScan.choiceBatchSize))
@@ -119,7 +124,8 @@ struct PrivateBalancesRedeemCodesTests {
         let responses = try RedeemCodeFixtures.responses(accounts: [:], deposits: [sender.deposit])
         let codes = StoredValue<PrivateBalances.Codes>()
         let balances = try await Self.balances(responses, keys: sender.storedKeys, notes: sender.notes, codes: codes)
-        let prepared = try await balances.prepare(.createCode(1_000), from: sender.account, on: .devnet)
+        let prepared = try await balances.prepare(.createCode(1_000, of: .nativeSOL, from: .privateBalance),
+                                                  from: sender.account, on: .devnet)
         await codes.failSaving()
 
         await #expect(throws: CocoaError.self) {
@@ -139,7 +145,8 @@ struct PrivateBalancesRedeemCodesTests {
         let balances = try await Self.balances(responses, keys: sender.storedKeys, notes: sender.notes)
 
         await #expect(throws: PrivateBalanceError.tooManyNotes) {
-            try await balances.prepare(.createCode(41_000_000), from: sender.account, on: .devnet)
+            try await balances.prepare(.createCode(41_000_000, of: .nativeSOL, from: .privateBalance),
+                                       from: sender.account, on: .devnet)
         }
         #expect(await PrivateBalanceFixtures.proofRequests(of: responses) == 0)
     }
@@ -151,7 +158,8 @@ struct PrivateBalancesRedeemCodesTests {
         let balances = try await Self.balances(responses, keys: sender.storedKeys, notes: sender.notes)
 
         await #expect(throws: PrivateBalanceError.insufficientBalanceForRedeemFees) {
-            try await balances.prepare(.createCode(Self.senderLamports - 1), from: sender.account, on: .devnet)
+            try await balances.prepare(.createCode(Self.senderLamports - 1, of: .nativeSOL, from: .privateBalance),
+                                       from: sender.account, on: .devnet)
         }
         #expect(await PrivateBalanceFixtures.proofRequests(of: responses) == 0)
     }
@@ -163,7 +171,8 @@ struct PrivateBalancesRedeemCodesTests {
         let codes = StoredValue<PrivateBalances.Codes>()
 
         await #expect(throws: PrivateBalanceError.turnedOff) {
-            try await Self.balances(responses, codes: codes).prepare(.createCode(1_000), from: account, on: .devnet)
+            try await Self.balances(responses, codes: codes)
+                .prepare(.createCode(1_000, of: .nativeSOL, from: .privateBalance), from: account, on: .devnet)
         }
         #expect(await codes.value == nil)
         #expect(await PrivateBalanceFixtures.proofRequests(of: responses) == 0)

@@ -39,15 +39,12 @@ struct RedeemCodeProposal: TransactionProposal {
     ///   - account: The account whose private balance changes.
     ///   - network: The network to run on.
     /// - Returns: The prepared transaction.
-    /// - Throws: ``PrivateBalanceError/preparationFailed`` for a new code of an asset other than SOL, which codes
-    ///   don't hold; ``PrivateBalanceError/turnedOff`` when the person cancels turning private balances on; or the
-    ///   error of turning them on or of preparing the transaction.
+    /// - Throws: ``PrivateBalanceError/turnedOff`` when the person cancels turning private balances on, or the error of
+    ///   turning them on or of preparing the transaction.
     func prepare(from account: Account, on network: Network) async throws -> PreparedPrivateTransaction {
         let request: PrivateTransactionRequest =
             switch action {
-            case .create(let amount, .nativeSOL, .privateBalance): .createCode(amount)
-            case .create(let amount, .nativeSOL, .publicBalance): .depositCode(amount)
-            case .create: throw PrivateBalanceError.preparationFailed
+            case .create(let amount, let asset, let balance): .createCode(amount, of: asset, from: balance)
             case .redeem(let code): .redeem(code)
             case .takeBack(let index): .takeBack(index: index)
             }

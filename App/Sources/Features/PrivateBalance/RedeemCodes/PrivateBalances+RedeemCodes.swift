@@ -49,29 +49,31 @@ extension PrivateBalances {
         }
     }
 
-    /// Builds the spend that funds a new redeem code.
+    /// Builds the spend of the account's private balance that funds a new redeem code.
     ///
     /// - Parameters:
-    ///   - lamports: The code's private SOL, in lamports.
+    ///   - amount: The amount that the code holds, in the asset's smallest unit.
+    ///   - asset: The asset that the code holds.
     ///   - account: The account that creates the code, signs, and pays.
     ///   - network: The network of the account's private balance.
     ///   - client: The network's client.
     /// - Returns: The prepared spend.
     /// - Throws: A ``PrivateBalanceError``, or a validation, storage, provider, proof, or cancellation error.
-    func preparedCode(holding lamports: UInt64, from account: Account, on network: Network,
+    func preparedCode(holding amount: UInt64, of asset: PrivateAsset, from account: Account, on network: Network,
                       client: Client) async throws -> PreparedPrivateTransaction {
-        guard lamports > 0 else { throw Transactions.ValidationError.invalidAmount }
+        guard amount > 0 else { throw Transactions.ValidationError.invalidAmount }
         let generation = generation
         let id = Self.noteID(of: account, on: network)
         async let synced = sharedSync(of: account, on: network)
         async let rent = ShieldedPool.registryRecordRent(using: client)
         guard let keys = try await keyRecord(of: account, from: generation) else { throw PrivateBalanceError.turnedOff }
         async let chosenIndex = heldIndex(of: id, from: keys, generation: generation, client: client)
-        let (shielded, state, _) = try await notes(after: synced, for: .createCode(lamports), client: client)
+        let request = PrivateTransactionRequest.createCode(amount, of: asset, from: .privateBalance)
+        let (shielded, state, _) = try await notes(after: synced, for: request, client: client)
         guard let treeID = state.outputTreeID else { throw PrivateBalanceError.unavailable }
         let index = try await chosenIndex
         let oneTime = try keys.oneTimeAccount(at: index)
-        let new = try await newCode(at: index, of: oneTime, holding: lamports, of: .nativeSOL, rent: try await rent,
+        let new = try await newCode(at: index, of: oneTime, holding: amount, of: asset, rent: try await rent,
                                     treeID: treeID, network: network, client: client)
         let spendable = state.spendableAmount(of: new.asset)
         if spendable >= new.amount, spendable - new.amount < new.reserve {
@@ -86,11 +88,12 @@ extension PrivateBalances {
                                           authorities: [.account(account)])
     }
 
-    /// Builds the deposit of public SOL that funds a new redeem code, with the reserve that pays for redeeming it, in
-    /// one transaction that needs no proof and leaves the account's private balance as it is.
+    /// Builds the deposit from the account's public balance that funds a new redeem code, with the reserve that pays
+    /// for redeeming it, in one transaction that needs no proof and leaves the account's private balance as it is.
     ///
     /// - Parameters:
-    ///   - lamports: The code's private SOL, in lamports.
+    ///   - amount: The amount that the code holds, in the asset's smallest unit.
+    ///   - asset: The asset that the code holds.
     ///   - account: The account that creates the code, signs, and pays.
     ///   - network: The network of the code.
     ///   - client: The network's client.
@@ -98,9 +101,9 @@ extension PrivateBalances {
     /// - Throws: ``PrivateBalanceError/turnedOff`` without private-balance keys on this device,
     ///   ``PrivateBalanceError/unavailable`` without a tree for new notes, or a validation, storage, provider, or
     ///   cancellation error.
-    func preparedDepositCode(holding lamports: UInt64, from account: Account, on network: Network,
-                             client: Client) async throws -> PreparedPrivateTransaction {
-        guard lamports > 0 else { throw Transactions.ValidationError.invalidAmount }
+    func preparedDepositCode(holding amount: UInt64, of asset: PrivateAsset, from account: Account,
+                             on network: Network, client: Client) async throws -> PreparedPrivateTransaction {
+        guard amount > 0 else { throw Transactions.ValidationError.invalidAmount }
         let generation = generation
         let id = Self.noteID(of: account, on: network)
         async let rent = ShieldedPool.registryRecordRent(using: client)
@@ -110,7 +113,7 @@ extension PrivateBalances {
         let codeAccount = try oneTime.shieldedAccount
         let codeState = try await NoteSyncState().synced(for: codeAccount, rpc: client, indexer: client)
         guard let treeID = codeState.outputTreeID else { throw PrivateBalanceError.unavailable }
-        let new = try await newCode(at: index, of: oneTime, holding: lamports, of: .nativeSOL, rent: try await rent,
+        let new = try await newCode(at: index, of: oneTime, holding: amount, of: asset, rent: try await rent,
                                     treeID: treeID, network: network, client: client)
         let instructions = [
             try ShieldedPool.deposit(new.amount, of: new.asset, from: account.address, to: try codeAccount.recipient,
@@ -238,8 +241,7 @@ extension PrivateBalances {
                     id: String, from generation: Int) async throws {
         switch (effect, outcome) {
         case (.createCode(let new, _), .succeeded), (.depositCode(let new), .succeeded):
-            let record = RedeemCodeRecord(index: new.index, amount: new.amount, reserve: new.reserve, created: .now,
-                                          fundingSignature: signature)
+            let record = RedeemCodeRecord(new, created: .now, fundingSignature: signature)
             try await update(\.codes, from: generation) {
                 $0[id, default: RedeemCodeLedger(isDiscovered: false)].add(record)
             }
