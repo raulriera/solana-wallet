@@ -65,6 +65,29 @@ struct RedeemCodeProposalTests {
         #expect(await responses.requests.isEmpty)
     }
 
+    @Test
+    func `Redeeming with private balances off turns them on and registers the account`() async throws {
+        let account = try await PrivateBalanceFixtures.account()
+        let oneTime = try await PrivateBalanceFixtures.keys(for: account).oneTimeAccount(at: 1)
+        let keys = StoredValue<PrivateBalances.Keys>()
+        let balances = PrivateBalances.inMemory(
+            keys: keys,
+            notes: StoredValue(),
+            recovery: try PrivateBalanceFixtures.recoveryStore(),
+            responses: try RedeemCodeFixtures.responses(
+                accounts: [oneTime.address: RedeemCodeFixtures.systemAccount(lamports: RedeemCodeFixtures.reserve)],
+                deposits: [try RedeemCodeFixtures.deposit(Self.codeLamports, to: oneTime, leafIndex: 3)]
+            )
+        )
+        let code = try RedeemCode(secret: oneTime.secret, network: .devnet)
+
+        let prepared = try await RedeemCodeProposal(action: .redeem(code), balances: balances)
+            .prepare(from: account, on: .devnet)
+
+        #expect(prepared.registers)
+        #expect(await keys.value?[account.address.value] != nil)
+    }
+
     @Test(arguments: [Code.redeem, .takeBack])
     func `Reviewing a redeem or take-back shows what reaches the private balance`(code: Code) async throws {
         let model = try await Self.local(code).model
