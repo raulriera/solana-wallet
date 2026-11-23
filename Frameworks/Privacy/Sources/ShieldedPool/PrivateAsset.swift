@@ -60,12 +60,7 @@ extension PrivateAsset {
     }
 
     /// The asset that private balances hold.
-    public var asset: Asset.ID {
-        switch self {
-        case .nativeSOL: .nativeSOL
-        case .token(let token): .token(mint: token.mint.address)
-        }
-    }
+    public var asset: Asset.ID { displayAsset.id }
 
     /// The asset that private balances hold, with the mint's decimals and metadata for a token.
     public var displayAsset: Asset {

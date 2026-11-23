@@ -48,11 +48,7 @@ struct NewRedeemCodeProposal: TransactionProposal {
         from account: Account
     ) async throws -> ProposedTransaction<Review> {
         let (simulation, transaction) = try await coordinator.simulate(preparation)
-        let lackingFunds: PrivateBalanceError =
-            switch balance {
-            case .privateBalance: .insufficientPublicBalanceForFees
-            case .publicBalance: .insufficientPublicBalance
-            }
+        let lackingFunds = PrivateBalanceError.lackingPublicSOL(moving: amount, of: asset, from: balance)
         let networkFee = try simulation.checkedNetworkFee(lackingFunds: lackingFunds)
         let (newCode, paid): (NewRedeemCode, UInt64) =
             switch transaction.effect {

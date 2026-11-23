@@ -1,4 +1,5 @@
 import Foundation
+import Privacy
 
 /// A private-balance error that an alert explains.
 nonisolated enum PrivateBalanceError: TransactionReviewError, CaseIterable {
@@ -101,4 +102,21 @@ nonisolated enum PrivateBalanceError: TransactionReviewError, CaseIterable {
     }
 
     var canRetry: Bool { [.preparationFailed, .notSent, .notFinished].contains(self) }
+}
+
+extension PrivateBalanceError {
+    /// Returns the error for an account whose public SOL doesn't cover a transaction that moves an amount of an asset
+    /// out of one of its balances.
+    ///
+    /// - Parameters:
+    ///   - amount: The amount that moves, in the asset's smallest unit.
+    ///   - asset: The asset that moves.
+    ///   - source: The balance that the amount leaves.
+    /// - Returns: ``insufficientPublicBalance`` when the public SOL also pays the amount, or
+    ///   ``insufficientPublicBalanceForFees`` when it pays only the fees.
+    static func lackingPublicSOL(moving amount: UInt64, of asset: PrivateAsset, from source: PaymentModel.Balance)
+        -> Self {
+        source == .publicBalance && asset.lamports(moving: amount) > 0
+            ? .insufficientPublicBalance : .insufficientPublicBalanceForFees
+    }
 }

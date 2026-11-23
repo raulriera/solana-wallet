@@ -99,11 +99,8 @@ struct BalanceMoveProposal: TransactionProposal {
     func simulate(_ preparation: PreparedPrivateTransaction, with coordinator: any TransactionCoordinating,
                   from account: Account) async throws -> ProposedTransaction<Review> {
         let (simulation, transaction) = try await coordinator.simulate(preparation)
-        let lackingFunds: PrivateBalanceError =
-            switch direction {
-            case .toPrivate where privateAsset == .nativeSOL: .insufficientPublicBalance
-            case .toPrivate, .toPublic, .toRecipient: .insufficientPublicBalanceForFees
-            }
+        let lackingFunds = PrivateBalanceError.lackingPublicSOL(moving: sent.amount, of: privateAsset,
+                                                                from: direction.source)
         let networkFee = try simulation.checkedNetworkFee(lackingFunds: lackingFunds)
         let movedLamports = privateAsset.lamports(moving: sent.amount)
         let review: Review

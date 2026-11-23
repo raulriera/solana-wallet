@@ -319,5 +319,4 @@ final class PaymentModel {
                                     comment: "Line under an amount that leaves the private balance. The variable is the available private balance in the unit of the amount, such as 1.2 SOL or $172.64.")
         }
     }
-
 }

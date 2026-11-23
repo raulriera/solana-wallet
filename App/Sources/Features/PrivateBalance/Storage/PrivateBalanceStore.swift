@@ -101,11 +101,9 @@ final class PrivateBalanceStore: Erasable, AccountObserving {
     ///   either balance.
     func newCode(of holding: Holding, for account: Account, on network: Network)
         -> PrivateAmount<NewRedeemCodePurpose>? {
-        guard let balance = balance(for: account, on: network), let status = balance.status, status != .unavailable,
-            let asset = PrivateAsset(holding.id)
-        else { return nil }
-        let source: PaymentModel.Balance = balance.available(of: asset) == nil ? .publicBalance : .privateBalance
-        guard let code = amount(.newCode(from: source), of: holding, for: account, on: network),
+        guard let status = balance(for: account, on: network)?.status, status != .unavailable,
+            let code = amount(.newCode(from: .privateBalance), of: holding, for: account, on: network)
+                ?? amount(.newCode(from: .publicBalance), of: holding, for: account, on: network),
             code.payment.token.balance.amount > 0
         else { return nil }
         return code

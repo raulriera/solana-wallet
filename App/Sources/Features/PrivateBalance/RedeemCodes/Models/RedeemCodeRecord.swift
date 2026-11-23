@@ -27,9 +27,7 @@ nonisolated extension RedeemCodeRecord {
         self.init(index: new.index, asset: new.asset, amount: new.amount, reserve: new.reserve, created: created,
                   fundingSignature: fundingSignature)
     }
-}
 
-nonisolated extension RedeemCodeRecord {
     /// The amount that the code holds, with its asset's decimals.
     var tokenAmount: TokenAmount { TokenAmount(amount: amount, of: asset.displayAsset) }
 }
