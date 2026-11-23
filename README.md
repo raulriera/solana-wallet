@@ -11,11 +11,30 @@ Learn more at [raul.xyz/wallet](https://raul.xyz/wallet).
 - **Send and receive.** Send SOL and tokens to contacts, your own accounts, or recent recipients. The review shows the balance changes and warns about look-alike addresses, program addresses, and first payments. Receive with a QR code.
 - **Your choice of RPC.** Use public Solana RPC with no key, a built-in provider with your own API key, or any HTTPS RPC URL.
 - **Private balances.** Hold SOL, USDC, and USDT in a private balance, and send privately to another person's private balance.
+- **Cash Codes.** Send SOL as a code that someone redeems into their private balance, without knowing their address.
 - **No spam tokens.** Your list shows only the tokens you add, so airdropped spam never appears. SPL Token and Token-2022 both work.
 - **Prices on your terms.** Use the built-in price source, your own price server, or no prices at all. Values show in the currency you pick.
 - **Themes.** Choose a built-in theme, or make a theme pack with your own colors, font design, and images. See [Build a theme pack](Frameworks/Themes/README.md#build-a-theme-pack).
 - **Several accounts.** One recovery phrase holds several accounts. Add, rename, and delete them in Settings.
 - **Made for big screens.** Open several windows on iPad and iPhone Duo. Each window keeps its own account and its own place.
+
+## Cash Codes
+
+A Cash Code holds SOL in a one-time account that only the code can spend, plus the fees of redeeming it, so the person who redeems it pays nothing. Anyone with the code can take its SOL until it is redeemed or cancelled.
+
+```mermaid
+flowchart TD
+    A[Sender types an amount] --> B{Private SOL available?}
+    B -- Yes --> C[Private spend funds the code]
+    B -- No --> D[Public deposit funds the code]
+    C --> E[Code shows as a QR code and text]
+    D --> E
+    E --> F{Who uses the code?}
+    F -- Someone else --> G[Redeem: the code signs and pays the fees]
+    F -- The sender --> H[Cancel: the sender takes it back]
+    G --> I[SOL in the redeemer's private balance]
+    H --> J[SOL back in the sender's private balance]
+```
 
 ## Requirements
 
