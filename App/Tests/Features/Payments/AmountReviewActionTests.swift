@@ -6,7 +6,7 @@ import Transactions
 @testable import widgets
 
 @MainActor
-struct BalanceMoveReviewActionTests {
+struct AmountReviewActionTests {
     @MainActor
     private final class Presented {
         var presented: TransactionReviewModel<BalanceMoveProposal>?
@@ -77,9 +77,9 @@ struct BalanceMoveReviewActionTests {
         return try #require(model.sheet?.move)
     }
 
-    private static func action(for move: BalanceMove, presented: Presented) -> BalanceMoveReviewAction {
-        BalanceMoveReviewAction(move: move,
-                                presented: Binding { presented.presented } set: { presented.presented = $0 },
-                                error: Binding { presented.error } set: { presented.error = $0 })
+    private static func action(for move: BalanceMove, presented: Presented) -> AmountReviewAction<BalanceMove> {
+        AmountReviewAction(amount: move,
+                           presented: Binding { presented.presented } set: { presented.presented = $0 },
+                           error: Binding { presented.error } set: { presented.error = $0 })
     }
 }

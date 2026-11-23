@@ -39,7 +39,9 @@ struct PrivateSendSheet: View {
             .toolbarTitleDisplayMode(.inline)
             .cancellationAction()
             .navigationDestination(isPresented: $move.isPresented) {
-                if let move { BalanceMoveScreen(move: move) }
+                if let move {
+                    ReviewableAmountScreen<BalanceMove, BalanceMoveReviewScreen, BalanceMoveResultScreen>(amount: move)
+                }
             }
             .onChange(of: selection) { _, address in
                 move = address.flatMap {

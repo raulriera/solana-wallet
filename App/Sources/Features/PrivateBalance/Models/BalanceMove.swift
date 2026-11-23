@@ -4,7 +4,7 @@ import RPC
 
 /// A move of an account's asset between its public and private balances, or to a recipient's private balance, with the amount being typed.
 @MainActor
-struct BalanceMove: Identifiable {
+struct BalanceMove: Identifiable, ReviewableAmount {
     let direction: BalanceMoveProposal.Direction
     /// The pool's asset of the token that moves.
     let privateAsset: PrivateAsset
@@ -16,6 +16,8 @@ struct BalanceMove: Identifiable {
     let transactions: TransactionStore
 
     var id: ObjectIdentifier { ObjectIdentifier(payment) }
+
+    var title: LocalizedStringResource { direction.title(of: payment.token.asset.displaySymbol) }
 
     /// Creates a move with an empty amount.
     ///
