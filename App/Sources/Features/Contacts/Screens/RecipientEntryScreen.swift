@@ -6,7 +6,7 @@ struct RecipientEntryScreen: View {
     @Environment(\.palette) private var palette
     @Environment(\.sendCode) private var sendCode
     /// The new Cash Code being typed, or `nil` when none is.
-    @State private var codeSend: RedeemCodeSend?
+    @State private var codeSend: PrivateAmount<NewRedeemCodePurpose>?
     @Bindable var entry: RecipientEntryModel
     let lists: ContactLists
 
@@ -79,9 +79,9 @@ struct RecipientEntryScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationDestination(isPresented: $codeSend.isPresented) {
             if let codeSend {
-                ReviewableAmountScreen<RedeemCodeSend, NewRedeemCodeReviewScreen, NewRedeemCodeResultScreen>(
-                    amount: codeSend
-                )
+                ReviewableAmountScreen<
+                    PrivateAmount<NewRedeemCodePurpose>, NewRedeemCodeReviewScreen, NewRedeemCodeResultScreen
+                >(amount: codeSend)
             }
         }
         .navigationTitle(Text(entry.purpose.title))

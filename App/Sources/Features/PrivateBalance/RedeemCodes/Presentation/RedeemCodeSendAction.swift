@@ -20,10 +20,10 @@ struct RedeemCodeSendAction {
     /// Opens a new code with an empty amount.
     ///
     /// - Returns: The new code, or `nil` without an amount of the asset.
-    func callAsFunction() -> RedeemCodeSend? {
+    func callAsFunction() -> PrivateAmount<NewRedeemCodePurpose>? {
         funding.map {
-            RedeemCodeSend(token: $0.token, source: $0.source, privateAsset: privateAsset, account: account,
-                           network: network, privateBalances: privateBalances)
+            PrivateAmount(.newCode(from: $0.source), token: $0.token, privateAsset: privateAsset, account: account,
+                          network: network, privateBalances: privateBalances)
         }
     }
 
