@@ -71,6 +71,10 @@ extension PrivateBalances {
         guard let treeID = state.outputTreeID else { throw PrivateBalanceError.unavailable }
         async let treeFee = ShieldedPool.treeFee(of: [treeID], using: client)
         let reserve = try Redemption.reserve(rent: try await rent, treeFee: try await treeFee)
+        let spendable = state.spendableAmount(of: .nativeSOL)
+        if spendable >= lamports, spendable - lamports < reserve {
+            throw PrivateBalanceError.insufficientBalanceForRedeemFees
+        }
         let index = try await chosenIndex
         let oneTime = try keys.oneTimeAccount(at: index)
         let code = try RedeemCode(secret: oneTime.secret, network: network)
