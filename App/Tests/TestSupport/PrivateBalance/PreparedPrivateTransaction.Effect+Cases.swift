@@ -10,9 +10,12 @@ extension PreparedPrivateTransaction.Effect {
         if case .merge(let spend, let following) = self { (spend, following) } else { nil }
     }
 
-    var codeCreation: (spend: PrivateSpend, index: UInt32, code: RedeemCode, reserve: UInt64)? {
-        guard case .createCode(let spend, let index, let code, let reserve) = self else { return nil }
-        return (spend, index, code, reserve)
+    var codeCreation: (new: NewRedeemCode, spend: PrivateSpend)? {
+        if case .createCode(let new, let spend) = self { (new, spend) } else { nil }
+    }
+
+    var codeDeposit: NewRedeemCode? {
+        if case .depositCode(let new) = self { new } else { nil }
     }
 
     var redemption: Redemption? {

@@ -357,9 +357,6 @@ actor PrivateBalances: PrivateBalancing {
 
     /// Records a settled outcome in an account's notes and codes, unless ``removeAll()`` ran after `generation`.
     ///
-    /// A succeeded deposit that merges notes spends the merged notes and keeps the merged total and the deposit
-    /// pending as the transaction's one pending amount.
-    ///
     /// - Parameters:
     ///   - transaction: The prepared transaction.
     ///   - outcome: Whether it succeeded, failed, or was dropped.
@@ -371,36 +368,41 @@ actor PrivateBalances: PrivateBalancing {
     private func record(_ transaction: PreparedPrivateTransaction, outcome: TransactionOutcome.Status,
                         signature: String, id: String, from generation: Int) async throws -> PrivateBalanceStatus {
         guard generation == self.generation else { throw CancellationError() }
-        let changesNotes = if case .depositCode = transaction.effect { false } else { true }
-        guard outcome == .succeeded, changesNotes else {
-            async let savedKeys = keyRecord(of: transaction.account, from: generation)
-            async let savedNotes = rebuilding(\.notes, from: generation) { try await $0.load() }
-            async let releasedCode: Void = recordCode(of: transaction.effect, outcome: outcome, signature: signature,
-                                                      id: id, from: generation)
-            let (keyRecord, entries, _) = try await (savedKeys, savedNotes, releasedCode)
-            guard keyRecord != nil else { return .off(isRegistered: false) }
-            return entries?[id].map(PrivateBalanceStatus.balance(of:)) ?? .unregistered
-        }
         let effect = transaction.effect
-        async let recordedNotes = update(\.notes, from: generation) { entries in
-            let saved = entries[id] ?? NoteSyncState()
-            let state = switch effect {
-            case .deposit(let amount, let asset): try saved.recording(depositOf: amount, of: asset, signature: signature)
-            case .mergedDeposit(let amount, let asset, let merge):
-                try saved.recording(depositOf: amount + merge.receivedAmount, of: asset, signature: signature)
-                    .recording(merge, signature: signature)
-            case .spend(let spend), .merge(let spend, _), .createCode(let spend, _, _, _):
-                try saved.recording(spend, signature: signature)
-            case .redeem(let redemption): try saved.recording(depositOf: redemption.lamports, of: .nativeSOL, signature: signature)
-            case .depositCode: saved
+        async let recordedNotes = recordedNotes(of: effect, outcome: outcome, signature: signature, id: id,
+                                                from: generation)
+        async let recordedCodes: Void = recordCode(of: effect, outcome: outcome, signature: signature, id: id,
+                                                   from: generation)
+        let (recorded, _) = try await (recordedNotes, recordedCodes)
+        if let recorded { return .balance(of: recorded) }
+        async let savedKeys = keyRecord(of: transaction.account, from: generation)
+        async let savedNotes = rebuilding(\.notes, from: generation) { try await $0.load() }
+        let (keyRecord, entries) = try await (savedKeys, savedNotes)
+        guard keyRecord != nil else { return .off(isRegistered: false) }
+        return entries?[id].map(PrivateBalanceStatus.balance(of:)) ?? .unregistered
+    }
+
+    /// Records a succeeded transaction's change to an account's notes.
+    ///
+    /// - Parameters:
+    ///   - effect: The transaction's effect.
+    ///   - outcome: Whether it succeeded, failed, or was dropped.
+    ///   - signature: The transaction's signature.
+    ///   - id: The account's notes entry on the network.
+    ///   - generation: The ``generation`` when the completion started.
+    /// - Returns: The notes afterward, or `nil` when the transaction didn't succeed or its effect leaves them as they
+    ///   are.
+    /// - Throws: `CancellationError` if ``removeAll()`` ran after `generation`, or a storage error.
+    private func recordedNotes(of effect: PreparedPrivateTransaction.Effect, outcome: TransactionOutcome,
+                               signature: String, id: String, from generation: Int) async throws -> NoteSyncState? {
+        guard outcome == .succeeded else { return nil }
+        return try await update(\.notes, from: generation) { entries in
+            guard let state = try effect.recording(in: entries[id] ?? NoteSyncState(), signature: signature) else {
+                return nil
             }
             entries[id] = state
             return state
         }
-        async let recordedCodes: Void = recordCode(of: effect, outcome: outcome, signature: signature, id: id,
-                                                   from: generation)
-        let (recorded, _) = try await (recordedNotes, recordedCodes)
-        return .balance(of: recorded)
     }
 
     /// Waits until no task that `running` returns is still running.

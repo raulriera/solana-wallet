@@ -69,21 +69,20 @@ extension PrivateBalances {
         async let chosenIndex = heldIndex(of: id, from: keys, generation: generation, client: client)
         let (shielded, state, _) = try await notes(after: synced, for: .createCode(lamports), client: client)
         guard let treeID = state.outputTreeID else { throw PrivateBalanceError.unavailable }
-        async let treeFee = ShieldedPool.treeFee(of: [treeID], using: client)
-        let reserve = try Redemption.reserve(rent: try await rent, treeFee: try await treeFee)
-        let spendable = state.spendableAmount(of: .nativeSOL)
-        if spendable >= lamports, spendable - lamports < reserve {
-            throw PrivateBalanceError.insufficientBalanceForRedeemFees
-        }
         let index = try await chosenIndex
         let oneTime = try keys.oneTimeAccount(at: index)
-        let code = try RedeemCode(secret: oneTime.secret, network: network)
-        let recipient = try oneTime.shieldedAccount.recipient
-        let spend = try await state.spend(lamports, of: .nativeSOL, to: .fundedTransfer(recipient, publicLamports: reserve),
-                                          from: shielded, rpc: client, prover: client)
+        let new = try await newCode(at: index, of: oneTime, holding: lamports, of: .nativeSOL, rent: try await rent,
+                                    treeID: treeID, network: network, client: client)
+        let spendable = state.spendableAmount(of: new.asset)
+        if spendable >= new.amount, spendable - new.amount < new.reserve {
+            throw PrivateBalanceError.insufficientBalanceForRedeemFees
+        }
+        let funding = PrivateSpend.Destination.fundedTransfer(try oneTime.shieldedAccount.recipient,
+                                                               publicLamports: new.reserve)
+        let spend = try await state.spend(new.amount, of: new.asset, to: funding, from: shielded, rpc: client,
+                                          prover: client)
         return PreparedPrivateTransaction(instructions: spend.instructions, account: account, network: network,
-                                          effect: .createCode(spend, index: index, code: code, reserve: reserve),
-                                          registers: false,
+                                          effect: .createCode(new, spend: spend), registers: false,
                                           authorities: [.account(account)])
     }
 
@@ -111,20 +110,38 @@ extension PrivateBalances {
         let codeAccount = try oneTime.shieldedAccount
         let codeState = try await NoteSyncState().synced(for: codeAccount, rpc: client, indexer: client)
         guard let treeID = codeState.outputTreeID else { throw PrivateBalanceError.unavailable }
-        let treeFee = try await ShieldedPool.treeFee(of: [treeID], using: client)
-        let reserve = try Redemption.reserve(rent: try await rent, treeFee: treeFee)
+        let new = try await newCode(at: index, of: oneTime, holding: lamports, of: .nativeSOL, rent: try await rent,
+                                    treeID: treeID, network: network, client: client)
         let instructions = [
-            try ShieldedPool.deposit(lamports, of: .nativeSOL, from: account.address, to: try codeAccount.recipient,
+            try ShieldedPool.deposit(new.amount, of: new.asset, from: account.address, to: try codeAccount.recipient,
                                      treeID: treeID),
             try SystemProgram.transfer(from: account.address, to: try keys.oneTimeAddress(at: index),
-                                       lamports: reserve),
+                                       lamports: new.reserve),
         ]
         return PreparedPrivateTransaction(instructions: instructions, account: account, network: network,
-                                          effect: .depositCode(lamports, index: index,
-                                                               code: try RedeemCode(secret: oneTime.secret,
-                                                                                    network: network),
-                                                               reserve: reserve),
-                                          registers: false, authorities: [.account(account)])
+                                          effect: .depositCode(new), registers: false,
+                                          authorities: [.account(account)])
+    }
+
+    /// Returns a new code at an index of the code root, with the reserve that pays for redeeming it into any account.
+    ///
+    /// - Parameters:
+    ///   - index: The code's index.
+    ///   - oneTime: The one-time account at the index.
+    ///   - amount: The amount that the code holds, in the asset's smallest unit.
+    ///   - asset: The asset that the code holds.
+    ///   - rent: The rent of a registration record, in lamports.
+    ///   - treeID: The ID of the tree that receives the code's note.
+    ///   - network: The network of the code.
+    ///   - client: The network's client.
+    /// - Returns: The new code.
+    /// - Throws: A provider error, or ``Transactions/ValidationError/invalidAmount`` if the reserve overflows.
+    private func newCode(at index: UInt32, of oneTime: OneTimeAccount, holding amount: UInt64, of asset: PrivateAsset,
+                         rent: UInt64, treeID: UInt16, network: Network, client: Client) async throws -> NewRedeemCode {
+        let reserve = try Redemption.reserve(rent: rent,
+                                             treeFee: try await ShieldedPool.treeFee(of: [treeID], using: client))
+        return NewRedeemCode(index: index, code: try RedeemCode(secret: oneTime.secret, network: network),
+                             asset: asset, amount: amount, reserve: reserve)
     }
 
     /// Builds the redeem of a code into an account's private balance.
@@ -220,20 +237,14 @@ extension PrivateBalances {
     func recordCode(of effect: PreparedPrivateTransaction.Effect, outcome: TransactionOutcome.Status, signature: String,
                     id: String, from generation: Int) async throws {
         switch (effect, outcome) {
-        case (.createCode(let spend, let index, _, let reserve), .succeeded):
-            let record = RedeemCodeRecord(index: index, amount: spend.amount, reserve: reserve, created: .now,
+        case (.createCode(let new, _), .succeeded), (.depositCode(let new), .succeeded):
+            let record = RedeemCodeRecord(index: new.index, amount: new.amount, reserve: new.reserve, created: .now,
                                           fundingSignature: signature)
             try await update(\.codes, from: generation) {
                 $0[id, default: RedeemCodeLedger(isDiscovered: false)].add(record)
             }
-        case (.depositCode(let lamports, let index, _, let reserve), .succeeded):
-            let record = RedeemCodeRecord(index: index, amount: lamports, reserve: reserve, created: .now,
-                                          fundingSignature: signature)
-            try await update(\.codes, from: generation) {
-                $0[id, default: RedeemCodeLedger(isDiscovered: false)].add(record)
-            }
-        case (.createCode(_, let index, _, _), _), (.depositCode(_, let index, _, _), _):
-            try await update(\.codes, from: generation) { $0[id]?.release(index) }
+        case (.createCode(let new, _), _), (.depositCode(let new), _):
+            try await update(\.codes, from: generation) { $0[id]?.release(new.index) }
         case (.redeem(let redemption), .succeeded):
             guard let index = redemption.takenBackIndex else { return }
             try await update(\.codes, from: generation) { $0[id]?.remove([index]) }

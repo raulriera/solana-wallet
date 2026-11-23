@@ -23,9 +23,10 @@ struct PrivateBalancesRedeemCodesTests {
 
         let prepared = try await balances.prepare(.createCode(1_000_000), from: sender.account, on: .devnet)
 
-        let (spend, index, code, reserve) = try #require(prepared.effect.codeCreation)
-        #expect(index == 1)
-        #expect(code == (try RedeemCode(secret: sender.keys.oneTimeAccount(at: 1).secret, network: .devnet)))
+        let (new, spend) = try #require(prepared.effect.codeCreation)
+        let reserve = new.reserve
+        #expect(new.index == 1)
+        #expect(new.code == (try RedeemCode(secret: sender.keys.oneTimeAccount(at: 1).secret, network: .devnet)))
         #expect(reserve == RedeemCodeFixtures.reserve)
         #expect(spend.amount == 1_000_000)
         #expect(spend.receivedAmount == Self.senderLamports - 1_000_000 - reserve)
@@ -60,11 +61,8 @@ struct PrivateBalancesRedeemCodesTests {
         let prepared = try await balances.prepare(.depositCode(1_000_000), from: sender.account, on: .devnet)
 
         let oneTime = try sender.keys.oneTimeAccount(at: 0)
-        guard case .depositCode(_, _, let code, let reserve) = prepared.effect else {
-            Issue.record("Expected a code deposit")
-            return
-        }
-        #expect(code == (try RedeemCode(secret: oneTime.secret, network: .devnet)))
+        let new = try #require(prepared.effect.codeDeposit)
+        let reserve = new.reserve
         #expect(reserve == RedeemCodeFixtures.reserve)
         #expect(prepared.instructions == [
             try ShieldedPool.deposit(1_000_000, of: .nativeSOL, from: sender.account.address,
@@ -534,7 +532,6 @@ struct PrivateBalancesRedeemCodesTests {
     }
 
     private static func index(of transaction: PreparedPrivateTransaction) -> UInt32? {
-        guard case .createCode(_, let index, _, _) = transaction.effect else { return nil }
-        return index
+        transaction.effect.codeCreation?.new.index
     }
 }

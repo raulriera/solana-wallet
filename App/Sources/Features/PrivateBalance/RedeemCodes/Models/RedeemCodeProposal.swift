@@ -82,29 +82,13 @@ struct RedeemCodeProposal: TransactionProposal {
         let networkFee = try simulation.checkedNetworkFee(lackingFunds: lackingFunds)
         let (review, kind): (Review, TransactionRecord.Kind) =
             switch transaction.effect {
-            case .createCode(_, let index, let code, let reserve):
-                (
-                    .creation(
-                        index: index,
-                        code: code,
-                        networkFee: networkFee,
-                        privacyFee: try simulation.otherFee(of: account.address, paying: 0, receiving: 0).nonZero,
-                        redeemFees: reserve
-                    ),
-                    .codeCreation
-                )
-            case .depositCode(let lamports, let index, let code, let reserve):
-                (
-                    .creation(
-                        index: index,
-                        code: code,
-                        networkFee: networkFee,
-                        privacyFee: try simulation.otherFee(of: account.address, paying: lamports + reserve,
-                                                            receiving: 0).nonZero,
-                        redeemFees: reserve
-                    ),
-                    .codeCreation
-                )
+            case .createCode(let new, _):
+                (try creation(of: new, paying: 0, networkFee: networkFee, in: simulation, from: account),
+                 .codeCreation)
+            case .depositCode(let new):
+                (try creation(of: new, paying: new.asset.lamports(moving: new.amount) + new.reserve,
+                              networkFee: networkFee, in: simulation, from: account),
+                 .codeCreation)
             case .redeem(let redemption):
                 (.redemption(received: redemption.lamports, turnsOn: preparation.registers), .codeRedemption)
             case .deposit, .mergedDeposit, .spend, .merge: throw PrivateBalanceError.preparationFailed
@@ -115,5 +99,22 @@ struct RedeemCodeProposal: TransactionProposal {
             kind: kind,
             settling: PrivateBalanceSettlement(balances: balances, transaction: transaction)
         )
+    }
+
+    /// Returns the review of a new code.
+    ///
+    /// - Parameters:
+    ///   - new: The new code.
+    ///   - paid: The SOL that the account's public balance pays beyond the fees, in lamports.
+    ///   - networkFee: The network fee and the service tip, in lamports.
+    ///   - simulation: The simulated transaction.
+    ///   - account: The account that pays.
+    /// - Returns: The review.
+    /// - Throws: ``PrivateBalanceError/preparationFailed`` if the simulation doesn't report the account's SOL.
+    private func creation(of new: NewRedeemCode, paying paid: UInt64, networkFee: UInt64, in simulation: Simulation,
+                          from account: Account) throws -> Review {
+        .creation(index: new.index, code: new.code, networkFee: networkFee,
+                  privacyFee: try simulation.otherFee(of: account.address, paying: paid, receiving: 0).nonZero,
+                  redeemFees: new.reserve)
     }
 }

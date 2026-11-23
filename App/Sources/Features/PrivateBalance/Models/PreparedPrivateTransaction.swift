@@ -17,11 +17,10 @@ nonisolated struct PreparedPrivateTransaction: Sendable, Redacted {
         /// A spend of the account's notes into one note of the account, before a send or withdrawal that needs too
         /// many notes, and the number of transactions that the request still needs after it, which is at least one.
         case merge(PrivateSpend, following: Int)
-        /// A spend that funds a new redeem code at an index of the code root, with a reserve in lamports.
-        case createCode(PrivateSpend, index: UInt32, code: RedeemCode, reserve: UInt64)
-        /// A deposit of public SOL, in lamports, that funds a new redeem code at an index of the code root, with a
-        /// reserve in lamports.
-        case depositCode(UInt64, index: UInt32, code: RedeemCode, reserve: UInt64)
+        /// A spend of the account's notes that funds a new redeem code.
+        case createCode(NewRedeemCode, spend: PrivateSpend)
+        /// A deposit from the account's public balance that funds a new redeem code.
+        case depositCode(NewRedeemCode)
         /// A redeem or take-back of a code.
         case redeem(Redemption)
     }
@@ -48,5 +47,31 @@ nonisolated struct PreparedPrivateTransaction: Sendable, Redacted {
         return PreparedPrivateTransaction(instructions: try charged.transactionInstructions, account: account,
                                           network: network, effect: .redeem(charged), registers: registers,
                                           authorities: authorities)
+    }
+}
+
+nonisolated extension PreparedPrivateTransaction.Effect {
+    /// Returns an account's notes after a succeeded transaction with this effect.
+    ///
+    /// A deposit that merges notes spends the merged notes and keeps the merged total and the deposit pending as the
+    /// transaction's one pending amount.
+    ///
+    /// - Parameters:
+    ///   - notes: The account's notes before the transaction.
+    ///   - signature: The transaction's signature.
+    /// - Returns: The notes afterward, or `nil` when the effect leaves them as they are.
+    /// - Throws: An error if the notes can't record the transaction.
+    func recording(in notes: NoteSyncState, signature: String) throws -> NoteSyncState? {
+        switch self {
+        case .deposit(let amount, let asset): try notes.recording(depositOf: amount, of: asset, signature: signature)
+        case .mergedDeposit(let amount, let asset, let merge):
+            try notes.recording(depositOf: amount + merge.receivedAmount, of: asset, signature: signature)
+                .recording(merge, signature: signature)
+        case .spend(let spend), .merge(let spend, _), .createCode(_, let spend):
+            try notes.recording(spend, signature: signature)
+        case .redeem(let redemption):
+            try notes.recording(depositOf: redemption.lamports, of: .nativeSOL, signature: signature)
+        case .depositCode: nil
+        }
     }
 }
