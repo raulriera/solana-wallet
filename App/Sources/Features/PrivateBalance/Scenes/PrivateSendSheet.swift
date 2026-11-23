@@ -5,7 +5,6 @@ import Transactions
 
 /// Presents the choice of who to send a private balance to, and pushes the keypad of the send.
 struct PrivateSendSheet: View {
-    @Environment(\.dismiss) private var dismiss
     @Environment(ContactStore.self) private var store
     @Environment(AccountStore.self) private var accounts
     @Environment(RecentPaymentStore.self) private var recents
@@ -57,6 +56,6 @@ struct PrivateSendSheet: View {
             }
         }
         .limitedTextSize()
-        .environment(\.dismissParentContainer, dismiss)
+        .dismissParentContainer()
     }
 }

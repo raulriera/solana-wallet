@@ -13,6 +13,6 @@ struct RecipientEntrySheet: View {
                 .cancellationAction()
         }
         .limitedTextSize()
-        .environment(\.dismissParentContainer, dismiss)
+        .dismissParentContainer()
     }
 }
