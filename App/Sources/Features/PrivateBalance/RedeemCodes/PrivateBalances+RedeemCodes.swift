@@ -186,7 +186,7 @@ extension PrivateBalances {
     ///
     /// - Parameters:
     ///   - oneTime: The code's one-time account.
-    ///   - account: The account that receives the code's SOL.
+    ///   - account: The account that receives the code's amount.
     ///   - keys: The receiving account's keys.
     ///   - network: The network of the account's private balance.
     ///   - index: The index of the account's own code that this takes back, or `nil` for a redeem.

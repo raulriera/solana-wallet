@@ -25,11 +25,11 @@ nonisolated enum PrivateBalanceError: TransactionReviewError, CaseIterable {
     case notFinished
     case invalidCode
     case codeForOtherNetwork
-    /// The redeem code's SOL was already redeemed or taken back.
+    /// The redeem code was already redeemed or taken back.
     case codeRedeemed
     /// The redeem code's public SOL doesn't cover the fees of redeeming it.
     case codeUnderfunded
-    /// The indexer doesn't report the redeem code's private SOL yet.
+    /// The indexer doesn't report the redeem code's private amount yet.
     case codeNotReady
     /// Turning private balances on failed for another reason.
     case turnOnFailed

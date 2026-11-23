@@ -18,9 +18,9 @@ nonisolated struct TransactionRecord: Codable, Identifiable, Equatable, Sendable
         case privateDeposit
         /// A move of the account's private asset to its own public balance.
         case privateWithdrawal
-        /// A move of the account's private SOL into a new redeem code.
+        /// A move of an amount from one of the account's balances into a new redeem code.
         case codeCreation
-        /// A move of a redeem code's SOL into the account's private balance, by a redeem or a take-back.
+        /// A move of a redeem code's amount into the account's private balance, by a redeem or a take-back.
         case codeRedemption
 
         /// Whether a settled transaction of this kind changes the account's private balance.

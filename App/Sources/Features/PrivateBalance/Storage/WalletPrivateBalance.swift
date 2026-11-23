@@ -187,8 +187,10 @@ final class WalletPrivateBalance {
         polling = nil
     }
 
-    /// Reads the balance once, marking it stale if the read fails, then its open codes unless the read follows up on
-    /// pending assets of a move that changed no code.
+    /// Reads the balance once, and marks it stale when the read fails.
+    ///
+    /// The read also reads the open codes, except when it follows up on pending assets after a move that didn't
+    /// create or redeem a code.
     private func read() async {
         let settled = lastSettledMove?.settled
         let started = Date.now
