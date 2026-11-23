@@ -1,17 +1,22 @@
+import Foundation
 import Privacy
 import RPC
+import Transactions
 
 /// A new redeem code of an account's private asset, with the amount being typed.
 @MainActor
-struct RedeemCodeSend: Identifiable {
+struct RedeemCodeSend: Identifiable, ReviewableAmount {
     /// The pool's asset that the code holds.
     let privateAsset: PrivateAsset
     /// The amount being typed.
     let payment: PaymentModel
     let account: Account
     let network: Network
+    let privateBalances: PrivateBalanceStore
 
     var id: ObjectIdentifier { ObjectIdentifier(payment) }
+
+    var title: LocalizedStringResource { "Cash Code" }
 
     /// Creates a code with an empty amount.
     ///
@@ -20,10 +25,23 @@ struct RedeemCodeSend: Identifiable {
     ///   - privateAsset: The pool's asset of the token.
     ///   - account: The account that creates the code.
     ///   - network: The network that the code is created on.
-    init(token: PaymentToken, privateAsset: PrivateAsset, account: Account, network: Network) {
+    ///   - privateBalances: The store of every account's private balance.
+    init(token: PaymentToken, privateAsset: PrivateAsset, account: Account, network: Network,
+         privateBalances: PrivateBalanceStore) {
         payment = PaymentModel(tokens: [token], currencyCode: "USD", source: .privateBalance)
         self.privateAsset = privateAsset
         self.account = account
         self.network = network
+        self.privateBalances = privateBalances
+    }
+
+    /// Creates the review of the typed amount.
+    ///
+    /// - Returns: The new code's review.
+    /// - Throws: ``PrivateBalanceError/preparationFailed`` for an amount that can't be sent, or the error of
+    ///   creating the network's transaction coordinator.
+    func review() throws -> TransactionReviewModel<RedeemCodeProposal> {
+        guard let sent = payment.sent else { throw PrivateBalanceError.preparationFailed }
+        return try privateBalances.codeReview(.create(sent.amount, of: privateAsset), for: account, on: network)
     }
 }

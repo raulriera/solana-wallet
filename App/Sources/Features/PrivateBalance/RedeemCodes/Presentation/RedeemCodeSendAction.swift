@@ -19,7 +19,10 @@ struct RedeemCodeSendAction {
     ///
     /// - Returns: The new code, or `nil` without an available private amount of the asset.
     func callAsFunction() -> RedeemCodeSend? {
-        token.map { RedeemCodeSend(token: $0, privateAsset: privateAsset, account: account, network: network) }
+        token.map {
+            RedeemCodeSend(token: $0, privateAsset: privateAsset, account: account, network: network,
+                           privateBalances: privateBalances)
+        }
     }
 
     /// The asset with its available private amount, or `nil` without one.

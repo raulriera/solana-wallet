@@ -78,7 +78,11 @@ struct RecipientEntryScreen: View {
         .confirmationAction(entry.purpose.confirmationTitle, isEnabled: entry.canConfirm, action: entry.confirm)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationDestination(isPresented: $codeSend.isPresented) {
-            if let codeSend { RedeemCodeAmountScreen(send: codeSend) }
+            if let codeSend {
+                ReviewableAmountScreen<RedeemCodeSend, RedeemCodeCreationReviewScreen, RedeemCodeResultScreen>(
+                    amount: codeSend
+                )
+            }
         }
         .navigationTitle(Text(entry.purpose.title))
         .toolbarTitleDisplayMode(.inline)
