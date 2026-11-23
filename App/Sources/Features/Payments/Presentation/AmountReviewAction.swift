@@ -10,13 +10,7 @@ struct AmountReviewAction<Amount: ReviewableAmount> {
 
     /// Opens and prepares a review of the typed amount, unless one shows or the amount can't be sent.
     func callAsFunction() {
-        guard presented.wrappedValue == nil, amount.payment.canSend else { return }
-        do {
-            let model = try amount.review()
-            model.prepareReview()
-            presented.wrappedValue = model
-        } catch {
-            self.error.wrappedValue = .preparationFailed
-        }
+        guard amount.payment.canSend else { return }
+        presented.openReview(reportingTo: error, amount.review)
     }
 }

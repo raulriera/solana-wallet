@@ -43,15 +43,9 @@ struct RedeemCodeEntryScreen: View {
 
     /// Opens and prepares the redeem of the code, unless one shows.
     private func redeem() {
-        guard redemption == nil, !code.isEmpty else { return }
-        do {
-            let review = try privateBalances.codeReview(.redeem(try RedeemCode(text: code)), for: account, on: network)
-            review.prepareReview()
-            redemption = review
-        } catch let error as PrivateBalanceError {
-            self.error = error
-        } catch {
-            self.error = .preparationFailed
+        guard !code.isEmpty else { return }
+        $redemption.openReview(reportingTo: $error) {
+            try privateBalances.codeReview(.redeem(try RedeemCode(text: code)), for: account, on: network)
         }
     }
 }

@@ -14,14 +14,11 @@ struct PaymentReviewAction {
 
     /// Opens a review of the typed amount and starts simulating it.
     func callAsFunction() {
-        guard presented.wrappedValue == nil, payment.canSend else { return }
-        do {
+        guard payment.canSend else { return }
+        presented.openReview(reportingTo: error) {
             let model = try sender.review(payment, to: recipient, in: context)
-            model.prepareReview()
             review.wrappedValue = model
-            presented.wrappedValue = model
-        } catch {
-            self.error.wrappedValue = .preparationFailed
+            return model
         }
     }
 }
