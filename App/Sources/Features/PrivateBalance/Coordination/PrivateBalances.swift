@@ -153,6 +153,8 @@ actor PrivateBalances: PrivateBalancing {
                 return try await preparedTransfer(request, from: account, on: network, client: client)
             case .createCode(let lamports):
                 return try await preparedCode(holding: lamports, from: account, on: network, client: client)
+            case .depositCode(let lamports):
+                return try await preparedDepositCode(holding: lamports, from: account, on: network, client: client)
             case .redeem(let code):
                 return try await preparedRedeem(of: code, into: account, on: network, client: client)
             case .takeBack(let index):
@@ -273,7 +275,7 @@ actor PrivateBalances: PrivateBalancing {
                                                     rpc: client, prover: client)
                     (instructions, effect) = (merge.spend.instructions, .merge(merge.spend, following: merge.following))
                 }
-            case .createCode, .redeem, .takeBack:
+            case .createCode, .depositCode, .redeem, .takeBack:
                 throw Transactions.ValidationError.invalidTransaction
             }
             return PreparedPrivateTransaction(instructions: instructions, account: account, network: network,
@@ -369,7 +371,8 @@ actor PrivateBalances: PrivateBalancing {
     private func record(_ transaction: PreparedPrivateTransaction, outcome: TransactionOutcome.Status,
                         signature: String, id: String, from generation: Int) async throws -> PrivateBalanceStatus {
         guard generation == self.generation else { throw CancellationError() }
-        guard case .succeeded = outcome else {
+        let changesNotes = if case .depositCode = transaction.effect { false } else { true }
+        guard outcome == .succeeded, changesNotes else {
             async let savedKeys = keyRecord(of: transaction.account, from: generation)
             async let savedNotes = rebuilding(\.notes, from: generation) { try await $0.load() }
             async let releasedCode: Void = recordCode(of: transaction.effect, outcome: outcome, signature: signature,
@@ -389,6 +392,7 @@ actor PrivateBalances: PrivateBalancing {
             case .spend(let spend), .merge(let spend, _), .createCode(let spend, _, _, _):
                 try saved.recording(spend, signature: signature)
             case .redeem(let redemption): try saved.recording(depositOf: redemption.lamports, of: .nativeSOL, signature: signature)
+            case .depositCode: saved
             }
             entries[id] = state
             return state

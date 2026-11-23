@@ -87,6 +87,46 @@ extension PrivateBalances {
                                           authorities: [.account(account)])
     }
 
+    /// Builds the deposit of public SOL that funds a new redeem code, with the reserve that pays for redeeming it, in
+    /// one transaction that needs no proof and leaves the account's private balance as it is.
+    ///
+    /// - Parameters:
+    ///   - lamports: The code's private SOL, in lamports.
+    ///   - account: The account that creates the code, signs, and pays.
+    ///   - network: The network of the code.
+    ///   - client: The network's client.
+    /// - Returns: The prepared deposit.
+    /// - Throws: ``PrivateBalanceError/turnedOff`` without private-balance keys on this device,
+    ///   ``PrivateBalanceError/unavailable`` without a tree for new notes, or a validation, storage, provider, or
+    ///   cancellation error.
+    func preparedDepositCode(holding lamports: UInt64, from account: Account, on network: Network,
+                             client: Client) async throws -> PreparedPrivateTransaction {
+        guard lamports > 0 else { throw Transactions.ValidationError.invalidAmount }
+        let generation = generation
+        let id = Self.noteID(of: account, on: network)
+        async let rent = ShieldedPool.registryRecordRent(using: client)
+        guard let keys = try await keyRecord(of: account, from: generation) else { throw PrivateBalanceError.turnedOff }
+        let index = try await heldIndex(of: id, from: keys, generation: generation, client: client)
+        let oneTime = try keys.oneTimeAccount(at: index)
+        let codeAccount = try oneTime.shieldedAccount
+        let codeState = try await NoteSyncState().synced(for: codeAccount, rpc: client, indexer: client)
+        guard let treeID = codeState.outputTreeID else { throw PrivateBalanceError.unavailable }
+        let treeFee = try await ShieldedPool.treeFee(of: [treeID], using: client)
+        let reserve = try Redemption.reserve(rent: try await rent, treeFee: treeFee)
+        let instructions = [
+            try ShieldedPool.deposit(lamports, of: .nativeSOL, from: account.address, to: try codeAccount.recipient,
+                                     treeID: treeID),
+            try SystemProgram.transfer(from: account.address, to: try keys.oneTimeAddress(at: index),
+                                       lamports: reserve),
+        ]
+        return PreparedPrivateTransaction(instructions: instructions, account: account, network: network,
+                                          effect: .depositCode(lamports, index: index,
+                                                               code: try RedeemCode(secret: oneTime.secret,
+                                                                                    network: network),
+                                                               reserve: reserve),
+                                          registers: false, authorities: [.account(account)])
+    }
+
     /// Builds the redeem of a code into an account's private balance.
     ///
     /// - Parameters:
@@ -186,7 +226,13 @@ extension PrivateBalances {
             try await update(\.codes, from: generation) {
                 $0[id, default: RedeemCodeLedger(isDiscovered: false)].add(record)
             }
-        case (.createCode(_, let index, _, _), _):
+        case (.depositCode(let lamports, let index, _, let reserve), .succeeded):
+            let record = RedeemCodeRecord(index: index, amount: lamports, reserve: reserve, created: .now,
+                                          fundingSignature: signature)
+            try await update(\.codes, from: generation) {
+                $0[id, default: RedeemCodeLedger(isDiscovered: false)].add(record)
+            }
+        case (.createCode(_, let index, _, _), _), (.depositCode(_, let index, _, _), _):
             try await update(\.codes, from: generation) { $0[id]?.release(index) }
         case (.redeem(let redemption), .succeeded):
             guard let index = redemption.takenBackIndex else { return }

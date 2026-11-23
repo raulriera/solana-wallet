@@ -19,6 +19,9 @@ nonisolated struct PreparedPrivateTransaction: Sendable, Redacted {
         case merge(PrivateSpend, following: Int)
         /// A spend that funds a new redeem code at an index of the code root, with a reserve in lamports.
         case createCode(PrivateSpend, index: UInt32, code: RedeemCode, reserve: UInt64)
+        /// A deposit of public SOL, in lamports, that funds a new redeem code at an index of the code root, with a
+        /// reserve in lamports.
+        case depositCode(UInt64, index: UInt32, code: RedeemCode, reserve: UInt64)
         /// A redeem or take-back of a code.
         case redeem(Redemption)
     }

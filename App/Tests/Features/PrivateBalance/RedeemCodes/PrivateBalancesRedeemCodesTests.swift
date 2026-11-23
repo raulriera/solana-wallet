@@ -50,6 +50,41 @@ struct PrivateBalancesRedeemCodesTests {
     }
 
     @Test
+    func `A code from public SOL deposits into the next unused one-time account without a proof`() async throws {
+        let sender = try await Self.sender()
+        let responses = try RedeemCodeFixtures.responses(accounts: [:], deposits: [sender.deposit])
+        let codes = StoredValue<PrivateBalances.Codes>()
+        let balances = try await Self.balances(responses, keys: sender.storedKeys, notes: sender.notes, codes: codes)
+        let notesBefore = await sender.notes.value
+
+        let prepared = try await balances.prepare(.depositCode(1_000_000), from: sender.account, on: .devnet)
+
+        let oneTime = try sender.keys.oneTimeAccount(at: 0)
+        guard case .depositCode(let lamports, let index, let code, let reserve) = prepared.effect else {
+            Issue.record("Expected a code deposit")
+            return
+        }
+        #expect(lamports == 1_000_000)
+        #expect(index == 0)
+        #expect(code == (try RedeemCode(secret: oneTime.secret, network: .devnet)))
+        #expect(reserve == RedeemCodeFixtures.reserve)
+        #expect(prepared.instructions == [
+            try ShieldedPool.deposit(1_000_000, of: .nativeSOL, from: sender.account.address,
+                                     to: try oneTime.shieldedAccount.recipient, treeID: 1),
+            try SystemProgram.transfer(from: sender.account.address, to: Address(oneTime.address), lamports: reserve),
+        ])
+        #expect(!prepared.registers)
+        #expect(await PrivateBalanceFixtures.proofRequests(of: responses) == 0)
+
+        _ = try await balances.complete(prepared,
+                                        with: PrivateBalanceFixtures.confirmation(.succeeded, signature: "funding"))
+
+        #expect(await codes.value?[sender.id]?.records.map(\.index) == [0])
+        #expect(await codes.value?[sender.id]?.records.first?.amount == 1_000_000)
+        #expect(await sender.notes.value == notesBefore)
+    }
+
+    @Test
     func `Concurrent codes take different indices and a dropped code's index isn't reused`() async throws {
         let sender = try await Self.sender()
         let responses = try RedeemCodeFixtures.responses(accounts: [:], deposits: [sender.deposit])
