@@ -129,6 +129,7 @@ struct RedeemCodeProposalTests {
         let id = PrivateBalances.noteID(of: account, on: .devnet)
         let record = RedeemCodeRecord(
             index: 1,
+            asset: .nativeSOL,
             amount: codeLamports,
             reserve: RedeemCodeFixtures.reserve,
             created: Date(timeIntervalSince1970: 0),

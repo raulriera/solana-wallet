@@ -393,7 +393,7 @@ struct PrivateBalancesRedeemCodesTests {
 
         let outstanding = try await balances.outstandingCodes(of: sender.account, on: .devnet)
 
-        let record = RedeemCodeRecord(index: 0, amount: 700, reserve: RedeemCodeFixtures.reserve,
+        let record = RedeemCodeRecord(index: 0, asset: .nativeSOL, amount: 700, reserve: RedeemCodeFixtures.reserve,
                                       created: now.addingTimeInterval(-7_200),
                                       fundingSignature: RedeemCodeFixtures.signature(ofDepositAt: 3))
         #expect(outstanding.map(\.record) == [record])
@@ -536,7 +536,7 @@ struct PrivateBalancesRedeemCodesTests {
     }
 
     private static func record(at index: UInt32, amount: UInt64 = 1_000) -> RedeemCodeRecord {
-        RedeemCodeRecord(index: index, amount: amount, reserve: RedeemCodeFixtures.reserve,
+        RedeemCodeRecord(index: index, asset: .nativeSOL, amount: amount, reserve: RedeemCodeFixtures.reserve,
                          created: Date(timeIntervalSince1970: 0), fundingSignature: "funding")
     }
 

@@ -1,4 +1,5 @@
 import Foundation
+import Privacy
 import Testing
 @testable import widgets
 
@@ -90,7 +91,8 @@ struct RedeemCodeLedgerTests {
         var ledger = RedeemCodeLedger(records: [Self.record(at: 0), Self.record(at: 1), Self.record(at: 2)],
                                       isDiscovered: true)
 
-        ledger.reconcile(with: [0: .unspent(lamports: 700, signature: "other"), 1: .unfunded, 2: .spent],
+        ledger.reconcile(with: [0: .unspent(asset: .nativeSOL, amount: 700, signature: "other"), 1: .unfunded,
+                                2: .spent],
                          lamports: [0: 12, 1: 12, 2: 9], at: Self.now)
 
         #expect(ledger.records == [Self.record(at: 0, amount: 700), Self.record(at: 1)])
@@ -130,8 +132,8 @@ struct RedeemCodeLedgerTests {
         let ledger = RedeemCodeLedger(pending: [Self.pending(at: 4)], isDiscovered: true)
         var reconciled = ledger
 
-        reconciled.reconcile(with: [4: .unspent(lamports: 900, signature: "landed")], lamports: lamports,
-                             at: Self.now)
+        reconciled.reconcile(with: [4: .unspent(asset: .nativeSOL, amount: 900, signature: "landed")],
+                             lamports: lamports, at: Self.now)
 
         #expect(reconciled == ledger)
     }
@@ -140,11 +142,12 @@ struct RedeemCodeLedgerTests {
     func `Pending indices with unspent notes become codes`() {
         var ledger = RedeemCodeLedger(pending: [Self.pending(at: 4)], isDiscovered: true)
 
-        ledger.reconcile(with: [4: .unspent(lamports: 900, signature: "landed")], lamports: [4: 12], at: Self.now)
+        ledger.reconcile(with: [4: .unspent(asset: .nativeSOL, amount: 900, signature: "landed")], lamports: [4: 12],
+                         at: Self.now)
 
         #expect(ledger.pending.isEmpty)
-        #expect(ledger.records == [RedeemCodeRecord(index: 4, amount: 900, reserve: 12, created: Self.now,
-                                                    fundingSignature: "landed")])
+        #expect(ledger.records == [RedeemCodeRecord(index: 4, asset: .nativeSOL, amount: 900, reserve: 12,
+                                                    created: Self.now, fundingSignature: "landed")])
     }
 
     @Test
@@ -167,7 +170,7 @@ struct RedeemCodeLedgerTests {
     }
 
     private static func record(at index: UInt32, amount: UInt64 = 1_000, reserve: UInt64 = 10) -> RedeemCodeRecord {
-        RedeemCodeRecord(index: index, amount: amount, reserve: reserve, created: Date(timeIntervalSince1970: 0),
-                         fundingSignature: "funding")
+        RedeemCodeRecord(index: index, asset: .nativeSOL, amount: amount, reserve: reserve,
+                         created: Date(timeIntervalSince1970: 0), fundingSignature: "funding")
     }
 }

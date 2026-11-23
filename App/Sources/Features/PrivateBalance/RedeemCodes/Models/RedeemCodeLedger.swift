@@ -85,8 +85,8 @@ nonisolated struct RedeemCodeLedger: Codable, Equatable, Sendable {
                             at date: Date) {
         for record in records {
             switch statuses[record.index] {
-            case .unspent(let amount, _)?:
-                add(RedeemCodeRecord(index: record.index, amount: amount, reserve: record.reserve,
+            case .unspent(let asset, let amount, _)?:
+                add(RedeemCodeRecord(index: record.index, asset: asset, amount: amount, reserve: record.reserve,
                                      created: record.created, fundingSignature: record.fundingSignature))
             case .spent? where record.reserve == 0 || lamports[record.index].map { $0 < record.reserve } == true:
                 remove([record.index])
@@ -96,10 +96,10 @@ nonisolated struct RedeemCodeLedger: Codable, Equatable, Sendable {
         }
         for code in pending {
             switch statuses[code.index] {
-            case .unspent(let amount, let signature)?:
+            case .unspent(let asset, let amount, let signature)?:
                 if let reserve = lamports[code.index], reserve > 0 {
-                    add(RedeemCodeRecord(index: code.index, amount: amount, reserve: reserve, created: code.created,
-                                         fundingSignature: signature))
+                    add(RedeemCodeRecord(index: code.index, asset: asset, amount: amount, reserve: reserve,
+                                         created: code.created, fundingSignature: signature))
                 }
             case .spent? where lamports[code.index] != 0:
                 break

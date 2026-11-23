@@ -334,9 +334,9 @@ extension PrivateBalances {
         async let balances = Self.lamports(of: fundings.map(\.address), using: client)
         let (statuses, reserves) = try await (found, balances)
         let records = zip(fundings, reserves).compactMap { funding, reserve -> RedeemCodeRecord? in
-            guard case .unspent(let lamports, _)? = statuses[funding.index] else { return nil }
-            return RedeemCodeRecord(index: funding.index, amount: lamports, reserve: reserve, created: .now,
-                                    fundingSignature: funding.signature)
+            guard case .unspent(let asset, let amount, _)? = statuses[funding.index] else { return nil }
+            return RedeemCodeRecord(index: funding.index, asset: asset, amount: amount, reserve: reserve,
+                                    created: .now, fundingSignature: funding.signature)
         }
         let ledger = RedeemCodeLedger(records: records, nextIndex: fundings.last.map { $0.index + 1 } ?? 0,
                                       isDiscovered: !statuses.values.contains(.unconfirmed))
