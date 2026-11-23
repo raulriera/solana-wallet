@@ -13,8 +13,7 @@ struct ReviewableAmountScreen<
 
     var body: some View {
         PaymentAmountScreen(payment: amount.payment, title: amount.title) {
-            let openReview = AmountReviewAction(amount: amount, presented: $presentedReview, error: $reviewError)
-            Button("Review") { openReview() }
+            Button("Review") { ReviewOpening(presented: $presentedReview, error: $reviewError)(amount.review) }
                 .buttonStyle(.secondary)
                 .keyboardShortcut(.defaultAction)
                 .disabled(!amount.payment.canSend)

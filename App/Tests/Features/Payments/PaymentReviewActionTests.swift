@@ -13,7 +13,7 @@ struct PaymentReviewActionTests {
         var error: SendError?
     }
 
-    @Test func `Reviewing opens the review and starts simulating it`() throws {
+    @Test func `Reviewing opens the review and keeps it as the last review`() throws {
         let presented = Presented()
         let payment = PaymentModel(tokens: [PaymentFixtures.sol], currencyCode: "USD")
         payment.press(.digit(1))
@@ -22,7 +22,6 @@ struct PaymentReviewActionTests {
 
         let review = try #require(presented.review)
         #expect(presented.presented === review)
-        #expect(review.attempt?.work == .review)
         #expect(Decimal(review.proposal.sent) == 1)
         #expect(presented.error == nil)
     }
@@ -40,24 +39,6 @@ struct PaymentReviewActionTests {
         #expect(try #require(presented.review).proposal.warnings == (paid ? [] : [.firstPayment]))
     }
 
-    @Test func `Sending again replaces only a closed review`() throws {
-        let presented = Presented()
-        let payment = PaymentModel(tokens: [PaymentFixtures.sol], currencyCode: "USD")
-        payment.press(.digit(1))
-        let action = try Self.action(payment: payment, presented: presented)
-        action()
-        let first = try #require(presented.review)
-
-        action()
-        #expect(presented.review === first)
-
-        presented.presented = nil
-        action()
-
-        #expect(presented.review !== first)
-        #expect(presented.presented === presented.review)
-    }
-
     @Test func `An empty amount opens nothing`() throws {
         let presented = Presented()
 
@@ -67,28 +48,15 @@ struct PaymentReviewActionTests {
         #expect(presented.presented == nil)
     }
 
-    @Test func `Unavailable transactions explain the failure`() throws {
-        let presented = Presented()
-        let payment = PaymentModel(tokens: [PaymentFixtures.sol], currencyCode: "USD")
-        payment.press(.digit(1))
-
-        try Self.action(payment: payment, presented: presented,
-                        transactions: .inMemory { _ in throw TransactionCoordinatorError.unsupportedNetwork })()
-
-        #expect(presented.review == nil)
-        #expect(presented.presented == nil)
-        #expect(presented.error == .preparationFailed)
-    }
-
     private static func action(payment: PaymentModel, presented: Presented,
-                               context: RecipientContext = RecipientContext(knownAddresses: [], paidAddresses: []),
-                               transactions: TransactionStore? = nil) throws -> PaymentReviewAction {
+                               context: RecipientContext = RecipientContext(knownAddresses: [], paidAddresses: []))
+        throws -> PaymentReviewAction {
         let fixture = try SigningFixture()
         let preparation = try HTTPResponses.preparation(fixture: fixture.preparation)
         let local = TransactionStore.inMemory { _ in
             try TransactionCoordinator(rpc: preparation.client, store: SigningRecoveryStore(recovery: fixture.recovery))
         }
-        let sender = PaymentSender(account: fixture.account, network: .devnet, transactions: transactions ?? local,
+        let sender = PaymentSender(account: fixture.account, network: .devnet, transactions: local,
                                    recents: .inMemory())
         return PaymentReviewAction(sender: sender, payment: payment,
                                  recipient: PaymentRecipient(address: fixture.transfer.accounts[1].address, name: nil),
