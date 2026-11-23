@@ -7,7 +7,8 @@ struct RedeemCodeCreationReviewScreen: TransactionReviewContent {
     let review: TransactionReviewModel<RedeemCodeProposal>
 
     var body: some View {
-        let amount: UInt64 = if case .create(let amount, _) = review.proposal.action { amount } else { 0 }
+        let amount: UInt64 = if case .create(let amount, _, _) = review.proposal.action { amount } else { 0 }
+        let isPrivate = if case .create(_, _, .privateBalance) = review.proposal.action { true } else { false }
         let costs: (networkFee: UInt64, privacyFee: UInt64?, redeemFees: UInt64)? =
             if case .creation(_, _, let networkFee, let privacyFee, let redeemFees)? = review.review {
                 (networkFee, privacyFee, redeemFees)
@@ -21,7 +22,7 @@ struct RedeemCodeCreationReviewScreen: TransactionReviewContent {
             .listRowBackground(Color.clear)
 
             Section {
-                LabeledContent("From") { Text("Private Balance") }
+                LabeledContent("From") { Text(isPrivate ? "Private Balance" : "Public Balance") }
                 LabeledContent("To") { Text("Cash Code") }
                 CostRow(title: "Network Fee", lamports: costs?.networkFee)
                 if let privacyFee = costs?.privacyFee {

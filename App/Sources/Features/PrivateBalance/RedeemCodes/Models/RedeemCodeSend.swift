@@ -21,14 +21,15 @@ struct RedeemCodeSend: Identifiable, ReviewableAmount {
     /// Creates a code with an empty amount.
     ///
     /// - Parameters:
-    ///   - token: The asset that the code holds, whose available private balance is the most that the code can hold.
+    ///   - token: The asset that the code holds, whose balance is the most that the code can hold.
+    ///   - source: The balance that the code's amount leaves.
     ///   - privateAsset: The pool's asset of the token.
     ///   - account: The account that creates the code.
     ///   - network: The network that the code is created on.
     ///   - privateBalances: The store of every account's private balance.
-    init(token: PaymentToken, privateAsset: PrivateAsset, account: Account, network: Network,
-         privateBalances: PrivateBalanceStore) {
-        payment = PaymentModel(tokens: [token], currencyCode: "USD", source: .privateBalance)
+    init(token: PaymentToken, source: PaymentModel.Source, privateAsset: PrivateAsset, account: Account,
+         network: Network, privateBalances: PrivateBalanceStore) {
+        payment = PaymentModel(tokens: [token], currencyCode: "USD", source: source)
         self.privateAsset = privateAsset
         self.account = account
         self.network = network
@@ -42,6 +43,7 @@ struct RedeemCodeSend: Identifiable, ReviewableAmount {
     ///   creating the network's transaction coordinator.
     func review() throws -> TransactionReviewModel<RedeemCodeProposal> {
         guard let sent = payment.sent else { throw PrivateBalanceError.preparationFailed }
-        return try privateBalances.codeReview(.create(sent.amount, of: privateAsset), for: account, on: network)
+        let action = RedeemCodeProposal.Action.create(sent.amount, of: privateAsset, from: payment.source)
+        return try privateBalances.codeReview(action, for: account, on: network)
     }
 }

@@ -215,10 +215,12 @@ final class WalletPrivateBalance {
         }
     }
 
-    /// Reads the open codes while private balances hold a balance, or forgets them otherwise, keeping the last codes if
-    /// the read fails.
+    /// Reads the open codes while private balances are on, or forgets them otherwise, keeping the last codes if the
+    /// read fails.
     private func readCodes() async {
-        guard case .balance? = status else {
+        switch status {
+        case .balance?, .unregistered?: break
+        case .off?, .unavailable?, nil:
             codes = nil
             return
         }

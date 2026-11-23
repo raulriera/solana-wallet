@@ -6,8 +6,8 @@ import Transactions
 struct RedeemCodeProposal: TransactionProposal {
     /// What the transaction does with a code.
     nonisolated enum Action: Equatable, Sendable {
-        /// Moves an amount of the account's private asset, in its smallest unit, into a new code.
-        case create(UInt64, of: PrivateAsset)
+        /// Moves an amount of the account's asset, in its smallest unit, from one of its balances into a new code.
+        case create(UInt64, of: PrivateAsset, from: PaymentModel.Source)
         /// Moves a code's SOL into the account's private balance.
         case redeem(RedeemCode)
         /// Moves the account's own code at an index back into its private balance.
@@ -32,8 +32,8 @@ struct RedeemCodeProposal: TransactionProposal {
 
     var refreshInterval: Duration { .seconds(30) }
 
-    /// Prepares the transaction of the action, turning private balances on first for a redeem into an account that
-    /// has them off.
+    /// Prepares the transaction of the action, turning private balances on first for a redeem or a new code from the
+    /// public balance when the account has them off.
     ///
     /// - Parameters:
     ///   - account: The account whose private balance changes.
@@ -45,7 +45,9 @@ struct RedeemCodeProposal: TransactionProposal {
     func prepare(from account: Account, on network: Network) async throws -> PreparedPrivateTransaction {
         let request: PrivateTransactionRequest =
             switch action {
-            case .create(let amount, .nativeSOL): .createCode(amount)
+            case .create(let amount, .nativeSOL, .privateBalance): .createCode(amount)
+            case .create(let amount, .nativeSOL, .publicBalance), .create(let amount, .nativeSOL, .account):
+                .depositCode(amount)
             case .create: throw PrivateBalanceError.preparationFailed
             case .redeem(let code): .redeem(code)
             case .takeBack(let index): .takeBack(index: index)
@@ -53,7 +55,10 @@ struct RedeemCodeProposal: TransactionProposal {
         do {
             return try await balances.prepare(request, from: account, on: network)
         } catch PrivateBalanceError.turnedOff {
-            guard case .redeem = action else { throw PrivateBalanceError.turnedOff }
+            switch action {
+            case .redeem, .create(_, _, .publicBalance), .create(_, _, .account): break
+            case .create(_, _, .privateBalance), .takeBack: throw PrivateBalanceError.turnedOff
+            }
             do {
                 try await balances.enable(account, on: network)
             } catch is CancellationError {
@@ -71,7 +76,8 @@ struct RedeemCodeProposal: TransactionProposal {
         let (simulation, transaction) = try await coordinator.simulate(preparation)
         let lackingFunds: PrivateBalanceError =
             switch action {
-            case .create: .insufficientPublicBalanceForFees
+            case .create(_, _, .privateBalance): .insufficientPublicBalanceForFees
+            case .create: .insufficientPublicBalance
             case .redeem, .takeBack: .codeUnderfunded
             }
         let networkFee = try simulation.checkedNetworkFee(lackingFunds: lackingFunds)

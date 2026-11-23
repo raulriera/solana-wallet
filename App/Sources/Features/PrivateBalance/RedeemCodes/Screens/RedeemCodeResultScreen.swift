@@ -47,7 +47,7 @@ struct RedeemCodeResultScreen: TransactionResultContent {
 
     /// The code that a succeeded creation made, or `nil` for any other result.
     private var created: OutstandingRedeemCode? {
-        guard outcome == .succeeded, case .create(let amount, _) = review.proposal.action,
+        guard outcome == .succeeded, case .create(let amount, _, _) = review.proposal.action,
             case .creation(let index, let code, _, _, let redeemFees)? = review.review, let record = review.record
         else { return nil }
         let settled = transactions.record(record.id, for: record.key)?.settled ?? record.settled
@@ -60,12 +60,18 @@ struct RedeemCodeResultScreen: TransactionResultContent {
     private var card: (title: LocalizedStringResource, message: LocalizedStringResource, systemImage: String) {
         let action = review.proposal.action
         switch (action, outcome) {
-        case (.create, .failed):
+        case (.create(_, _, .privateBalance), .failed):
             return ("Transaction Failed",
                     "The network rejected this transaction. Its network fee was paid. Nothing left your private balance.",
                     "exclamationmark.triangle.fill")
-        case (.create, _):
+        case (.create, .failed):
+            return ("Transaction Failed",
+                    "The network rejected this transaction. Its network fee was paid. No code was created.",
+                    "exclamationmark.triangle.fill")
+        case (.create(_, _, .privateBalance), _):
             return ("Not Sent", "Nothing left your private balance.", "xmark.circle.fill")
+        case (.create, _):
+            return ("Not Sent", "Nothing left your public balance.", "xmark.circle.fill")
         case (_, .succeeded):
             let received: UInt64 = if case .redemption(let received, _)? = review.review { received } else { 0 }
             let isTakeBack = if case .takeBack = action { true } else { false }

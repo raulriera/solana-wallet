@@ -55,7 +55,7 @@ struct RedeemCodeProposalTests {
             responses: responses
         )
         let proposal = RedeemCodeProposal(
-            action: .create(Self.codeLamports, of: .token(.devnetUSDC)),
+            action: .create(Self.codeLamports, of: .token(.devnetUSDC), from: .privateBalance),
             balances: balances
         )
 
@@ -63,6 +63,34 @@ struct RedeemCodeProposalTests {
             _ = try await proposal.prepare(from: account, on: .devnet)
         }
         #expect(await responses.requests.isEmpty)
+    }
+
+    @Test
+    func `A code from the public balance turns private balances on and deposits into the code`() async throws {
+        let account = try await PrivateBalanceFixtures.account()
+        let unrelated = try await PrivateBalanceFixtures.keys(for: account).oneTimeAccount(at: 9)
+        let keys = StoredValue<PrivateBalances.Keys>()
+        let balances = PrivateBalances.inMemory(
+            keys: keys,
+            notes: StoredValue(),
+            recovery: try PrivateBalanceFixtures.recoveryStore(),
+            responses: try RedeemCodeFixtures.responses(
+                accounts: [:],
+                deposits: [try RedeemCodeFixtures.deposit(1, to: unrelated, leafIndex: 1)]
+            )
+        )
+
+        let prepared = try await RedeemCodeProposal(action: .create(Self.codeLamports, of: .nativeSOL,
+                                                                    from: .publicBalance), balances: balances)
+            .prepare(from: account, on: .devnet)
+
+        guard case .depositCode(let lamports, _, _, _) = prepared.effect else {
+            Issue.record("Expected a code deposit")
+            return
+        }
+        #expect(lamports == Self.codeLamports)
+        #expect(!prepared.registers)
+        #expect(await keys.value?[account.address.value] != nil)
     }
 
     @Test
@@ -165,7 +193,7 @@ struct RedeemCodeProposalTests {
         ]
         let action: RedeemCodeProposal.Action =
             switch code {
-            case .creation: .create(codeLamports, of: .nativeSOL)
+            case .creation: .create(codeLamports, of: .nativeSOL, from: .privateBalance)
             case .redeem: .redeem(try RedeemCode(secret: oneTime.secret, network: .devnet))
             case .takeBack: .takeBack(index: 1)
             }
