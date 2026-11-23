@@ -1,11 +1,17 @@
 import RPC
 import SwiftUI
 
-/// Takes a pasted or typed Cash Code, and pushes its redeem into the account's private balance.
+/// Takes a scanned, pasted, or typed Cash Code, and pushes its redeem into the account's private balance.
 struct RedeemCodeEntryScreen: View {
     @Environment(\.palette) private var palette
     @Environment(PrivateBalanceStore.self) private var privateBalances
     @State private var text = ""
+    /// The payload of the last QR code that the camera found.
+    @State private var scanned: String?
+    /// The last scanned code that started a redeem, which the camera doesn't start again.
+    @State private var lastScannedCode: String?
+    /// Whether the camera can scan.
+    @State private var canScan = CodeScanner.canScan
     @State private var redemption: TransactionReviewModel<RedeemCodeProposal>?
     /// The error that kept a redeem from starting.
     @State private var error: PrivateBalanceError?
@@ -14,6 +20,15 @@ struct RedeemCodeEntryScreen: View {
 
     var body: some View {
         Form {
+            if canScan {
+                Section {
+                    CodeScanner(isScanning: redemption == nil && error == nil, payload: $scanned,
+                                isAvailable: $canScan)
+                        .aspectRatio(1, contentMode: .fit)
+                        .listRowInsets(EdgeInsets())
+                }
+            }
+
             Section {
                 HStack(spacing: 16) {
                     TextField("Code", text: $text)
@@ -29,6 +44,16 @@ struct RedeemCodeEntryScreen: View {
                 }
             }
         }
+        .animation(.default, value: canScan)
+        .onChange(of: scanned) { _, payload in
+            guard let payload else { return }
+            scanned = nil
+            guard payload != lastScannedCode, (try? RedeemCode(text: payload)) != nil else { return }
+            lastScannedCode = payload
+            text = payload
+            redeem()
+        }
+        .task { canScan = await CodeScanner.requestAccess() }
         .confirmationAction("Redeem", isEnabled: !code.isEmpty, action: redeem)
         .navigationDestination(item: $redemption) { review in
             TransactionReviewScreen<RedeemCodeReviewScreen, RedeemCodeResultScreen>(review: review)
