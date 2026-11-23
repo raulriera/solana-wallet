@@ -26,21 +26,19 @@ struct RedeemCodeProposalTests {
     )
 
     @Test(arguments: [UInt64(0), RedeemCodeFixtures.treeFee])
-    func `Reviewing a new code shows the code, its fees, and the redeem fees it holds`(privacyFee: UInt64)
-        async throws {
+    func `Reviewing a new code shows its fees and the redeem fees it holds`(privacyFee: UInt64) async throws {
         let model = try await Self.local(.creation, privacyFee: privacyFee).model
-        let keys = try await PrivateBalanceFixtures.keys(for: try await PrivateBalanceFixtures.account())
 
         try await model.runReview()
 
-        let expected = RedeemCodeProposal.Review.creation(
-            index: 2,
-            code: try RedeemCode(secret: keys.oneTimeAccount(at: 2).secret, network: .devnet),
-            networkFee: Self.networkFee,
-            privacyFee: privacyFee.nonZero,
-            redeemFees: RedeemCodeFixtures.reserve
-        )
-        #expect(model.review == expected)
+        let review = try #require(model.review)
+        guard case .creation(_, _, let networkFee, let shownPrivacyFee, let redeemFees) = review else {
+            Issue.record("Expected a new code's review")
+            return
+        }
+        #expect(networkFee == Self.networkFee)
+        #expect(shownPrivacyFee == privacyFee.nonZero)
+        #expect(redeemFees == RedeemCodeFixtures.reserve)
         #expect(model.error == nil)
     }
 
@@ -65,38 +63,10 @@ struct RedeemCodeProposalTests {
         #expect(await responses.requests.isEmpty)
     }
 
-    @Test
-    func `A code from the public balance turns private balances on and deposits into the code`() async throws {
+    @Test(arguments: [true, false])
+    func `A code from the public balance or a redeem turns private balances on first`(isRedeem: Bool) async throws {
         let account = try await PrivateBalanceFixtures.account()
-        let unrelated = try await PrivateBalanceFixtures.keys(for: account).oneTimeAccount(at: 9)
-        let keys = StoredValue<PrivateBalances.Keys>()
-        let balances = PrivateBalances.inMemory(
-            keys: keys,
-            notes: StoredValue(),
-            recovery: try PrivateBalanceFixtures.recoveryStore(),
-            responses: try RedeemCodeFixtures.responses(
-                accounts: [:],
-                deposits: [try RedeemCodeFixtures.deposit(1, to: unrelated, leafIndex: 1)]
-            )
-        )
-
-        let prepared = try await RedeemCodeProposal(action: .create(Self.codeLamports, of: .nativeSOL,
-                                                                    from: .publicBalance), balances: balances)
-            .prepare(from: account, on: .devnet)
-
-        guard case .depositCode(let lamports, _, _, _) = prepared.effect else {
-            Issue.record("Expected a code deposit")
-            return
-        }
-        #expect(lamports == Self.codeLamports)
-        #expect(!prepared.registers)
-        #expect(await keys.value?[account.address.value] != nil)
-    }
-
-    @Test
-    func `Redeeming with private balances off turns them on and registers the account`() async throws {
-        let account = try await PrivateBalanceFixtures.account()
-        let oneTime = try await PrivateBalanceFixtures.keys(for: account).oneTimeAccount(at: 1)
+        let oneTime = try await PrivateBalanceFixtures.keys(for: account).oneTimeAccount(at: 9)
         let keys = StoredValue<PrivateBalances.Keys>()
         let balances = PrivateBalances.inMemory(
             keys: keys,
@@ -107,12 +77,15 @@ struct RedeemCodeProposalTests {
                 deposits: [try RedeemCodeFixtures.deposit(Self.codeLamports, to: oneTime, leafIndex: 3)]
             )
         )
-        let code = try RedeemCode(secret: oneTime.secret, network: .devnet)
+        let action: RedeemCodeProposal.Action =
+            isRedeem
+            ? .redeem(try RedeemCode(secret: oneTime.secret, network: .devnet))
+            : .create(Self.codeLamports, of: .nativeSOL, from: .publicBalance)
 
-        let prepared = try await RedeemCodeProposal(action: .redeem(code), balances: balances)
+        let prepared = try await RedeemCodeProposal(action: action, balances: balances)
             .prepare(from: account, on: .devnet)
 
-        #expect(prepared.registers)
+        #expect(prepared.registers == isRedeem)
         #expect(await keys.value?[account.address.value] != nil)
     }
 

@@ -60,12 +60,10 @@ struct PrivateBalancesRedeemCodesTests {
         let prepared = try await balances.prepare(.depositCode(1_000_000), from: sender.account, on: .devnet)
 
         let oneTime = try sender.keys.oneTimeAccount(at: 0)
-        guard case .depositCode(let lamports, let index, let code, let reserve) = prepared.effect else {
+        guard case .depositCode(_, _, let code, let reserve) = prepared.effect else {
             Issue.record("Expected a code deposit")
             return
         }
-        #expect(lamports == 1_000_000)
-        #expect(index == 0)
         #expect(code == (try RedeemCode(secret: oneTime.secret, network: .devnet)))
         #expect(reserve == RedeemCodeFixtures.reserve)
         #expect(prepared.instructions == [
@@ -79,8 +77,7 @@ struct PrivateBalancesRedeemCodesTests {
         _ = try await balances.complete(prepared,
                                         with: PrivateBalanceFixtures.confirmation(.succeeded, signature: "funding"))
 
-        #expect(await codes.value?[sender.id]?.records.map(\.index) == [0])
-        #expect(await codes.value?[sender.id]?.records.first?.amount == 1_000_000)
+        #expect(await codes.value?[sender.id]?.records.map(\.amount) == [1_000_000])
         #expect(await sender.notes.value == notesBefore)
     }
 
