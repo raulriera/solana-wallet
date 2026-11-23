@@ -6,6 +6,7 @@ import Transactions
 struct RedeemCodeResultScreen: TransactionResultContent {
     @Environment(\.palette) private var palette
     @Environment(\.dismissParentContainer) private var dismissParentContainer
+    @Environment(TransactionStore.self) private var transactions
     @AccessibilityFocusState private var isFocused: Bool
     let review: TransactionReviewModel<RedeemCodeProposal>
     let outcome: TransactionOutcome
@@ -49,8 +50,9 @@ struct RedeemCodeResultScreen: TransactionResultContent {
         guard outcome == .succeeded, case .create(let amount, _) = review.proposal.action,
             case .creation(let index, let code, _, _, let redeemFees)? = review.review, let record = review.record
         else { return nil }
+        let settled = transactions.record(record.id, for: record.key)?.settled ?? record.settled
         let codeRecord = RedeemCodeRecord(index: index, amount: amount, reserve: redeemFees,
-                                          created: record.settled ?? .now, fundingSignature: record.signature)
+                                          created: settled ?? .now, fundingSignature: record.signature)
         return OutstandingRedeemCode(record: codeRecord, code: code)
     }
 

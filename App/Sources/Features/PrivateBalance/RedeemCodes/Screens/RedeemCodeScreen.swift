@@ -24,10 +24,11 @@ struct RedeemCodeScreen: View {
 
     var body: some View {
         let openCode = privateBalances.balance(for: account, on: network)?.codes?.first { $0.record.index == index }
+        let shown = openCode ?? shownCode ?? created
+        let amount = TokenAmount(lamports: shown?.record.amount ?? 0)
         Form {
-            if let code = openCode ?? shownCode ?? created {
+            if let code = shown {
                 let text = code.code.text
-                let amount = TokenAmount(lamports: code.record.amount)
                 Section {
                     QRCode(text: text)
                         .listRowBackground(Color.clear)
@@ -55,9 +56,9 @@ struct RedeemCodeScreen: View {
                          comment: "Footer under the button that cancels a Cash Code. The variable is the code's amount with its symbol, such as 0.5 SOL.")
                         .foregroundStyle(palette.secondaryText)
                 }
-                .navigationTitle(Text(amount, format: .amount(of: asset)))
             }
         }
+        .navigationTitle(Text(amount, format: .amount(of: asset)))
         .toolbarTitleDisplayMode(.inline)
         .onChange(of: openCode, initial: true) { _, code in
             if let code {
