@@ -147,6 +147,43 @@ struct PrivateBalanceStoreTests {
         #expect(off == nil)
     }
 
+    @Test(arguments: [
+        (PrivateBalanceFixtures.Balance.available, PaymentModel.Balance.privateBalance, Decimal(string: "0.001")!),
+        (.unregistered, .publicBalance, Decimal(2)),
+    ])
+    func `A new code pays from the private balance while it has an amount, and otherwise from the public balance`(
+        fixture: PrivateBalanceFixtures.Balance,
+        source: PaymentModel.Balance,
+        balance: Decimal
+    ) async throws {
+        let account = try await PrivateBalanceFixtures.account()
+        let store = try await PrivateBalanceFixtures.store(holding: fixture, of: account)
+        await store.refresh(account, on: .devnet)
+
+        let code = store.newCode(of: PrivateBalanceFixtures.solHolding, for: account, on: .devnet)
+
+        #expect(code?.purpose.source == source)
+        #expect(code.map { Decimal($0.payment.token.balance) } == balance)
+    }
+
+    @Test
+    func `A new code opens while private balances are off, but not unread or where the provider lacks them`()
+        async throws {
+        let account = try await PrivateBalanceFixtures.account()
+        let off = try PrivateBalanceStore.fixture(
+            HTTPResponses.privateNotes(registry: [PrivateBalanceFixtures.unregistered])
+        )
+        let unavailable = try PrivateBalanceStore.fixture(HTTPResponses.privateNotes(), provider: .solana)
+        let unread = off.newCode(of: PrivateBalanceFixtures.solHolding, for: account, on: .devnet)
+        await off.refresh(account, on: .devnet)
+        await unavailable.refresh(account, on: .devnet)
+
+        #expect(unread == nil)
+        #expect(off.newCode(of: PrivateBalanceFixtures.solHolding, for: account, on: .devnet)?.purpose.source
+            == .publicBalance)
+        #expect(unavailable.newCode(of: PrivateBalanceFixtures.solHolding, for: account, on: .devnet) == nil)
+    }
+
     @Test
     func `Erasing drops the read that's running`() async throws {
         let account = try await PrivateBalanceFixtures.account()

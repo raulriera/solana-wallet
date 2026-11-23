@@ -83,46 +83,61 @@ final class PrivateBalanceStore: Erasable, AccountObserving {
         for account: Account,
         on network: Network
     ) -> PrivateAmount<BalanceMoveProposal.Direction>? {
-        guard let token = token(of: holding, from: direction.source, for: account, on: network),
-            let asset = PrivateAsset(holding.id)
-        else { return nil }
-        return PrivateAmount(direction, token: token, privateAsset: asset, account: account, network: network,
-                             privateBalances: self)
+        switch balance(for: account, on: network)?.status {
+        case .unregistered?, .balance?: amount(direction, of: holding, for: account, on: network)
+        case .off?, .unavailable?, nil: nil
+        }
     }
 
-    /// Returns a holding's asset with the amount that one of an account's balances holds, while private balances
-    /// are on.
+    /// Creates a new Cash Code of a holding's asset, paid from the account's private balance while it has an
+    /// available amount, and otherwise from its public balance.
     ///
     /// - Parameters:
     ///   - holding: The account's public holding of the asset.
-    ///   - source: The balance whose amount the token holds.
-    ///   - account: The account that holds the asset.
-    ///   - network: The network of the account's balances.
-    /// - Returns: The token, or `nil` while private balances are off or unread, for another owner's holding or an
-    ///   asset that private balances don't hold, or without an amount in the balance.
-    func token(
-        of holding: Holding,
-        from source: PaymentModel.Balance,
-        for account: Account,
-        on network: Network
-    ) -> PaymentToken? {
-        guard let balance = balance(for: account, on: network), let publicBalance = holding.balance,
+    ///   - account: The account that creates the code.
+    ///   - network: The network that the code is created on.
+    /// - Returns: The new code, or `nil` while private balances are unread or the selected provider doesn't serve
+    ///   them, for another owner's holding or an asset that private balances don't hold, or without an amount in
+    ///   either balance.
+    func newCode(of holding: Holding, for account: Account, on network: Network)
+        -> PrivateAmount<NewRedeemCodePurpose>? {
+        guard let balance = balance(for: account, on: network), let status = balance.status, status != .unavailable,
             let asset = PrivateAsset(holding.id)
         else { return nil }
-        switch balance.status {
-        case .unregistered?, .balance?:
-            let amount =
-                switch source {
-                case .publicBalance: publicBalance.amount
-                case .privateBalance: balance.available(of: asset)
-                }
-            return amount.flatMap {
-                PaymentToken(holding: holding, balance: TokenAmount(amount: $0, decimals: publicBalance.decimals),
-                             price: nil)
+        let source: PaymentModel.Balance = balance.available(of: asset) == nil ? .publicBalance : .privateBalance
+        guard let code = amount(.newCode(from: source), of: holding, for: account, on: network),
+            code.payment.token.balance.amount > 0
+        else { return nil }
+        return code
+    }
+
+    /// Creates an empty amount of a holding's asset, which can be at most what the purpose's balance holds.
+    ///
+    /// - Parameters:
+    ///   - purpose: What the amount is for.
+    ///   - holding: The account's public holding of the asset.
+    ///   - account: The account whose balance the amount leaves.
+    ///   - network: The network of the account's balances.
+    /// - Returns: The amount, or `nil` for another owner's holding or an asset that private balances don't hold, or
+    ///   without an available amount in the private balance.
+    private func amount<Purpose: PrivateAmountPurpose>(
+        _ purpose: Purpose,
+        of holding: Holding,
+        for account: Account,
+        on network: Network
+    ) -> PrivateAmount<Purpose>? {
+        guard let publicBalance = holding.balance, let asset = PrivateAsset(holding.id) else { return nil }
+        let most =
+            switch purpose.source {
+            case .publicBalance: publicBalance.amount
+            case .privateBalance: balance(for: account, on: network)?.available(of: asset)
             }
-        case .off?, .unavailable?, nil:
+        let spendable = most.map { TokenAmount(amount: $0, decimals: publicBalance.decimals) }
+        guard let spendable, let token = PaymentToken(holding: holding, balance: spendable, price: nil) else {
             return nil
         }
+        return PrivateAmount(purpose, token: token, privateAsset: asset, account: account, network: network,
+                             privateBalances: self)
     }
 
     /// Creates the review of a private-balance transaction.
