@@ -12,8 +12,7 @@ struct BalanceMove: Identifiable, ReviewableAmount {
     let payment: PaymentModel
     let account: Account
     let network: Network
-    let balances: any PrivateBalancing
-    let transactions: TransactionStore
+    let privateBalances: PrivateBalanceStore
 
     var id: ObjectIdentifier { ObjectIdentifier(payment) }
 
@@ -27,24 +26,21 @@ struct BalanceMove: Identifiable, ReviewableAmount {
     ///   - privateAsset: The pool's asset of the token.
     ///   - account: The account whose asset moves.
     ///   - network: The network that the asset moves on.
-    ///   - balances: The private balances of every account.
-    ///   - transactions: The transaction store.
+    ///   - privateBalances: The store of every account's private balance.
     init(
         direction: BalanceMoveProposal.Direction,
         token: PaymentToken,
         privateAsset: PrivateAsset,
         account: Account,
         network: Network,
-        balances: any PrivateBalancing,
-        transactions: TransactionStore
+        privateBalances: PrivateBalanceStore
     ) {
         payment = PaymentModel(tokens: [token], currencyCode: "USD", source: direction.source)
         self.direction = direction
         self.privateAsset = privateAsset
         self.account = account
         self.network = network
-        self.balances = balances
-        self.transactions = transactions
+        self.privateBalances = privateBalances
     }
 
     /// Creates the review of the typed amount.
@@ -54,13 +50,9 @@ struct BalanceMove: Identifiable, ReviewableAmount {
     ///   creating the network's transaction coordinator.
     func review() throws -> TransactionReviewModel<BalanceMoveProposal> {
         guard let sent = payment.sent else { throw PrivateBalanceError.preparationFailed }
-        let proposal = BalanceMoveProposal(
-            direction: direction,
-            asset: payment.token.asset,
-            privateAsset: privateAsset,
-            sent: sent,
-            balances: balances
-        )
-        return try TransactionReviewModel(proposal, from: account, on: network, transactions: transactions)
+        return try privateBalances.review(for: account, on: network) {
+            BalanceMoveProposal(direction: direction, asset: payment.token.asset, privateAsset: privateAsset,
+                                sent: sent, balances: $0)
+        }
     }
 }

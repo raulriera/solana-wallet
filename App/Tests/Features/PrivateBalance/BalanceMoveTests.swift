@@ -61,8 +61,7 @@ struct BalanceMoveTests {
             privateAsset: try #require(PrivateAsset(asset.id)),
             account: try await PrivateBalanceFixtures.account(),
             network: .devnet,
-            balances: balances,
-            transactions: .unused
+            privateBalances: PrivateBalanceStore(balances: balances, transactions: .unused, rpcStore: .inMemory())
         )
     }
 }

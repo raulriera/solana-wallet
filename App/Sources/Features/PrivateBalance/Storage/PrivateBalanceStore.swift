@@ -92,8 +92,7 @@ final class PrivateBalanceStore: Erasable, AccountObserving {
             privateAsset: asset,
             account: account,
             network: network,
-            balances: privateBalances,
-            transactions: transactions
+            privateBalances: self
         )
     }
 

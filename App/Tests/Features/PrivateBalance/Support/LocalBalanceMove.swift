@@ -195,8 +195,7 @@ struct LocalBalanceMove {
             privateAsset: asset,
             account: account,
             network: .devnet,
-            balances: balances,
-            transactions: transactions
+            privateBalances: PrivateBalanceStore(balances: balances, transactions: transactions, rpcStore: .inMemory())
         )
         move.payment.press(.digit(1))
         for _ in token.balance.decimals..<9 { move.payment.press(.digit(0)) }
