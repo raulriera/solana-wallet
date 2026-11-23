@@ -14,8 +14,8 @@ struct RedeemCodeResultScreen: TransactionResultContent {
 
     var body: some View {
         if let created {
-            RedeemCodeScreen(index: created.code.record.index, account: review.account, network: review.network,
-                             asset: created.asset, created: created.code)
+            RedeemCodeScreen(index: created.record.index, account: review.account, network: review.network,
+                             created: created)
                 .confirmationAction("Done", isEnabled: dismissParentContainer != nil) { dismissParentContainer?() }
         } else {
             let card = card
@@ -46,13 +46,13 @@ struct RedeemCodeResultScreen: TransactionResultContent {
         }
     }
 
-    /// The code that a succeeded creation made, with its asset, or `nil` for any other result.
-    private var created: (code: OutstandingRedeemCode, asset: Asset)? {
+    /// The code that a succeeded creation made, or `nil` for any other result.
+    private var created: OutstandingRedeemCode? {
         guard outcome == .succeeded, case .creation(let new, _, _)? = review.review, let record = review.record,
             let settled = transactions.record(record.id, for: record.key)?.settled
         else { return nil }
         let codeRecord = RedeemCodeRecord(new, created: settled, fundingSignature: record.signature)
-        return (OutstandingRedeemCode(record: codeRecord, code: new.code), new.asset.displayAsset)
+        return OutstandingRedeemCode(record: codeRecord, code: new.code)
     }
 
     /// The result's title, message, and symbol.

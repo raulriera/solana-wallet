@@ -1,8 +1,10 @@
+import Privacy
 import RPC
 import SwiftUI
 import Transactions
 
-/// Lists an account's open codes, newest first, links to each code's screen, and closes once none is open.
+/// Lists an account's open codes of an asset, newest first, links to each code's screen, and closes once none is
+/// open.
 struct RedeemCodeListScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(PrivateBalanceStore.self) private var privateBalances
@@ -10,15 +12,16 @@ struct RedeemCodeListScreen: View {
     @State private var isShown = false
     let account: Account
     let network: Network
-    /// The asset that the codes hold.
-    let asset: Asset
+    /// The asset whose codes the list shows.
+    let asset: PrivateAsset
 
     var body: some View {
         let codes = (privateBalances.balance(for: account, on: network)?.codes ?? [])
+            .filter { $0.record.asset == asset }
             .sorted { $0.record.created > $1.record.created }
         List(codes, id: \.record.index) { code in
             NavigationLink(value: RedeemCodeRoute.code(index: code.record.index)) {
-                RedeemCodeRow(code: code, asset: asset)
+                RedeemCodeRow(code: code)
             }
         }
         .animation(.default, value: codes)

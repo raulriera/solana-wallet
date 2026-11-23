@@ -1,3 +1,4 @@
+import Privacy
 import RPC
 import SwiftUI
 import Transactions
@@ -17,18 +18,16 @@ struct RedeemCodeScreen: View {
     let index: UInt32
     let account: Account
     let network: Network
-    /// The asset that the code holds.
-    let asset: Asset
     /// The code that the account just created, shown until reads find it, or `nil` for a code that reads found.
     var created: OutstandingRedeemCode?
 
     var body: some View {
         let openCode = privateBalances.balance(for: account, on: network)?.codes?.first { $0.record.index == index }
         let shown = openCode ?? shownCode ?? created
-        let amount = TokenAmount(lamports: shown?.record.amount ?? 0)
         Form {
             if let code = shown {
                 let text = code.code.text
+                let asset = code.record.asset.displayAsset
                 Section {
                     QRCode(text: text)
                         .listRowBackground(Color.clear)
@@ -52,13 +51,14 @@ struct RedeemCodeScreen: View {
                     Button("Cancel Code", systemImage: "trash", role: .destructive, action: cancel)
                         .labelStyle(.warning)
                 } footer: {
-                    Text("Returns \(amount, format: .amount(of: asset)) to your private balance.",
+                    Text("Returns \(code.record.tokenAmount, format: .amount(of: asset)) to your private balance.",
                          comment: "Footer under the button that cancels a Cash Code. The variable is the code's amount with its symbol, such as 0.5 SOL.")
                         .foregroundStyle(palette.secondaryText)
                 }
             }
         }
-        .navigationTitle(Text(amount, format: .amount(of: asset)))
+        .navigationTitle(shown.map { Text($0.record.tokenAmount, format: .amount(of: $0.record.asset.displayAsset)) }
+            ?? Text(verbatim: ""))
         .toolbarTitleDisplayMode(.inline)
         .onChange(of: openCode, initial: true) { _, code in
             if let code {
