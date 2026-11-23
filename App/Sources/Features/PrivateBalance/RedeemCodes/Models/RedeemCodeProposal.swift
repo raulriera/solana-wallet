@@ -21,8 +21,8 @@ struct RedeemCodeProposal: TransactionProposal {
         /// and the public SOL that the code holds to pay for redeeming it.
         case creation(index: UInt32, code: RedeemCode, networkFee: UInt64, privacyFee: UInt64?, redeemFees: UInt64)
         /// The SOL that a redeem or take-back moves into the private balance after the fees that the code pays, in
-        /// lamports.
-        case redemption(received: UInt64)
+        /// lamports, and whether the transaction also turns private balances on for the account.
+        case redemption(received: UInt64, turnsOn: Bool)
     }
 
     typealias Error = PrivateBalanceError
@@ -76,7 +76,8 @@ struct RedeemCodeProposal: TransactionProposal {
                     ),
                     .codeCreation
                 )
-            case .redeem(let redemption): (.redemption(received: redemption.lamports), .codeRedemption)
+            case .redeem(let redemption):
+                (.redemption(received: redemption.lamports, turnsOn: preparation.registers), .codeRedemption)
             case .deposit, .mergedDeposit, .spend, .merge: throw PrivateBalanceError.preparationFailed
             }
         return ProposedTransaction(

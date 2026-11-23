@@ -90,7 +90,7 @@ struct PortfolioSplitView: View {
         .environment(\.removeToken, TokenRemovalAction(removal: removal))
         .sheet(item: $providerSetup) { APIKeySheet(submission: $0) }
         .sheet(item: $tokenAddition) { TokenAdditionSheet(addition: $0, account: account, network: network) }
-        .sheet(isPresented: $isReceiving) { ReceiveSheet(address: account.address, network: network) }
+        .sheet(isPresented: $isReceiving) { ReceiveSheet(account: account, network: network) }
     }
 
     /// Opens the receive sheet.

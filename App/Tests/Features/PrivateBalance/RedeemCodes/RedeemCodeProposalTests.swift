@@ -72,7 +72,7 @@ struct RedeemCodeProposalTests {
         try await model.runReview()
 
         let received = Self.codeLamports + RedeemCodeFixtures.reserve - RedeemCodeFixtures.treeFee - Self.networkFee
-        #expect(model.review == .redemption(received: received))
+        #expect(model.review == .redemption(received: received, turnsOn: false))
         #expect(model.error == nil)
     }
 

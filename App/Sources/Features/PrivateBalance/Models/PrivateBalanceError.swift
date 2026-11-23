@@ -82,15 +82,15 @@ nonisolated enum PrivateBalanceError: TransactionReviewError, CaseIterable {
         case .notFinished:
             String(localized: "Your transaction was not sent. A network fee was paid for a step that was completed. Try again to continue.")
         case .invalidCode:
-            String(localized: "This isn't a valid code. Check that you have the whole code.")
+            String(localized: "Check that you copied the whole code.")
         case .codeForOtherNetwork:
-            String(localized: "This code is for another network. Switch networks to use it.")
+            String(localized: "This code is for another network.")
         case .codeRedeemed:
-            String(localized: "This code was already used, or its creator took it back.")
+            String(localized: "This code was already used or cancelled.")
         case .codeUnderfunded:
-            String(localized: "This code doesn't hold enough SOL to pay the network fees for using it.")
+            String(localized: "This code can't cover its fees.")
         case .codeNotReady:
-            String(localized: "This code was created moments ago. Try again in a minute.")
+            String(localized: "This code is new. Try again in a minute.")
         case .turnOnFailed:
             String(localized: "Private balances couldn't be turned on for this account. Try again.")
         }

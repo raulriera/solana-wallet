@@ -67,7 +67,7 @@ struct RedeemCodeResultScreen: TransactionResultContent {
         case (.create, _):
             return ("Not Sent", "Nothing left your private balance.", "xmark.circle.fill")
         case (_, .succeeded):
-            let received: UInt64 = if case .redemption(let received)? = review.review { received } else { 0 }
+            let received: UInt64 = if case .redemption(let received, _)? = review.review { received } else { 0 }
             let isTakeBack = if case .takeBack = action { true } else { false }
             return (isTakeBack ? "Code Cancelled" : "Code Redeemed",
                     LocalizedStringResource("\(TokenAmount(lamports: received), format: .amount(of: .nativeSOL)) becomes available in your private balance within a minute.",

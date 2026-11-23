@@ -1,13 +1,15 @@
 import SwiftUI
 import Transactions
 
-/// Shows what a redeem or take-back of a code moves into the private balance, for approval.
+/// Shows what a redeem or take-back of a code moves into the private balance, for approval, and approves a redeem by
+/// itself unless it also turns private balances on.
 struct RedeemCodeReviewScreen: TransactionReviewContent {
     @Environment(\.palette) private var palette
     let review: TransactionReviewModel<RedeemCodeProposal>
 
     var body: some View {
-        let received: UInt64? = if case .redemption(let received)? = review.review { received } else { nil }
+        let received: UInt64? = if case .redemption(let received, _)? = review.review { received } else { nil }
+        let turnsOn = if case .redemption(_, turnsOn: true)? = review.review { true } else { false }
         Form {
             Section {
                 ReviewAmount(sent: TokenAmount(lamports: received ?? 0), asset: .nativeSOL)
@@ -20,6 +22,12 @@ struct RedeemCodeReviewScreen: TransactionReviewContent {
                 LabeledContent("To") { Text("Private Balance") }
                 LabeledContent("Fees") {
                     Text("Paid by the code", comment: "The fees of redeeming a Cash Code, which the code's own SOL pays.")
+                }
+            } footer: {
+                if turnsOn {
+                    Text("Also turns on private balances.",
+                         comment: "Footer under a Cash Code's redeem when it also turns private balances on for the account.")
+                        .foregroundStyle(palette.secondaryText)
                 }
             }
 
@@ -36,6 +44,10 @@ struct RedeemCodeReviewScreen: TransactionReviewContent {
         .animation(.default, value: review.review)
         .navigationTitle("Review")
         .toolbarTitleDisplayMode(.inline)
+        .onChange(of: review.canApprove, initial: true) { _, canApprove in
+            guard canApprove, case .redeem = review.proposal.action, !turnsOn else { return }
+            review.approve()
+        }
     }
 
     /// The approval button's title.

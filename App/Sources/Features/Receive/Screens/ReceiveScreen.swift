@@ -1,13 +1,16 @@
 import RPC
 import SwiftUI
 import Transactions
+import Wallet
 
-/// Shows an account's address as a QR code and as text, with a way to share it.
+/// Shows an account's address as a QR code and as text, with a way to share it, and links to redeeming a Cash Code.
 struct ReceiveScreen: View {
-    let address: Address
+    @Environment(\.palette) private var palette
+    let account: Account
     let network: Network
 
     var body: some View {
+        let address = account.address
         Form {
             Section {
                 QRCode(text: address.value)
@@ -24,8 +27,23 @@ struct ReceiveScreen: View {
                 ShareLink(item: address.value)
                     .lineLimit(1)
             }
+
+            Section {
+                NavigationLink("Redeem Cash Code") {
+                    RedeemCodeEntryScreen(account: account, network: network)
+                }
+            }
         }
         .navigationTitle("Receive")
         .toolbarTitleDisplayMode(.inline)
+    }
+}
+
+#Preview {
+    if let address = try? Address("6d8tEyrqPqVbEr6Jpuc7BEyYekeMUTyzHEwdmcAYEmtK") {
+        NavigationStack {
+            ReceiveScreen(account: Account(id: UUID(), recoveryID: UUID(), address: address, path: .solana),
+                          network: .devnet)
+        }
     }
 }
