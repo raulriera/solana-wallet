@@ -36,9 +36,12 @@ struct CodeScanner: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ scanner: DataScannerViewController, context: Context) {
-        context.coordinator.parent = self
-        if isScanning, !scanner.isScanning {
+        let coordinator = context.coordinator
+        coordinator.parent = self
+        if isScanning, !scanner.isScanning, !coordinator.isStarting {
+            coordinator.isStarting = true
             Task { @MainActor in
+                defer { coordinator.isStarting = false }
                 do {
                     try scanner.startScanning()
                 } catch {
@@ -62,6 +65,8 @@ struct CodeScanner: UIViewControllerRepresentable {
     @MainActor
     final class Coordinator: NSObject, DataScannerViewControllerDelegate {
         var parent: CodeScanner
+        /// Whether a start of scanning waits to run.
+        var isStarting = false
 
         /// Creates a coordinator for a scanner.
         ///

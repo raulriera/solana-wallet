@@ -75,8 +75,9 @@ extension PrivateBalances {
         let oneTime = try keys.oneTimeAccount(at: index)
         let new = try await newCode(at: index, of: oneTime, holding: amount, of: asset, rent: try await rent,
                                     treeID: treeID, network: network, client: client)
-        let spendable = state.spendableAmount(of: new.asset)
-        if spendable >= new.amount, spendable - new.amount < new.reserve {
+        let (neededLamports, overflow) = new.asset.lamports(moving: new.amount).addingReportingOverflow(new.reserve)
+        if state.spendableAmount(of: new.asset) >= new.amount,
+            overflow || state.spendableAmount(of: .nativeSOL) < neededLamports {
             throw PrivateBalanceError.insufficientBalanceForRedeemFees
         }
         let funding = PrivateSpend.Destination.fundedTransfer(try oneTime.shieldedAccount.recipient,
