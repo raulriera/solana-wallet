@@ -1,4 +1,5 @@
 import Foundation
+import Privacy
 import Testing
 import Transactions
 @testable import widgets

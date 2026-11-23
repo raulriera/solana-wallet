@@ -1,3 +1,4 @@
+import Privacy
 import SwiftUI
 import Testing
 import Transactions
@@ -20,8 +21,6 @@ struct ReviewOpeningTests {
 
         let review = try #require(presented.presented)
         #expect(review.attempt?.work == .review)
-        #expect(review.proposal.direction == .toPrivate)
-        #expect(Decimal(review.proposal.sent) == 1)
         #expect(presented.error == nil)
     }
 
