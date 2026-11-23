@@ -44,9 +44,10 @@ struct RedeemCodeSend: Identifiable, ReviewableAmount {
     /// - Returns: The new code's review.
     /// - Throws: ``PrivateBalanceError/preparationFailed`` for an amount that can't be sent, or the error of
     ///   creating the network's transaction coordinator.
-    func review() throws -> TransactionReviewModel<RedeemCodeProposal> {
+    func review() throws -> TransactionReviewModel<NewRedeemCodeProposal> {
         guard let sent = payment.sent else { throw PrivateBalanceError.preparationFailed }
-        let action = RedeemCodeProposal.Action.create(sent.amount, of: privateAsset, from: source)
-        return try privateBalances.codeReview(action, for: account, on: network)
+        return try privateBalances.review(for: account, on: network) {
+            NewRedeemCodeProposal(amount: sent.amount, asset: privateAsset, balance: source, balances: $0)
+        }
     }
 }

@@ -79,7 +79,7 @@ struct RecipientEntryScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationDestination(isPresented: $codeSend.isPresented) {
             if let codeSend {
-                ReviewableAmountScreen<RedeemCodeSend, RedeemCodeCreationReviewScreen, RedeemCodeResultScreen>(
+                ReviewableAmountScreen<RedeemCodeSend, NewRedeemCodeReviewScreen, NewRedeemCodeResultScreen>(
                     amount: codeSend
                 )
             }

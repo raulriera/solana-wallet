@@ -132,6 +132,21 @@ final class PrivateBalanceStore: Erasable, AccountObserving {
         }
     }
 
+    /// Creates the review of a private-balance transaction.
+    ///
+    /// - Parameters:
+    ///   - account: The account that signs and pays.
+    ///   - network: The network that the transaction runs on.
+    ///   - makeProposal: Creates the transaction's proposal with the private balances of every account.
+    /// - Returns: The transaction's review.
+    /// - Throws: The error of creating the network's transaction coordinator.
+    func review<Proposal: TransactionProposal>(
+        for account: Account, on network: Network, of makeProposal: (any PrivateBalancing) -> Proposal
+    ) throws -> TransactionReviewModel<Proposal> {
+        try TransactionReviewModel(makeProposal(privateBalances), from: account, on: network,
+                                   transactions: transactions)
+    }
+
     /// Creates the review of a transaction with a redeem code.
     ///
     /// - Parameters:

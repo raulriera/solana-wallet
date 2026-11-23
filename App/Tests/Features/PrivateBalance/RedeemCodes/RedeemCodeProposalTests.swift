@@ -27,18 +27,14 @@ struct RedeemCodeProposalTests {
 
     @Test(arguments: [UInt64(0), RedeemCodeFixtures.treeFee])
     func `Reviewing a new code shows its fees and the redeem fees it holds`(privacyFee: UInt64) async throws {
-        let model = try await Self.local(.creation, privacyFee: privacyFee).model
+        let model = try await Self.newCode(privacyFee: privacyFee).model
 
         try await model.runReview()
 
         let review = try #require(model.review)
-        guard case .creation(let new, let networkFee, let shownPrivacyFee) = review else {
-            Issue.record("Expected a new code's review")
-            return
-        }
-        #expect(networkFee == Self.networkFee)
-        #expect(shownPrivacyFee == privacyFee.nonZero)
-        #expect(new.reserve == RedeemCodeFixtures.reserve)
+        #expect(review.networkFee == Self.networkFee)
+        #expect(review.privacyFee == privacyFee.nonZero)
+        #expect(review.newCode.reserve == RedeemCodeFixtures.reserve)
         #expect(model.error == nil)
     }
 
@@ -56,13 +52,12 @@ struct RedeemCodeProposalTests {
                 deposits: [try RedeemCodeFixtures.deposit(Self.codeLamports, to: oneTime, leafIndex: 3)]
             )
         )
-        let action: RedeemCodeProposal.Action =
+        let prepared =
             isRedeem
-            ? .redeem(try RedeemCode(secret: oneTime.secret, network: .devnet))
-            : .create(Self.codeLamports, of: .nativeSOL, from: .publicBalance)
-
-        let prepared = try await RedeemCodeProposal(action: action, balances: balances)
-            .prepare(from: account, on: .devnet)
+            ? try await RedeemCodeProposal(action: .redeem(try RedeemCode(secret: oneTime.secret, network: .devnet)),
+                                           balances: balances).prepare(from: account, on: .devnet)
+            : try await NewRedeemCodeProposal(amount: Self.codeLamports, asset: .nativeSOL, balance: .publicBalance,
+                                              balances: balances).prepare(from: account, on: .devnet)
 
         #expect(prepared.registers == isRedeem)
         #expect(await keys.value?[account.address.value] != nil)
@@ -70,7 +65,7 @@ struct RedeemCodeProposalTests {
 
     @Test(arguments: [Code.redeem, .takeBack])
     func `Reviewing a redeem or take-back shows what reaches the private balance`(code: Code) async throws {
-        let model = try await Self.local(code).model
+        let model = try await Self.redemption(code).model
 
         try await model.runReview()
 
@@ -79,49 +74,88 @@ struct RedeemCodeProposalTests {
         #expect(model.error == nil)
     }
 
-    @Test(
-        arguments: zip(
-            [Code.creation, .redeem],
-            [widgets.PrivateBalanceError.insufficientPublicBalanceForFees, .codeUnderfunded]
-        )
-    )
-    func `A simulation without enough SOL names who lacks it`(
-        code: Code,
-        error: widgets.PrivateBalanceError
-    ) async throws {
-        let model = try await Self.local(code, simulation: Self.lacksFunds).model
+    @Test
+    func `A new code without enough public SOL for its fees says so`() async throws {
+        let model = try await Self.newCode(simulation: Self.lacksFunds).model
 
         model.prepareReview()
         await model.run(model.attempt)
 
-        #expect(model.error == error)
+        #expect(model.error == .insufficientPublicBalanceForFees)
         #expect(model.review == nil)
     }
 
-    @Test(arguments: zip([Code.creation, .redeem], [TransactionRecord.Kind.codeCreation, .codeRedemption]))
-    func `Approving records a code transaction`(code: Code, kind: TransactionRecord.Kind) async throws {
-        let local = try await Self.local(code, statuses: [.status(.finalized)])
+    @Test
+    func `A redeem whose code can't pay its fees says so`() async throws {
+        let model = try await Self.redemption(.redeem, simulation: Self.lacksFunds).model
+
+        model.prepareReview()
+        await model.run(model.attempt)
+
+        #expect(model.error == .codeUnderfunded)
+        #expect(model.review == nil)
+    }
+
+    @Test
+    func `Approving records a new code`() async throws {
+        let local = try await Self.newCode(statuses: [.status(.finalized)])
         try await local.model.runReview()
 
         let record = try await local.model.runApproval()
 
-        #expect(record.kind == kind)
+        #expect(record.kind == .codeCreation)
         #expect(try await local.transactions.watch(record.id, for: record.key) == .succeeded)
         await local.sockets.waitUntilClosed()
     }
 
-    private struct LocalCode {
-        let model: TransactionReviewModel<RedeemCodeProposal>
+    @Test
+    func `Approving records a redeem`() async throws {
+        let local = try await Self.redemption(.redeem, statuses: [.status(.finalized)])
+        try await local.model.runReview()
+
+        let record = try await local.model.runApproval()
+
+        #expect(record.kind == .codeRedemption)
+        #expect(try await local.transactions.watch(record.id, for: record.key) == .succeeded)
+        await local.sockets.waitUntilClosed()
+    }
+
+    private struct LocalCode<Proposal: TransactionProposal> {
+        let model: TransactionReviewModel<Proposal>
         let transactions: TransactionStore
         let sockets: SocketSequence
     }
 
-    private static func local(
-        _ code: Code,
+    private static func newCode(
         privacyFee: UInt64 = 0,
         simulation: SimulateTransaction.Value? = nil,
         statuses: [GetSignatureStatuses.Response] = []
-    ) async throws -> LocalCode {
+    ) async throws -> LocalCode<NewRedeemCodeProposal> {
+        try await local(.creation, privacyFee: privacyFee, simulation: simulation, statuses: statuses) { balances, _ in
+            NewRedeemCodeProposal(amount: codeLamports, asset: .nativeSOL, balance: .privateBalance, balances: balances)
+        }
+    }
+
+    private static func redemption(
+        _ code: Code,
+        simulation: SimulateTransaction.Value? = nil,
+        statuses: [GetSignatureStatuses.Response] = []
+    ) async throws -> LocalCode<RedeemCodeProposal> {
+        try await local(code, simulation: simulation, statuses: statuses) { balances, oneTime in
+            let action: RedeemCodeProposal.Action =
+                code == .takeBack
+                ? .takeBack(index: 1) : .redeem(try RedeemCode(secret: oneTime.secret, network: .devnet))
+            return RedeemCodeProposal(action: action, balances: balances)
+        }
+    }
+
+    private static func local<Proposal: TransactionProposal>(
+        _ code: Code,
+        privacyFee: UInt64 = 0,
+        simulation: SimulateTransaction.Value?,
+        statuses: [GetSignatureStatuses.Response],
+        proposal makeProposal: @escaping (any PrivateBalancing, OneTimeAccount) throws -> Proposal
+    ) async throws -> LocalCode<Proposal> where Proposal.Preparation == PreparedPrivateTransaction {
         let account = try await PrivateBalanceFixtures.account()
         let keys = try await PrivateBalanceFixtures.keys(for: account)
         let shielded = try keys.shieldedAccount(for: account.address)
@@ -144,22 +178,16 @@ struct RedeemCodeProposalTests {
             try PrivateBalanceFixtures.deposit(privateLamports, to: shielded, leafIndex: 1, of: .nativeSOL),
             try RedeemCodeFixtures.deposit(codeLamports, to: oneTime, leafIndex: 3),
         ]
-        let action: RedeemCodeProposal.Action =
-            switch code {
-            case .creation: .create(codeLamports, of: .nativeSOL, from: .privateBalance)
-            case .redeem: .redeem(try RedeemCode(secret: oneTime.secret, network: .devnet))
-            case .takeBack: .takeBack(index: 1)
-            }
         let proposal = {
-            RedeemCodeProposal(
-                action: action,
-                balances: PrivateBalances.inMemory(
+            try makeProposal(
+                PrivateBalances.inMemory(
                     keys: StoredValue([account.address.value: keys]),
                     notes: StoredValue([id: NoteSyncState()]),
                     codes: StoredValue([id: RedeemCodeLedger(records: [record], isDiscovered: true)]),
                     recovery: try PrivateBalanceFixtures.recoveryStore(),
                     responses: try RedeemCodeFixtures.responses(accounts: accounts, deposits: deposits)
-                )
+                ),
+                oneTime
             )
         }
         var fixture = try SigningFixture()
