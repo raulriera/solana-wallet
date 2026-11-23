@@ -5,27 +5,37 @@ import VisionKit
 
 /// Shows the camera's live video and reports the payload of the QR code that it finds.
 struct CodeScanner: UIViewControllerRepresentable {
+    /// Whether the camera can scan.
+    enum Availability {
+        /// The device can scan, and the person allows the camera.
+        case available
+        /// The device can scan, but the person hasn't been asked for the camera yet.
+        case needsAccess
+        /// The device can't scan, or the person doesn't allow the camera.
+        case unavailable
+    }
+
     /// Whether the camera scans.
     let isScanning: Bool
     /// The payload of the last QR code that the camera found, or `nil` before one.
     @Binding var payload: String?
-    /// Whether the camera can scan; the scanner sets it to `false` when the camera becomes unavailable.
-    @Binding var isAvailable: Bool
+    /// Whether the camera can scan, which the scanner sets to ``Availability/unavailable`` when the camera becomes
+    /// unavailable.
+    @Binding var availability: Availability
 
-    /// Whether the device can scan and the person allows the camera.
-    @MainActor static var canScan: Bool {
-        DataScannerViewController.isSupported && DataScannerViewController.isAvailable
+    /// Whether this device's camera can scan.
+    @MainActor static var availability: Availability {
+        guard DataScannerViewController.isSupported else { return .unavailable }
+        if DataScannerViewController.isAvailable { return .available }
+        return AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined ? .needsAccess : .unavailable
     }
 
-    /// Asks the person for the camera the first time, on a device that can scan.
+    /// Asks the person for the camera.
     ///
-    /// - Returns: Whether the camera can scan.
-    @MainActor static func requestAccess() async -> Bool {
-        guard DataScannerViewController.isSupported,
-            AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined
-        else { return canScan }
+    /// - Returns: Whether the camera can scan after the person answers.
+    @MainActor static func requestAccess() async -> Availability {
         _ = await AVCaptureDevice.requestAccess(for: .video)
-        return canScan
+        return availability
     }
 
     func makeUIViewController(context: Context) -> DataScannerViewController {
@@ -45,7 +55,7 @@ struct CodeScanner: UIViewControllerRepresentable {
                 do {
                     try scanner.startScanning()
                 } catch {
-                    isAvailable = false
+                    availability = .unavailable
                 }
             }
         } else if !isScanning, scanner.isScanning {
@@ -86,7 +96,7 @@ struct CodeScanner: UIViewControllerRepresentable {
 
         func dataScanner(_ dataScanner: DataScannerViewController,
                          becameUnavailableWithError error: DataScannerViewController.ScanningUnavailable) {
-            parent.isAvailable = false
+            parent.availability = .unavailable
         }
     }
 }

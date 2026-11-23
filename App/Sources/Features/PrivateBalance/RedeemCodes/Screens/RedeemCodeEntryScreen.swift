@@ -11,7 +11,7 @@ struct RedeemCodeEntryScreen: View {
     /// The last scanned code that started a redeem, which the camera doesn't start again.
     @State private var lastScannedCode: String?
     /// Whether the camera can scan.
-    @State private var canScan = CodeScanner.canScan
+    @State private var cameraAvailability = CodeScanner.availability
     @State private var redemption: TransactionReviewModel<RedeemCodeProposal>?
     /// The error that kept a redeem from starting.
     @State private var error: PrivateBalanceError?
@@ -20,13 +20,35 @@ struct RedeemCodeEntryScreen: View {
 
     var body: some View {
         Form {
-            if canScan {
+            switch cameraAvailability {
+            case .available:
                 Section {
                     CodeScanner(isScanning: redemption == nil && error == nil, payload: $scanned,
-                                isAvailable: $canScan)
+                                availability: $cameraAvailability)
                         .aspectRatio(1, contentMode: .fit)
                         .listRowInsets(EdgeInsets())
                 }
+            case .needsAccess:
+                Section {
+                    ContentUnavailableView {
+                        Label {
+                            Text("Scan a Cash Code")
+                        } icon: {
+                            EmptyView()
+                        }
+                    } description: {
+                        Text("Use the camera to read a code's QR code.")
+                            .foregroundStyle(palette.secondaryText)
+                    } actions: {
+                        Button("Allow Camera", action: allowCamera)
+                            .buttonStyle(.primary)
+                    }
+                    .foregroundStyle(palette.text)
+                    .aspectRatio(1, contentMode: .fit)
+                    .listRowInsets(EdgeInsets())
+                }
+            case .unavailable:
+                EmptyView()
             }
 
             Section {
@@ -44,7 +66,7 @@ struct RedeemCodeEntryScreen: View {
                 }
             }
         }
-        .animation(.default, value: canScan)
+        .animation(.default, value: cameraAvailability)
         .onChange(of: scanned) { _, payload in
             guard let payload else { return }
             scanned = nil
@@ -53,7 +75,6 @@ struct RedeemCodeEntryScreen: View {
             text = payload
             redeem()
         }
-        .task { canScan = await CodeScanner.requestAccess() }
         .confirmationAction("Redeem", isEnabled: !code.isEmpty, action: redeem)
         .navigationDestination(item: $redemption) { review in
             TransactionReviewScreen<RedeemCodeReviewScreen, RedeemCodeResultScreen>(review: review)
@@ -61,6 +82,11 @@ struct RedeemCodeEntryScreen: View {
         .alert(error: $error)
         .navigationTitle("Redeem Cash Code")
         .toolbarTitleDisplayMode(.inline)
+    }
+
+    /// Asks the person for the camera, and shows the scanner once they allow it.
+    private func allowCamera() {
+        Task { cameraAvailability = await CodeScanner.requestAccess() }
     }
 
     /// The typed or pasted code without the whitespace around it.
