@@ -18,7 +18,7 @@ struct ExternalData: Sendable {
             get throws {
                 switch asset {
                 case .nativeSOL: [try ShieldedPool.solInterface, recipient]
-                case .token(let token): [token.mint, recipient]
+                case .token(let token): [token.mint.address, recipient]
                 }
             }
         }
@@ -33,13 +33,13 @@ struct ExternalData: Sendable {
                         .writable(recipient),
                     ]
                 case .token(let token):
-                    let mint = token.mint
+                    let mint = token.mint.address
                     return [
                         .readonly(try ShieldedPool.cpiAuthority),
                         .readonly(mint),
                         .writable(try ShieldedPool.splInterface(of: mint).address),
                         .writable(recipient),
-                        .readonly(try PrivateToken.program.address),
+                        .readonly(try token.mint.program.address),
                     ]
                 }
             }
@@ -57,7 +57,7 @@ struct ExternalData: Sendable {
             case .token(let token):
                 writer.append(ExternalData.splWithdrawalVariant)
                 writer.append(amount)
-                writer.append(try ShieldedPool.splInterface(of: token.mint).bump)
+                writer.append(try ShieldedPool.splInterface(of: token.mint.address).bump)
             }
         }
     }

@@ -131,9 +131,9 @@ extension PrivateSpend.Destination {
             let withdrawal = ExternalData.Withdrawal(recipient: owner, amount: amount, asset: asset)
             return PrivateSpend.Parts(transfer: nil, withdrawal: withdrawal, openings: [])
         case (.withdrawal(let owner), .token(let token)):
-            let account = try PrivateToken.program.associatedAccount(owner: owner, mint: token.mint)
-            let opening = try AssociatedTokenProgram.createIdempotent(owner: owner, mint: token.mint,
-                                                                      program: PrivateToken.program, payer: payer)
+            let account = try token.mint.program.associatedAccount(owner: owner, mint: token.mint.address)
+            let opening = try AssociatedTokenProgram.createIdempotent(owner: owner, mint: token.mint.address,
+                                                                      program: token.mint.program, payer: payer)
             let withdrawal = ExternalData.Withdrawal(recipient: account, amount: amount, asset: asset)
             return PrivateSpend.Parts(transfer: nil, withdrawal: withdrawal, openings: [(account, opening)])
         case (.fundedTransfer(let recipient, let publicLamports), _):

@@ -138,7 +138,10 @@ struct LocalBalanceMove {
             switch asset {
             case .nativeSOL: [:]
             case .token(let token):
-                [try TokenProgram.token.associatedAccount(owner: account.address, mint: token.mint): accountDeposit]
+                [
+                    try TokenProgram.token.associatedAccount(owner: account.address, mint: token.mint.address):
+                        accountDeposit
+                ]
             }
         return try LocalBalanceMove(
             direction,
@@ -184,7 +187,7 @@ struct LocalBalanceMove {
             case .nativeSOL:
                 PaymentToken(asset: .nativeSOL, balance: TokenAmount(lamports: spendable), price: nil)
             case .token(let token):
-                PaymentFixtures.token(token.mint, decimals: 6, symbol: "USDC", balance: spendable, price: nil)
+                PaymentFixtures.token(token.mint.address, decimals: 6, symbol: "USDC", balance: spendable, price: nil)
             }
         move = BalanceMove(
             direction: direction,

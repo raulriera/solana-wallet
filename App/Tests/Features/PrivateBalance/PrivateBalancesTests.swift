@@ -688,9 +688,10 @@ struct PrivateBalancesTests {
 
         let spend = try #require(prepared.effect.spend)
         let tokenAccount = try TokenProgram.token.associatedAccount(owner: sender.account.address,
-                                                                    mint: PrivateToken.devnetUSDC.mint)
+                                                                    mint: PrivateToken.devnetUSDC.mint.address)
         let opening = try AssociatedTokenProgram.createIdempotent(owner: sender.account.address,
-                                                                 mint: PrivateToken.devnetUSDC.mint, program: .token,
+                                                                 mint: PrivateToken.devnetUSDC.mint.address,
+                                                                 program: .token,
                                                                  payer: sender.account.address)
         let transact = try #require(spend.instructions.last)
         #expect(prepared.instructions == [opening, transact])
