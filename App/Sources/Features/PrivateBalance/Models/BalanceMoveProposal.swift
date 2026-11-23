@@ -195,3 +195,10 @@ struct BalanceMoveProposal: TransactionProposal {
         return change.after
     }
 }
+
+extension BalanceMoveProposal.Direction: PrivateAmountPurpose {
+    func proposal(sending sent: TokenAmount, of asset: Asset, as privateAsset: PrivateAsset,
+                  balances: any PrivateBalancing) -> BalanceMoveProposal {
+        BalanceMoveProposal(direction: self, asset: asset, privateAsset: privateAsset, sent: sent, balances: balances)
+    }
+}

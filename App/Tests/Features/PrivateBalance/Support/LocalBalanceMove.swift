@@ -14,7 +14,7 @@ struct LocalBalanceMove {
     static let networkFee: UInt64 = 10_000
     static let registrationRent: UInt64 = 1_586_880
 
-    let move: BalanceMove
+    let move: PrivateAmount<BalanceMoveProposal.Direction>
     let model: TransactionReviewModel<BalanceMoveProposal>
     let balances: PrivateBalances
     let transactions: TransactionStore
@@ -189,8 +189,8 @@ struct LocalBalanceMove {
             case .token(let token):
                 PaymentFixtures.token(token.mint.address, decimals: 6, symbol: "USDC", balance: spendable, price: nil)
             }
-        move = BalanceMove(
-            direction: direction,
+        move = PrivateAmount(
+            direction,
             token: token,
             privateAsset: asset,
             account: account,

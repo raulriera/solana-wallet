@@ -1,5 +1,3 @@
-import Portfolio
-import RPC
 import SwiftUI
 import Testing
 import Transactions
@@ -64,20 +62,13 @@ struct AmountReviewActionTests {
         #expect(presented.error == .preparationFailed)
     }
 
-    private static func move(transactions: TransactionStore = .unused) async throws -> BalanceMove {
-        let account = try await PrivateBalanceFixtures.account()
-        let store = try PrivateBalanceStore.fixture(
-            HTTPResponses.privateNotes(registry: [PrivateBalanceFixtures.unregistered]),
-            keys: StoredValue([account.address.value: try await PrivateBalanceFixtures.keys(for: account)]),
-            transactions: transactions
-        )
-        let model = PrivateBalanceModel()
-        await store.refresh(account, on: .devnet)
-        model.open(.toPrivate, of: PrivateBalanceFixtures.solHolding, in: store, for: account, on: .devnet)
-        return try #require(model.sheet?.move)
+    private static func move(transactions: TransactionStore = .unused) async throws
+        -> PrivateAmount<BalanceMoveProposal.Direction> {
+        try await .fixture(.toPrivate, of: .nativeSOL, transactions: transactions)
     }
 
-    private static func action(for move: BalanceMove, presented: Presented) -> AmountReviewAction<BalanceMove> {
+    private static func action(for move: PrivateAmount<BalanceMoveProposal.Direction>, presented: Presented)
+        -> AmountReviewAction<PrivateAmount<BalanceMoveProposal.Direction>> {
         AmountReviewAction(amount: move,
                            presented: Binding { presented.presented } set: { presented.presented = $0 },
                            error: Binding { presented.error } set: { presented.error = $0 })
