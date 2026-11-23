@@ -28,6 +28,14 @@ nonisolated extension RedeemCodeRecord {
                   fundingSignature: fundingSignature)
     }
 
+    /// Returns whether a redeem or a take-back may have swept the code, from its one-time account's lamports.
+    ///
+    /// - Parameter lamports: The one-time account's lamports, or `nil` when they're unknown.
+    /// - Returns: `true` for a code without a reserve, or while the one-time account holds less than the reserve.
+    func mayBeSwept(holding lamports: UInt64?) -> Bool {
+        reserve == 0 || lamports.map { $0 < reserve } == true
+    }
+
     /// The amount that the code holds, with its asset's decimals.
     var tokenAmount: TokenAmount { TokenAmount(amount: amount, of: asset.displayAsset) }
 }

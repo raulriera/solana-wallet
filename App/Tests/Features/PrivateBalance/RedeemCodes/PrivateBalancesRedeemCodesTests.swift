@@ -362,6 +362,24 @@ struct PrivateBalancesRedeemCodesTests {
     }
 
     @Test
+    func `A code that still holds its reserve keeps its amount without indexer reads`() async throws {
+        let sender = try await Self.sender()
+        let held = try sender.keys.oneTimeAccount(at: 0)
+        let responses = try RedeemCodeFixtures.responses(
+            accounts: [held.address: RedeemCodeFixtures.systemAccount(lamports: RedeemCodeFixtures.reserve)],
+            deposits: [try RedeemCodeFixtures.deposit(700, to: held, leafIndex: 3)]
+        )
+        let codes = StoredValue([sender.id: RedeemCodeLedger(records: [Self.record(at: 0)], isDiscovered: true)])
+        let balances = try await Self.balances(responses, keys: sender.storedKeys, notes: sender.notes, codes: codes)
+
+        let outstanding = try await balances.outstandingCodes(of: sender.account, on: .devnet)
+
+        #expect(outstanding.map(\.record) == [Self.record(at: 0)])
+        #expect(try await RedeemCodeFixtures.tagCounts(of: responses).isEmpty)
+        #expect(await PrivateBalanceFixtures.nonTreeAccountReads(of: responses) == 1)
+    }
+
+    @Test
     func `Codes whose notes aren't confirmed aren't ready to redeem`() async throws {
         let sender = try await Self.sender()
         let oneTime = try sender.keys.oneTimeAccount(at: 1)

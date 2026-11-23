@@ -88,7 +88,7 @@ nonisolated struct RedeemCodeLedger: Codable, Equatable, Sendable {
             case .unspent(let asset, let amount, _)?:
                 add(RedeemCodeRecord(index: record.index, asset: asset, amount: amount, reserve: record.reserve,
                                      created: record.created, fundingSignature: record.fundingSignature))
-            case .spent? where record.reserve == 0 || lamports[record.index].map { $0 < record.reserve } == true:
+            case .spent? where record.mayBeSwept(holding: lamports[record.index]):
                 remove([record.index])
             case .spent?, .unfunded?, .unconfirmed?, nil:
                 break
