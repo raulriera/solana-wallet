@@ -196,7 +196,7 @@ struct PrivateBalancesRedeemCodesTests {
             return
         }
         #expect(redemption.availableLamports == RedeemCodeFixtures.reserve - RedeemCodeFixtures.treeFee)
-        #expect(redemption.noteLamports == 1_000_000)
+        #expect(redemption.noteAmount == 1_000_000)
         #expect(redemption.takenBackIndex == nil)
         #expect(!prepared.registers)
         #expect(try prepared.authorities.map { try $0.address } == [Address(oneTime.address)])

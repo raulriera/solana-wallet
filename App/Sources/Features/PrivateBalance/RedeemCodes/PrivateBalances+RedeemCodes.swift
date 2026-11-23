@@ -151,7 +151,7 @@ extension PrivateBalances {
     ///
     /// - Parameters:
     ///   - code: The code to redeem.
-    ///   - account: The account that receives the code's SOL.
+    ///   - account: The account that receives the code's amount.
     ///   - network: The network of the account's private balance.
     ///   - client: The network's client.
     /// - Returns: The prepared sweep.
@@ -205,7 +205,7 @@ extension PrivateBalances {
         let (state, outcome, lamports, registrationCost) = try await (codeNotes, synced, balances, cost)
         guard !state.hasUnconfirmedNotes else { throw PrivateBalanceError.codeNotReady }
         guard let balance = lamports.first, balance > 0 else { throw PrivateBalanceError.codeRedeemed }
-        guard state.spendableAmount(of: .nativeSOL) > 0 else { throw PrivateBalanceError.codeNotReady }
+        guard let asset = PrivateAsset.spendable(in: state) else { throw PrivateBalanceError.codeNotReady }
         guard let outputTree = state.outputTreeID else { throw PrivateBalanceError.unavailable }
         let registers = switch outcome {
         case .off: throw PrivateBalanceError.turnedOff
@@ -214,15 +214,16 @@ extension PrivateBalances {
         case .synced: false
         }
         let recipient = try shielded.recipient
-        let spend = try await state.spend(state.spendableAmount(of: .nativeSOL), of: .nativeSOL, to: .transfer(recipient), from: code,
-                                          rpc: client, prover: client)
+        let spend = try await state.spend(state.spendableAmount(of: asset), of: asset, to: .transfer(recipient),
+                                          from: code, rpc: client, prover: client)
         let treeFee = try await ShieldedPool.treeFee(of: spend.treeIDs, using: client)
         let available = try Redemption.availableLamports(of: balance, registrationCost: registers ? registrationCost : 0,
                                                          treeFee: treeFee)
         let registration = registers ? [try shielded.register(paidBy: code.signingAddress)] : []
-        let redemption = try Redemption(instructions: registration + spend.instructions, noteLamports: spend.amount,
-                                        availableLamports: available, source: code.signingAddress, recipient: recipient,
-                                        treeID: outputTree, takenBackIndex: index)
+        let redemption = try Redemption(instructions: registration + spend.instructions, asset: asset,
+                                        noteAmount: spend.amount, availableLamports: available,
+                                        source: code.signingAddress, recipient: recipient, treeID: outputTree,
+                                        takenBackIndex: index)
         return PreparedPrivateTransaction(instructions: try redemption.transactionInstructions, account: account,
                                           network: network, effect: .redeem(redemption), registers: registers,
                                           authorities: [.oneTime(oneTime)] + (registers ? [.account(account)] : []))

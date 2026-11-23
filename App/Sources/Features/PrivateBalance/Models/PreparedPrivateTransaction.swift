@@ -70,7 +70,7 @@ nonisolated extension PreparedPrivateTransaction.Effect {
         case .spend(let spend), .merge(let spend, _), .createCode(_, let spend):
             try notes.recording(spend, signature: signature)
         case .redeem(let redemption):
-            try notes.recording(depositOf: redemption.lamports, of: .nativeSOL, signature: signature)
+            try notes.recording(depositOf: redemption.received.amount, of: redemption.asset, signature: signature)
         case .depositCode: nil
         }
     }

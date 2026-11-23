@@ -101,7 +101,7 @@ nonisolated enum RedeemCodeScan {
                     let state = try await NoteSyncState().syncedToEnd(for: account, rpc: rpc, indexer: indexer)
                     let status: Status = if state.hasUnconfirmedNotes {
                         .unconfirmed
-                    } else if let asset = PrivateAsset.allCases.first(where: { state.spendableAmount(of: $0) > 0 }) {
+                    } else if let asset = PrivateAsset.spendable(in: state) {
                         .unspent(asset: asset, amount: state.spendableAmount(of: asset), signature: funding.signature)
                     } else {
                         .spent

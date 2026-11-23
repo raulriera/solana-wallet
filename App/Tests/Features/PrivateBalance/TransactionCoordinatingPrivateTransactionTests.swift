@@ -41,7 +41,7 @@ struct TransactionCoordinatingPrivateTransactionTests {
         }
         #expect(simulation.fee == 7_000)
         #expect(redemption.networkFee == 7_000)
-        #expect(redemption.lamports == 13_001)
+        #expect(redemption.received == (13_001, 0))
         #expect(transaction.instructions == (try prepared.withNetworkFee(7_000).instructions))
         #expect(try await responses.simulations() == 2)
     }
@@ -81,8 +81,8 @@ struct TransactionCoordinatingPrivateTransactionTests {
 
     private static func sweep(_ fixture: SigningFixture) throws -> PreparedPrivateTransaction {
         let source = try Address(fixture.oneTime.address)
-        let redemption = try Redemption(instructions: [try MemoProgram.memo("sweep", signers: [source])], noteLamports: 1,
-                                        availableLamports: available, source: source,
+        let redemption = try Redemption(instructions: [try MemoProgram.memo("sweep", signers: [source])],
+                                        asset: .nativeSOL, noteAmount: 1, availableLamports: available, source: source,
                                         recipient: fixture.oneTime.shieldedAccount.recipient, treeID: 1,
                                         takenBackIndex: nil)
         return PreparedPrivateTransaction(instructions: try redemption.transactionInstructions, account: fixture.account,

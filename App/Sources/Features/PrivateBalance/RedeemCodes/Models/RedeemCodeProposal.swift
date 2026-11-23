@@ -86,7 +86,7 @@ struct RedeemCodeProposal: TransactionProposal {
                               networkFee: networkFee, in: simulation, from: account),
                  .codeCreation)
             case .redeem(let redemption):
-                (.redemption(received: redemption.lamports, turnsOn: preparation.registers), .codeRedemption)
+                (.redemption(received: redemption.received.amount, turnsOn: preparation.registers), .codeRedemption)
             case .deposit, .mergedDeposit, .spend, .merge: throw PrivateBalanceError.preparationFailed
             }
         return ProposedTransaction(
