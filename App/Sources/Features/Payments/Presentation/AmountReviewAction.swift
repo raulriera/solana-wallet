@@ -11,6 +11,6 @@ struct AmountReviewAction<Amount: ReviewableAmount> {
     /// Opens and prepares a review of the typed amount, unless one shows or the amount can't be sent.
     func callAsFunction() {
         guard amount.payment.canSend else { return }
-        presented.openReview(reportingTo: error, amount.review)
+        ReviewOpening(presented: presented, error: error)(amount.review)
     }
 }

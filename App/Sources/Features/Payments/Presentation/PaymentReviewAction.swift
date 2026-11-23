@@ -15,7 +15,7 @@ struct PaymentReviewAction {
     /// Opens a review of the typed amount and starts simulating it.
     func callAsFunction() {
         guard payment.canSend else { return }
-        presented.openReview(reportingTo: error) {
+        ReviewOpening(presented: presented, error: error) {
             let model = try sender.review(payment, to: recipient, in: context)
             review.wrappedValue = model
             return model

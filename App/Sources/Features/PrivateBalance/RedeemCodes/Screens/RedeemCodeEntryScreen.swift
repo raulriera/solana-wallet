@@ -69,7 +69,7 @@ struct RedeemCodeEntryScreen: View {
     /// Opens and prepares the redeem of the code, unless one shows.
     private func redeem() {
         guard !code.isEmpty else { return }
-        $redemption.openReview(reportingTo: $error) {
+        ReviewOpening(presented: $redemption, error: $error) {
             try privateBalances.codeReview(.redeem(try RedeemCode(text: code)), for: account, on: network)
         }
     }
