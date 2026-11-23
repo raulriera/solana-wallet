@@ -8,6 +8,8 @@ import Transactions
 struct RedeemCodeSend: Identifiable, ReviewableAmount {
     /// The pool's asset that the code holds.
     let privateAsset: PrivateAsset
+    /// The balance that the code's amount leaves.
+    let source: PaymentModel.Balance
     /// The amount being typed.
     let payment: PaymentModel
     let account: Account
@@ -27,9 +29,10 @@ struct RedeemCodeSend: Identifiable, ReviewableAmount {
     ///   - account: The account that creates the code.
     ///   - network: The network that the code is created on.
     ///   - privateBalances: The store of every account's private balance.
-    init(token: PaymentToken, source: PaymentModel.Source, privateAsset: PrivateAsset, account: Account,
+    init(token: PaymentToken, source: PaymentModel.Balance, privateAsset: PrivateAsset, account: Account,
          network: Network, privateBalances: PrivateBalanceStore) {
         payment = PaymentModel(tokens: [token], currencyCode: "USD", source: source)
+        self.source = source
         self.privateAsset = privateAsset
         self.account = account
         self.network = network
@@ -43,7 +46,7 @@ struct RedeemCodeSend: Identifiable, ReviewableAmount {
     ///   creating the network's transaction coordinator.
     func review() throws -> TransactionReviewModel<RedeemCodeProposal> {
         guard let sent = payment.sent else { throw PrivateBalanceError.preparationFailed }
-        let action = RedeemCodeProposal.Action.create(sent.amount, of: privateAsset, from: payment.source)
+        let action = RedeemCodeProposal.Action.create(sent.amount, of: privateAsset, from: source)
         return try privateBalances.codeReview(action, for: account, on: network)
     }
 }

@@ -109,7 +109,7 @@ final class PrivateBalanceStore: Erasable, AccountObserving {
     ///   asset that private balances don't hold, or without an amount in the balance.
     func token(
         of holding: Holding,
-        from source: PaymentModel.Source,
+        from source: PaymentModel.Balance,
         for account: Account,
         on network: Network
     ) -> PaymentToken? {
@@ -118,7 +118,11 @@ final class PrivateBalanceStore: Erasable, AccountObserving {
         else { return nil }
         switch balance.status {
         case .unregistered?, .balance?:
-            let amount = source == .publicBalance ? publicBalance.amount : balance.available(of: asset)
+            let amount =
+                switch source {
+                case .publicBalance: publicBalance.amount
+                case .privateBalance: balance.available(of: asset)
+                }
             return amount.flatMap {
                 PaymentToken(holding: holding, balance: TokenAmount(amount: $0, decimals: publicBalance.decimals),
                              price: nil)

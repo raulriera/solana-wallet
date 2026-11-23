@@ -8,12 +8,12 @@ import Transactions
 @MainActor
 struct BalanceMoveTests {
     @Test(arguments: [
-        (BalanceMoveProposal.Direction.toPrivate, PaymentModel.Source.publicBalance),
+        (BalanceMoveProposal.Direction.toPrivate, PaymentModel.Balance.publicBalance),
         (.toPublic, .privateBalance),
     ])
     func `A move types from the balance that it leaves`(
         direction: BalanceMoveProposal.Direction,
-        source: PaymentModel.Source
+        source: PaymentModel.Balance
     ) async throws {
         let move = try await Self.move(direction, asset: .nativeSOL)
 

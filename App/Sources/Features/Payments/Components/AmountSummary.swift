@@ -22,7 +22,7 @@ struct AmountSummary: View {
         }
         .sensoryFeedback(.error, trigger: payment.rejectionCount)
         .onChange(of: payment.pressCount) {
-            announce(payment.exceedsBalance ? String(localized: payment.source.overBalance(amount)) : amount)
+            announce(payment.exceedsBalance ? String(localized: payment.overBalance(amount)) : amount)
         }
         .onChange(of: payment.entryUnit) { announce(amount, isQueued: true) }
         .onChange(of: payment.rejectionCount) {

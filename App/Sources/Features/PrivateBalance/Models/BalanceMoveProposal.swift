@@ -24,7 +24,7 @@ struct BalanceMoveProposal: TransactionProposal {
         }
 
         /// The balance of the account that the move spends.
-        var source: PaymentModel.Source {
+        var source: PaymentModel.Balance {
             switch self {
             case .toPrivate: .publicBalance
             case .toPublic, .toRecipient: .privateBalance

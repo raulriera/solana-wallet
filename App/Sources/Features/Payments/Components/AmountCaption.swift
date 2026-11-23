@@ -8,8 +8,8 @@ struct AmountCaption: View {
     var body: some View {
         let exceedsBalance = payment.exceedsBalance
         HStack(spacing: 6) {
-            Text(exceedsBalance ? payment.source.warning : payment.balanceText)
-                .foregroundStyle(exceedsBalance ? palette.destructive : .secondary)
+            Text(exceedsBalance ? payment.overBalanceWarning : payment.balanceText)
+                .foregroundStyle(exceedsBalance ? palette.destructive : palette.secondaryText)
             if payment.offersChoices {
                 Image(systemName: "chevron.up.chevron.down")
                     .imageScale(.small)

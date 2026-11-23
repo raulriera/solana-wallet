@@ -28,7 +28,7 @@ struct RedeemCodeSendAction {
     }
 
     /// The asset with the amount of the balance that pays for the code, or `nil` without an amount in either balance.
-    private var funding: (token: PaymentToken, source: PaymentModel.Source)? {
+    private var funding: (token: PaymentToken, source: PaymentModel.Balance)? {
         guard let holding = portfolios.portfolio(for: account, on: network)?.holdings
             .first(where: { PrivateAsset($0.id) == privateAsset })
         else { return nil }
