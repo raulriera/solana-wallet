@@ -6,9 +6,9 @@ struct BalanceMoveSheet: View {
 
     var body: some View {
         NavigationStack {
-            ReviewableAmountScreen<
-                PrivateAmount<BalanceMoveProposal.Direction>, BalanceMoveReviewScreen, BalanceMoveResultScreen
-            >(amount: move)
+            PrivateAmountScreen<BalanceMoveProposal.Direction, BalanceMoveReviewScreen, BalanceMoveResultScreen>(
+                amount: move
+            )
                 .cancellationAction()
         }
         .limitedTextSize()

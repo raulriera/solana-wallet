@@ -13,6 +13,7 @@ struct RecipientEntryScreen: View {
     var body: some View {
         let rejection = entry.rejection
         let warnings = entry.warnings
+        let newCode = entry.purpose == .payment ? sendCode?() : nil
         Form {
             Section {
                 HStack(spacing: 16) {
@@ -61,9 +62,9 @@ struct RecipientEntryScreen: View {
                 }
             }
 
-            if entry.purpose == .payment, let sendCode, sendCode.isAvailable {
+            if let newCode {
                 Section {
-                    Button("Send with a Cash Code") { codeSend = sendCode() }
+                    Button("Send with a Cash Code") { codeSend = newCode }
                         .foregroundStyle(palette.primary)
                 } footer: {
                     Text("No address needed.",
@@ -74,14 +75,14 @@ struct RecipientEntryScreen: View {
         }
         .animation(.default, value: rejection)
         .animation(.default, value: warnings)
-        .animation(.default, value: sendCode?.isAvailable)
+        .animation(.default, value: newCode != nil)
         .confirmationAction(entry.purpose.confirmationTitle, isEnabled: entry.canConfirm, action: entry.confirm)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationDestination(isPresented: $codeSend.isPresented) {
             if let codeSend {
-                ReviewableAmountScreen<
-                    PrivateAmount<NewRedeemCodePurpose>, NewRedeemCodeReviewScreen, NewRedeemCodeResultScreen
-                >(amount: codeSend)
+                PrivateAmountScreen<NewRedeemCodePurpose, NewRedeemCodeReviewScreen, NewRedeemCodeResultScreen>(
+                    amount: codeSend
+                )
             }
         }
         .navigationTitle(Text(entry.purpose.title))

@@ -39,8 +39,8 @@ struct PrivateSendSheet: View {
             .cancellationAction()
             .navigationDestination(isPresented: $move.isPresented) {
                 if let move {
-                    ReviewableAmountScreen<
-                        PrivateAmount<BalanceMoveProposal.Direction>, BalanceMoveReviewScreen, BalanceMoveResultScreen
+                    PrivateAmountScreen<
+                        BalanceMoveProposal.Direction, BalanceMoveReviewScreen, BalanceMoveResultScreen
                     >(amount: move)
                 }
             }

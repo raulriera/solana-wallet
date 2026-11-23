@@ -1,15 +1,15 @@
 import SwiftUI
 
-/// Shows the keypad of an amount, and pushes the review that its Review button opens.
-struct ReviewableAmountScreen<
-    Amount: ReviewableAmount,
+/// Shows the keypad of a private amount, and pushes the review that its Review button opens.
+struct PrivateAmountScreen<
+    Purpose: PrivateAmountPurpose,
     ReviewScreen: TransactionReviewContent,
     ResultScreen: TransactionResultContent
->: View where ReviewScreen.Proposal == Amount.Proposal, ResultScreen.Proposal == Amount.Proposal {
-    let amount: Amount
-    @State private var presentedReview: TransactionReviewModel<Amount.Proposal>?
+>: View where ReviewScreen.Proposal == Purpose.Proposal, ResultScreen.Proposal == Purpose.Proposal {
+    let amount: PrivateAmount<Purpose>
+    @State private var presentedReview: TransactionReviewModel<Purpose.Proposal>?
     /// The error that kept a review from starting.
-    @State private var reviewError: Amount.Proposal.Error?
+    @State private var reviewError: Purpose.Proposal.Error?
 
     var body: some View {
         PaymentAmountScreen(payment: amount.payment, title: amount.title) {

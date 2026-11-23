@@ -13,9 +13,6 @@ struct RedeemCodeSendAction {
     let account: Account
     let network: Network
 
-    /// Whether the account can put an amount of the asset in a code.
-    var isAvailable: Bool { callAsFunction() != nil }
-
     /// Opens a new code with an empty amount.
     ///
     /// - Returns: The new code, or `nil` when the account can't put an amount of the asset in a code.
