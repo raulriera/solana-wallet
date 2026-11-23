@@ -48,18 +48,10 @@ struct RedeemCodeProposal: TransactionProposal {
             case .redeem(let code): .redeem(code)
             case .takeBack(let index): .takeBack(index: index)
             }
-        do {
-            return try await balances.prepare(request, from: account, on: network)
-        } catch PrivateBalanceError.turnedOff {
-            switch action {
-            case .redeem, .create(_, _, .publicBalance): break
-            case .create(_, _, .privateBalance), .takeBack: throw PrivateBalanceError.turnedOff
-            }
-            do {
-                try await balances.enable(account, on: network)
-            } catch is CancellationError {
-                throw PrivateBalanceError.turnedOff
-            }
+        switch action {
+        case .redeem, .create(_, _, .publicBalance):
+            return try await balances.prepareTurningOn(request, from: account, on: network)
+        case .create(_, _, .privateBalance), .takeBack:
             return try await balances.prepare(request, from: account, on: network)
         }
     }

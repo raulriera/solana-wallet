@@ -68,3 +68,28 @@ nonisolated protocol PrivateBalancing: Sendable {
     /// - Throws: A storage or cancellation error.
     func removeAll() async throws
 }
+
+extension PrivateBalancing {
+    /// Prepares a transaction, turning private balances on for the account first when it has them off.
+    ///
+    /// - Parameters:
+    ///   - request: The transaction to prepare.
+    ///   - account: The account that signs and pays.
+    ///   - network: The network to run on.
+    /// - Returns: The prepared transaction.
+    /// - Throws: ``PrivateBalanceError/turnedOff`` when the person cancels turning private balances on, or the error of
+    ///   turning them on or of preparing the transaction.
+    func prepareTurningOn(_ request: PrivateTransactionRequest, from account: Account, on network: Network) async throws
+        -> PreparedPrivateTransaction {
+        do {
+            return try await prepare(request, from: account, on: network)
+        } catch PrivateBalanceError.turnedOff {
+            do {
+                try await enable(account, on: network)
+            } catch is CancellationError {
+                throw PrivateBalanceError.turnedOff
+            }
+            return try await prepare(request, from: account, on: network)
+        }
+    }
+}
