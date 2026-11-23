@@ -19,9 +19,10 @@ struct RedeemCodeProposal: TransactionProposal {
         /// A new code, which shows once the transaction succeeds, and the transaction's costs in lamports: the network
         /// fee, and the pool's fee or `nil` when there's none.
         case creation(NewRedeemCode, networkFee: UInt64, privacyFee: UInt64?)
-        /// The SOL that a redeem or take-back moves into the private balance after the fees that the code pays, in
-        /// lamports, and whether the transaction also turns private balances on for the account.
-        case redemption(received: UInt64, turnsOn: Bool)
+        /// What a redeem or take-back moves into the private balance after the fees that the code pays: an amount of
+        /// the code's asset in its smallest unit, the leftover SOL that a token code also returns in lamports, and
+        /// whether the transaction also turns private balances on for the account.
+        case redemption(PrivateAsset, amount: UInt64, leftoverLamports: UInt64, turnsOn: Bool)
     }
 
     typealias Error = PrivateBalanceError
@@ -86,7 +87,9 @@ struct RedeemCodeProposal: TransactionProposal {
                               networkFee: networkFee, in: simulation, from: account),
                  .codeCreation)
             case .redeem(let redemption):
-                (.redemption(received: redemption.received.amount, turnsOn: preparation.registers), .codeRedemption)
+                (.redemption(redemption.asset, amount: redemption.received.amount,
+                             leftoverLamports: redemption.received.leftoverLamports, turnsOn: preparation.registers),
+                 .codeRedemption)
             case .deposit, .mergedDeposit, .spend, .merge: throw PrivateBalanceError.preparationFailed
             }
         return ProposedTransaction(

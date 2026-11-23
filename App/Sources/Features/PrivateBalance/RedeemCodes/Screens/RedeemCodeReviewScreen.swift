@@ -1,3 +1,4 @@
+import Privacy
 import SwiftUI
 import Transactions
 
@@ -8,20 +9,29 @@ struct RedeemCodeReviewScreen: TransactionReviewContent {
     let review: TransactionReviewModel<RedeemCodeProposal>
 
     var body: some View {
-        let received: UInt64? = if case .redemption(let received, _)? = review.review { received } else { nil }
-        let turnsOn = if case .redemption(_, turnsOn: true)? = review.review { true } else { false }
-        Form {
-            Section {
-                ReviewAmount(sent: TokenAmount(lamports: received ?? 0), asset: .nativeSOL)
-                    .redacted(reason: received == nil ? .placeholder : [])
+        let received: (asset: Asset, amount: UInt64, leftoverLamports: UInt64)? =
+            if case .redemption(let asset, let amount, let leftoverLamports, _)? = review.review {
+                (asset.displayAsset, amount, leftoverLamports)
+            } else {
+                nil
             }
-            .listRowBackground(Color.clear)
+        let turnsOn = if case .redemption(_, _, _, turnsOn: true)? = review.review { true } else { false }
+        Form {
+            if let received {
+                Section {
+                    ReviewAmount(sent: TokenAmount(amount: received.amount, of: received.asset), asset: received.asset)
+                }
+                .listRowBackground(Color.clear)
+            }
 
             Section {
                 LabeledContent("From") { Text("Cash Code") }
                 LabeledContent("To") { Text("Private Balance") }
                 LabeledContent("Fees") {
                     Text("Paid by the code", comment: "The fees of redeeming a Cash Code, which the code's own SOL pays.")
+                }
+                if let leftoverLamports = received?.leftoverLamports.nonZero {
+                    CostRow(title: "Leftover", lamports: leftoverLamports)
                 }
             } footer: {
                 if turnsOn {

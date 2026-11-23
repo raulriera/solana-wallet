@@ -72,10 +72,17 @@ struct RedeemCodeResultScreen: TransactionResultContent {
         case (.create, _):
             return ("Not Sent", "Nothing left your public balance.", "xmark.circle.fill")
         case (_, .succeeded):
-            let received: UInt64 = if case .redemption(let received, _)? = review.review { received } else { 0 }
-            let isTakeBack = if case .takeBack = action { true } else { false }
-            return (isTakeBack ? "Code Cancelled" : "Code Redeemed",
-                    LocalizedStringResource("\(TokenAmount(lamports: received), format: .amount(of: .nativeSOL)) becomes available in your private balance within a minute.",
+            let received: (amount: TokenAmount, asset: Asset)? =
+                if case .redemption(let asset, let amount, _, _)? = review.review {
+                    (TokenAmount(amount: amount, of: asset.displayAsset), asset.displayAsset)
+                } else {
+                    nil
+                }
+            let title: LocalizedStringResource =
+                if case .takeBack = action { "Code Cancelled" } else { "Code Redeemed" }
+            guard let received else { return (title, "", "checkmark.shield.fill") }
+            return (title,
+                    LocalizedStringResource("\(received.amount, format: .amount(of: received.asset)) becomes available in your private balance within a minute.",
                                             comment: "Message after a Cash Code was redeemed or cancelled. The variable is the amount with its symbol, such as 0.5 SOL."),
                     "checkmark.shield.fill")
         case (_, .failed):
