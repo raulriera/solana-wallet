@@ -86,10 +86,10 @@ struct PrivateBalanceStoreTests {
         let recipient = PaymentRecipient(address: try SigningFixture().transfer.accounts[1].address, name: nil)
         let send = store.move(.toRecipient(recipient, warnings: []), of: holding, for: account, on: .devnet)
 
-        #expect(deposit?.direction == .toPrivate)
+        #expect(deposit?.purpose == .toPrivate)
         #expect(deposit?.payment.source == .publicBalance)
         #expect(deposit.map { Decimal($0.payment.token.balance) } == publicBalance)
-        #expect(withdrawal?.direction == .toPublic)
+        #expect(withdrawal?.purpose == .toPublic)
         #expect(withdrawal?.payment.source == .privateBalance)
         #expect(withdrawal.map { Decimal($0.payment.token.balance) } == privateBalance)
         #expect(send?.payment.source == .privateBalance)

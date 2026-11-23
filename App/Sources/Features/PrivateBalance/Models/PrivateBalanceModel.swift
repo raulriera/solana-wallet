@@ -9,7 +9,7 @@ import RPC
 final class PrivateBalanceModel {
     /// A sheet that the private balance presents.
     enum Sheet: Identifiable {
-        case move(BalanceMove)
+        case move(PrivateAmount<BalanceMoveProposal.Direction>)
         /// The choice of who to send the private balance to.
         case recipients
 
@@ -19,7 +19,7 @@ final class PrivateBalanceModel {
         }
 
         /// The open balance move, or `nil` for the choice of recipient.
-        var move: BalanceMove? {
+        var move: PrivateAmount<BalanceMoveProposal.Direction>? {
             guard case .move(let move) = self else { return nil }
             return move
         }

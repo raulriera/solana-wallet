@@ -19,7 +19,7 @@ struct PrivateSendSheet: View {
     /// The chosen recipient's address, or `nil` when none is chosen.
     @State private var selection: Address?
     /// The send to the chosen recipient, or `nil` when none is chosen.
-    @State private var move: BalanceMove?
+    @State private var move: PrivateAmount<BalanceMoveProposal.Direction>?
     /// The recipient sheet's model, or `nil` when the sheet is closed.
     @State private var entry: RecipientEntryModel?
 
@@ -40,7 +40,9 @@ struct PrivateSendSheet: View {
             .cancellationAction()
             .navigationDestination(isPresented: $move.isPresented) {
                 if let move {
-                    ReviewableAmountScreen<BalanceMove, BalanceMoveReviewScreen, BalanceMoveResultScreen>(amount: move)
+                    ReviewableAmountScreen<
+                        PrivateAmount<BalanceMoveProposal.Direction>, BalanceMoveReviewScreen, BalanceMoveResultScreen
+                    >(amount: move)
                 }
             }
             .onChange(of: selection) { _, address in

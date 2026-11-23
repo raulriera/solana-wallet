@@ -82,18 +82,12 @@ final class PrivateBalanceStore: Erasable, AccountObserving {
         of holding: Holding,
         for account: Account,
         on network: Network
-    ) -> BalanceMove? {
+    ) -> PrivateAmount<BalanceMoveProposal.Direction>? {
         guard let token = token(of: holding, from: direction.source, for: account, on: network),
             let asset = PrivateAsset(holding.id)
         else { return nil }
-        return BalanceMove(
-            direction: direction,
-            token: token,
-            privateAsset: asset,
-            account: account,
-            network: network,
-            privateBalances: self
-        )
+        return PrivateAmount(direction, token: token, privateAsset: asset, account: account, network: network,
+                             privateBalances: self)
     }
 
     /// Returns a holding's asset with the amount that one of an account's balances holds, while private balances
