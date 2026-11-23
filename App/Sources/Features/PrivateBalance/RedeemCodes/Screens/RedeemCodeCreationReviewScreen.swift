@@ -1,3 +1,4 @@
+import Privacy
 import SwiftUI
 import Transactions
 
@@ -7,22 +8,26 @@ struct RedeemCodeCreationReviewScreen: TransactionReviewContent {
     let review: TransactionReviewModel<RedeemCodeProposal>
 
     var body: some View {
-        let amount: UInt64 = if case .create(let amount, _, _) = review.proposal.action { amount } else { 0 }
-        let isPrivate = if case .create(_, _, .privateBalance) = review.proposal.action { true } else { false }
+        let (amount, asset, balance): (UInt64, Asset, PaymentModel.Balance) =
+            if case .create(let amount, let asset, let balance) = review.proposal.action {
+                (amount, asset.displayAsset, balance)
+            } else {
+                (0, .nativeSOL, .privateBalance)
+            }
         let costs: (networkFee: UInt64, privacyFee: UInt64?, redeemFees: UInt64)? =
-            if case .creation(_, _, let networkFee, let privacyFee, let redeemFees)? = review.review {
-                (networkFee, privacyFee, redeemFees)
+            if case .creation(let new, let networkFee, let privacyFee)? = review.review {
+                (networkFee, privacyFee, new.reserve)
             } else {
                 nil
             }
         Form {
             Section {
-                ReviewAmount(sent: TokenAmount(lamports: amount), asset: .nativeSOL)
+                ReviewAmount(sent: TokenAmount(amount: amount, of: asset), asset: asset)
             }
             .listRowBackground(Color.clear)
 
             Section {
-                LabeledContent("From") { Text(isPrivate ? "Private Balance" : "Public Balance") }
+                LabeledContent("From") { Text(balance == .privateBalance ? "Private Balance" : "Public Balance") }
                 LabeledContent("To") { Text("Cash Code") }
                 CostRow(title: "Network Fee", lamports: costs?.networkFee)
                 if let privacyFee = costs?.privacyFee {
@@ -30,7 +35,7 @@ struct RedeemCodeCreationReviewScreen: TransactionReviewContent {
                 }
                 CostRow(title: "Redeem Fees", lamports: costs?.redeemFees)
             } footer: {
-                Text("Anyone with the code can take the \(Asset.nativeSOL.displaySymbol).",
+                Text("Anyone with the code can take the \(asset.displaySymbol).",
                      comment: "Footer under the fees of a new Cash Code. The variable is the code's token symbol, such as SOL.")
                     .foregroundStyle(palette.secondaryText)
             }

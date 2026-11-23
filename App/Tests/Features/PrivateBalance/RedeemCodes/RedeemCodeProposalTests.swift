@@ -32,13 +32,13 @@ struct RedeemCodeProposalTests {
         try await model.runReview()
 
         let review = try #require(model.review)
-        guard case .creation(_, _, let networkFee, let shownPrivacyFee, let redeemFees) = review else {
+        guard case .creation(let new, let networkFee, let shownPrivacyFee) = review else {
             Issue.record("Expected a new code's review")
             return
         }
         #expect(networkFee == Self.networkFee)
         #expect(shownPrivacyFee == privacyFee.nonZero)
-        #expect(redeemFees == RedeemCodeFixtures.reserve)
+        #expect(new.reserve == RedeemCodeFixtures.reserve)
         #expect(model.error == nil)
     }
 

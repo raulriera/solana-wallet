@@ -16,10 +16,9 @@ struct RedeemCodeProposal: TransactionProposal {
 
     /// What the review shows about the transaction.
     nonisolated enum Review: Equatable, Sendable {
-        /// A new code at an index of the code root, which shows once the transaction succeeds, and its costs in
-        /// lamports: the network fee, the pool's fee for the trees that the spend writes or `nil` when there's none,
-        /// and the public SOL that the code holds to pay for redeeming it.
-        case creation(index: UInt32, code: RedeemCode, networkFee: UInt64, privacyFee: UInt64?, redeemFees: UInt64)
+        /// A new code, which shows once the transaction succeeds, and the transaction's costs in lamports: the network
+        /// fee, and the pool's fee or `nil` when there's none.
+        case creation(NewRedeemCode, networkFee: UInt64, privacyFee: UInt64?)
         /// The SOL that a redeem or take-back moves into the private balance after the fees that the code pays, in
         /// lamports, and whether the transaction also turns private balances on for the account.
         case redemption(received: UInt64, turnsOn: Bool)
@@ -110,8 +109,7 @@ struct RedeemCodeProposal: TransactionProposal {
     /// - Throws: ``PrivateBalanceError/preparationFailed`` if the simulation doesn't report the account's SOL.
     private func creation(of new: NewRedeemCode, paying paid: UInt64, networkFee: UInt64, in simulation: Simulation,
                           from account: Account) throws -> Review {
-        .creation(index: new.index, code: new.code, networkFee: networkFee,
-                  privacyFee: try simulation.otherFee(of: account.address, paying: paid, receiving: 0).nonZero,
-                  redeemFees: new.reserve)
+        .creation(new, networkFee: networkFee,
+                  privacyFee: try simulation.otherFee(of: account.address, paying: paid, receiving: 0).nonZero)
     }
 }

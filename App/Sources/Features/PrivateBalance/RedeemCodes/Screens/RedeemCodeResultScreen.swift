@@ -1,3 +1,4 @@
+import Privacy
 import SwiftUI
 import Transactions
 
@@ -13,8 +14,8 @@ struct RedeemCodeResultScreen: TransactionResultContent {
 
     var body: some View {
         if let created {
-            RedeemCodeScreen(index: created.record.index, account: review.account, network: review.network,
-                             asset: .nativeSOL, created: created)
+            RedeemCodeScreen(index: created.code.record.index, account: review.account, network: review.network,
+                             asset: created.asset, created: created.code)
                 .confirmationAction("Done", isEnabled: dismissParentContainer != nil) { dismissParentContainer?() }
         } else {
             let card = card
@@ -45,15 +46,13 @@ struct RedeemCodeResultScreen: TransactionResultContent {
         }
     }
 
-    /// The code that a succeeded creation made, or `nil` for any other result.
-    private var created: OutstandingRedeemCode? {
-        guard outcome == .succeeded, case .create(let amount, _, _) = review.proposal.action,
-            case .creation(let index, let code, _, _, let redeemFees)? = review.review, let record = review.record
+    /// The code that a succeeded creation made, with its asset, or `nil` for any other result.
+    private var created: (code: OutstandingRedeemCode, asset: Asset)? {
+        guard outcome == .succeeded, case .creation(let new, _, _)? = review.review, let record = review.record,
+            let settled = transactions.record(record.id, for: record.key)?.settled
         else { return nil }
-        let settled = transactions.record(record.id, for: record.key)?.settled ?? record.settled
-        let codeRecord = RedeemCodeRecord(index: index, amount: amount, reserve: redeemFees,
-                                          created: settled ?? .now, fundingSignature: record.signature)
-        return OutstandingRedeemCode(record: codeRecord, code: code)
+        let codeRecord = RedeemCodeRecord(new, created: settled, fundingSignature: record.signature)
+        return (OutstandingRedeemCode(record: codeRecord, code: new.code), new.asset.displayAsset)
     }
 
     /// The result's title, message, and symbol.
