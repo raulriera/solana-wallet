@@ -38,8 +38,8 @@ struct RedeemCodeProposalTests {
         #expect(model.error == nil)
     }
 
-    @Test(arguments: [true, false])
-    func `A code from the public balance or a redeem turns private balances on first`(isRedeem: Bool) async throws {
+    @Test
+    func `A redeem turns private balances on first`() async throws {
         let account = try await PrivateBalanceFixtures.account()
         let oneTime = try await PrivateBalanceFixtures.keys(for: account).oneTimeAccount(at: 9)
         let keys = StoredValue<PrivateBalances.Keys>()
@@ -52,14 +52,12 @@ struct RedeemCodeProposalTests {
                 deposits: [try RedeemCodeFixtures.deposit(Self.codeLamports, to: oneTime, leafIndex: 3)]
             )
         )
-        let prepared =
-            isRedeem
-            ? try await RedeemCodeProposal(source: .code(try RedeemCode(secret: oneTime.secret, network: .devnet)),
-                                           balances: balances).prepare(from: account, on: .devnet)
-            : try await NewRedeemCodeProposal(amount: Self.codeLamports, asset: .nativeSOL, balance: .publicBalance,
-                                              balances: balances).prepare(from: account, on: .devnet)
+        let prepared = try await RedeemCodeProposal(
+            source: .code(try RedeemCode(secret: oneTime.secret, network: .devnet)),
+            balances: balances
+        ).prepare(from: account, on: .devnet)
 
-        #expect(prepared.registers == isRedeem)
+        #expect(prepared.registers)
         #expect(await keys.value?[account.address.value] != nil)
     }
 
@@ -132,7 +130,7 @@ struct RedeemCodeProposalTests {
         statuses: [GetSignatureStatuses.Response] = []
     ) async throws -> LocalCode<NewRedeemCodeProposal> {
         try await local(.creation, privacyFee: privacyFee, simulation: simulation, statuses: statuses) { balances, _ in
-            NewRedeemCodeProposal(amount: codeLamports, asset: .nativeSOL, balance: .privateBalance, balances: balances)
+            NewRedeemCodeProposal(amount: codeLamports, asset: .nativeSOL, balances: balances)
         }
     }
 

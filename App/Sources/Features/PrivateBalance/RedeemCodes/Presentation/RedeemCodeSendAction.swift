@@ -2,8 +2,7 @@ import Portfolio
 import Privacy
 import RPC
 
-/// Opens a new code of an account's asset from its private balance while it has some available, and otherwise from
-/// its public balance.
+/// Opens a new code of an account's asset from its private balance.
 @MainActor
 struct RedeemCodeSendAction {
     let privateBalances: PrivateBalanceStore

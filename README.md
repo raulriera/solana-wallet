@@ -20,15 +20,12 @@ Learn more at [raul.xyz/wallet](https://raul.xyz/wallet).
 
 ## Cash Codes
 
-A Cash Code holds SOL in a one-time account that only the code can spend, plus the fees of redeeming it, so the person who redeems it pays nothing. Anyone with the code can take its SOL until it is redeemed or cancelled.
+A Cash Code moves SOL from the sender's private balance into a one-time account that only the code can spend, plus the fees of redeeming it, so the person who redeems it pays nothing. Anyone with the code can take its SOL until it is redeemed or cancelled.
 
 ```mermaid
 flowchart TD
-    A[Sender types an amount] --> B{Private SOL available?}
-    B -- Yes --> C[Private spend funds the code]
-    B -- No --> D[Public deposit funds the code]
+    A[Sender types an amount] --> C[Private spend funds the code]
     C --> E[Code shows as a QR code and text]
-    D --> E
     E --> F{Who uses the code?}
     F -- Someone else --> G[Redeem: the code signs and pays the fees]
     F -- The sender --> H[Cancel: the sender takes it back]

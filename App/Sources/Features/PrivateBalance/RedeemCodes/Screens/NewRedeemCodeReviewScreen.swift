@@ -18,9 +18,7 @@ struct NewRedeemCodeReviewScreen: TransactionReviewContent {
             .listRowBackground(Color.clear)
 
             Section {
-                LabeledContent("From") {
-                    Text(proposal.balance == .privateBalance ? "Private Balance" : "Public Balance")
-                }
+                LabeledContent("From") { Text("Private Balance") }
                 LabeledContent("To") { Text("Cash Code") }
                 CostRow(title: "Network Fee", lamports: costs?.networkFee)
                 if let privacyFee = costs?.privacyFee {

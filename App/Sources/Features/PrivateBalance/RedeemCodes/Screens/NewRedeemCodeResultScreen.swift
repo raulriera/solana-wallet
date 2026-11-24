@@ -57,19 +57,13 @@ struct NewRedeemCodeResultScreen: TransactionResultContent {
 
     /// The failed or dropped result's title, message, and symbol.
     private var card: (title: LocalizedStringResource, message: LocalizedStringResource, systemImage: String) {
-        switch (review.proposal.balance, outcome) {
-        case (.privateBalance, .failed):
+        switch outcome {
+        case .failed:
             ("Transaction Failed",
              "The network rejected this transaction. Its network fee was paid. Nothing left your private balance.",
              "exclamationmark.triangle.fill")
-        case (.publicBalance, .failed):
-            ("Transaction Failed",
-             "The network rejected this transaction. Its network fee was paid. No code was created.",
-             "exclamationmark.triangle.fill")
-        case (.privateBalance, .dropped), (.privateBalance, .succeeded):
+        case .dropped, .succeeded:
             ("Not Sent", "Nothing left your private balance.", "xmark.circle.fill")
-        case (.publicBalance, .dropped), (.publicBalance, .succeeded):
-            ("Not Sent", "Nothing left your public balance.", "xmark.circle.fill")
         }
     }
 }

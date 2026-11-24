@@ -89,24 +89,17 @@ final class PrivateBalanceStore: Erasable, AccountObserving {
         }
     }
 
-    /// Creates a new Cash Code of a holding's asset, paid from the account's private balance while it has an
-    /// available amount, and otherwise from its public balance.
+    /// Creates a new Cash Code of a holding's asset, paid from the account's private balance.
     ///
     /// - Parameters:
     ///   - holding: The account's public holding of the asset.
     ///   - account: The account that creates the code.
     ///   - network: The network that the code is created on.
-    /// - Returns: The new code, or `nil` while private balances are unread or the selected provider doesn't serve
-    ///   them, for another owner's holding or an asset that private balances don't hold, or without an amount in
-    ///   either balance.
+    /// - Returns: The new code, or `nil` for another owner's holding or an asset that private balances don't hold, or
+    ///   without an available private amount.
     func newCode(of holding: Holding, for account: Account, on network: Network)
         -> PrivateAmount<NewRedeemCodePurpose>? {
-        guard let status = balance(for: account, on: network)?.status, status != .unavailable,
-            let code = amount(.newCode(from: .privateBalance), of: holding, for: account, on: network)
-                ?? amount(.newCode(from: .publicBalance), of: holding, for: account, on: network),
-            code.payment.token.balance.amount > 0
-        else { return nil }
-        return code
+        amount(.newCode, of: holding, for: account, on: network)
     }
 
     /// Creates an empty amount of a holding's asset, which can be at most what the purpose's balance holds.
