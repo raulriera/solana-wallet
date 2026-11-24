@@ -78,6 +78,7 @@ struct RedeemCodeEntryScreen: View {
         .confirmationAction("Redeem", isEnabled: !code.isEmpty, action: redeem)
         .navigationDestination(item: $redemption) { review in
             TransactionReviewScreen<RedeemCodeReviewScreen, RedeemCodeResultScreen>(review: review)
+                .onDisappear(perform: refreshIfOff)
         }
         .alert(error: $error)
         .navigationTitle("Redeem Cash Code")
@@ -87,6 +88,13 @@ struct RedeemCodeEntryScreen: View {
     /// Asks the person for the camera, and shows the scanner once they allow it.
     private func allowCamera() {
         Task { cameraAvailability = await CodeScanner.requestAccess() }
+    }
+
+    /// Reads the private balance again while it shows as off, because a redeem can turn private balances on and then
+    /// close without being sent.
+    private func refreshIfOff() {
+        guard case .off? = privateBalances.balance(for: account, on: network)?.status else { return }
+        Task { await privateBalances.refresh(account, on: network) }
     }
 
     /// The typed or pasted code without the whitespace around it.
