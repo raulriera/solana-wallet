@@ -1,4 +1,3 @@
-import Foundation
 import UIKit
 import Wallet
 
@@ -18,7 +17,6 @@ nonisolated struct RecoveryPasteboard: RecoveryCopying {
     }
 
     func copy(_ phrase: RecoveryPhrase) {
-        pasteboard.setObjects([phrase.words.joined(separator: " ")], localOnly: true,
-                              expirationDate: .now.addingTimeInterval(lifetime / .seconds(1)))
+        pasteboard.setString(phrase.words.joined(separator: " "), expiringAfter: lifetime)
     }
 }

@@ -1,14 +1,14 @@
 import SwiftUI
 import UIKit
 
-/// A button that copies text to the clipboard.
+/// A button that copies text to this device's clipboard for a minute.
 struct CopyButton: View {
     @State private var copies = 0
     let text: String
 
     var body: some View {
         Button("Copy", systemImage: "document.on.document") {
-            UIPasteboard.general.string = text
+            UIPasteboard.general.setString(text, expiringAfter: .seconds(60))
             copies += 1
             AccessibilityNotification.Announcement(String(localized: "Copied")).post()
         }
