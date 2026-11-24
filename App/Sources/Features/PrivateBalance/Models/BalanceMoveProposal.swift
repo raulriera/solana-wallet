@@ -149,7 +149,7 @@ struct BalanceMoveProposal: TransactionProposal {
                             privacyFee: (privacyFee * transactions).nonZero,
                             pendingChange: merge.receivedAmount.nonZero, accountDeposit: nil)
             followingTransactions = following
-        case .createCode, .depositCode, .redeem:
+        case .createCode, .redeem:
             throw PrivateBalanceError.preparationFailed
         }
         return ProposedTransaction(simulation: simulation, review: review, kind: kind,

@@ -19,8 +19,6 @@ nonisolated struct PreparedPrivateTransaction: Sendable, Redacted {
         case merge(PrivateSpend, following: Int)
         /// A spend of the account's notes that funds a new redeem code.
         case createCode(NewRedeemCode, spend: PrivateSpend)
-        /// A deposit from the account's public balance that funds a new redeem code.
-        case depositCode(NewRedeemCode)
         /// A redeem or take-back of a code.
         case redeem(Redemption)
     }
@@ -71,7 +69,6 @@ nonisolated extension PreparedPrivateTransaction.Effect {
             try notes.recording(spend, signature: signature)
         case .redeem(let redemption):
             try notes.recording(depositOf: redemption.received.amount, of: redemption.asset, signature: signature)
-        case .depositCode: nil
         }
     }
 }

@@ -151,11 +151,8 @@ actor PrivateBalances: PrivateBalancing {
             switch request {
             case .deposit, .send, .withdraw:
                 return try await preparedTransfer(request, from: account, on: network, client: client)
-            case .createCode(let amount, let asset, .privateBalance):
+            case .createCode(let amount, let asset):
                 return try await preparedCode(holding: amount, of: asset, from: account, on: network, client: client)
-            case .createCode(let amount, let asset, .publicBalance):
-                return try await preparedDepositCode(holding: amount, of: asset, from: account, on: network,
-                                                     client: client)
             case .redeem(let code):
                 return try await preparedRedeem(of: code, into: account, on: network, client: client)
             case .takeBack(let index):

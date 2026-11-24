@@ -70,7 +70,7 @@ extension PrivateBalances {
         async let rent = ShieldedPool.registryRecordRent(using: client)
         guard let keys = try await keyRecord(of: account, from: generation) else { throw PrivateBalanceError.turnedOff }
         async let chosenIndex = heldIndex(of: id, from: keys, generation: generation, client: client)
-        let request = PrivateTransactionRequest.createCode(amount, of: asset, from: .privateBalance)
+        let request = PrivateTransactionRequest.createCode(amount, of: asset)
         let (shielded, state, _) = try await notes(after: synced, for: request, client: client)
         guard let treeID = state.outputTreeID else { throw PrivateBalanceError.unavailable }
         async let treeFee = ShieldedPool.treeFee(of: [treeID], using: client)
@@ -89,44 +89,6 @@ extension PrivateBalances {
                                           prover: client)
         return PreparedPrivateTransaction(instructions: spend.instructions, account: account, network: network,
                                           effect: .createCode(new, spend: spend), registers: false,
-                                          authorities: [.account(account)])
-    }
-
-    /// Builds the deposit from the account's public balance that funds a new redeem code, with the reserve that pays
-    /// for redeeming it, in one transaction that needs no proof and leaves the account's private balance as it is.
-    ///
-    /// - Parameters:
-    ///   - amount: The amount that the code holds, in the asset's smallest unit.
-    ///   - asset: The asset that the code holds.
-    ///   - account: The account that creates the code, signs, and pays.
-    ///   - network: The network of the code.
-    ///   - client: The network's client.
-    /// - Returns: The prepared deposit.
-    /// - Throws: ``PrivateBalanceError/turnedOff`` without private-balance keys on this device,
-    ///   ``PrivateBalanceError/unavailable`` without a tree for new notes, or a validation, storage, provider, or
-    ///   cancellation error.
-    func preparedDepositCode(holding amount: UInt64, of asset: PrivateAsset, from account: Account,
-                             on network: Network, client: Client) async throws -> PreparedPrivateTransaction {
-        guard amount > 0 else { throw Transactions.ValidationError.invalidAmount }
-        let generation = generation
-        let id = Self.noteID(of: account, on: network)
-        async let rent = ShieldedPool.registryRecordRent(using: client)
-        guard let keys = try await keyRecord(of: account, from: generation) else { throw PrivateBalanceError.turnedOff }
-        let index = try await heldIndex(of: id, from: keys, generation: generation, client: client)
-        let oneTime = try keys.oneTimeAccount(at: index)
-        let codeAccount = try oneTime.shieldedAccount
-        let codeState = try await NoteSyncState().synced(for: codeAccount, rpc: client, indexer: client)
-        guard let treeID = codeState.outputTreeID else { throw PrivateBalanceError.unavailable }
-        let new = try newCode(at: index, of: oneTime, holding: amount, of: asset, rent: try await rent,
-                              treeFee: try await ShieldedPool.treeFee(of: [treeID], using: client), network: network)
-        let instructions = [
-            try ShieldedPool.deposit(new.amount, of: new.asset, from: account.address, to: try codeAccount.recipient,
-                                     treeID: treeID),
-            try SystemProgram.transfer(from: account.address, to: try keys.oneTimeAddress(at: index),
-                                       lamports: new.reserve),
-        ]
-        return PreparedPrivateTransaction(instructions: instructions, account: account, network: network,
-                                          effect: .depositCode(new), registers: false,
                                           authorities: [.account(account)])
     }
 
@@ -242,12 +204,12 @@ extension PrivateBalances {
     func recordCode(of effect: PreparedPrivateTransaction.Effect, outcome: TransactionOutcome.Status, signature: String,
                     id: String, from generation: Int) async throws {
         switch (effect, outcome) {
-        case (.createCode(let new, _), .succeeded), (.depositCode(let new), .succeeded):
+        case (.createCode(let new, _), .succeeded):
             let record = RedeemCodeRecord(new, created: .now, fundingSignature: signature)
             try await update(\.codes, from: generation) {
                 $0[id, default: RedeemCodeLedger(isDiscovered: false)].add(record)
             }
-        case (.createCode(let new, _), _), (.depositCode(let new), _):
+        case (.createCode(let new, _), _):
             try await update(\.codes, from: generation) { $0[id]?.release(new.index) }
         case (.redeem(let redemption), .succeeded):
             guard let index = redemption.takenBackIndex else { return }

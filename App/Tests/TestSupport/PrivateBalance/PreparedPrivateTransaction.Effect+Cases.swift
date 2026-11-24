@@ -14,10 +14,6 @@ extension PreparedPrivateTransaction.Effect {
         if case .createCode(let new, let spend) = self { (new, spend) } else { nil }
     }
 
-    var codeDeposit: NewRedeemCode? {
-        if case .depositCode(let new) = self { new } else { nil }
-    }
-
     var redemption: Redemption? {
         if case .redeem(let redemption) = self { redemption } else { nil }
     }

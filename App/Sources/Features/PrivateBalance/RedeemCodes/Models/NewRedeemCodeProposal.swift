@@ -31,7 +31,7 @@ struct NewRedeemCodeProposal: TransactionProposal {
     /// - Returns: The prepared transaction.
     /// - Throws: The error of preparing the transaction.
     func prepare(from account: Account, on network: Network) async throws -> PreparedPrivateTransaction {
-        try await balances.prepare(.createCode(amount, of: asset, from: .privateBalance), from: account, on: network)
+        try await balances.prepare(.createCode(amount, of: asset), from: account, on: network)
     }
 
     func simulate(
@@ -41,13 +41,8 @@ struct NewRedeemCodeProposal: TransactionProposal {
     ) async throws -> ProposedTransaction<Review> {
         let (simulation, transaction) = try await coordinator.simulate(preparation)
         let networkFee = try simulation.checkedNetworkFee(lackingFunds: .insufficientPublicBalanceForFees)
-        let (newCode, paid): (NewRedeemCode, UInt64) =
-            switch transaction.effect {
-            case .createCode(let new, _): (new, 0)
-            case .depositCode(let new): (new, new.asset.lamports(moving: new.amount) + new.reserve)
-            case .deposit, .mergedDeposit, .spend, .merge, .redeem: throw PrivateBalanceError.preparationFailed
-            }
-        let privacyFee = try simulation.otherFee(of: account.address, paying: paid, receiving: 0).nonZero
+        guard case .createCode(let newCode, _) = transaction.effect else { throw PrivateBalanceError.preparationFailed }
+        let privacyFee = try simulation.otherFee(of: account.address, paying: 0, receiving: 0).nonZero
         return ProposedTransaction(
             simulation: simulation,
             review: Review(newCode: newCode, networkFee: networkFee, privacyFee: privacyFee),
