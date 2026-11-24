@@ -4,8 +4,11 @@ import Transactions
 
 /// Shows a redeem as processing while it approves itself, or what a redeem that also turns private balances on, or a
 /// take-back, moves into the private balance, for approval.
+///
+/// A processing redeem closes when its error closes without another attempt.
 struct RedeemCodeReviewScreen: TransactionReviewContent {
     @Environment(\.palette) private var palette
+    @Environment(\.dismiss) private var dismiss
     let review: TransactionReviewModel<RedeemCodeProposal>
 
     var body: some View {
@@ -65,6 +68,9 @@ struct RedeemCodeReviewScreen: TransactionReviewContent {
         .toolbarTitleDisplayMode(.inline)
         .onChange(of: review.canApprove, initial: true) { _, canApprove in
             if canApprove, isProcessing { review.approve() }
+        }
+        .onChange(of: review.error) { previous, error in
+            if isProcessing, previous != nil, error == nil, review.attempt == nil { dismiss() }
         }
     }
 }
