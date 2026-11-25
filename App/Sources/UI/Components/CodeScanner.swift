@@ -52,6 +52,7 @@ struct CodeScanner: UIViewControllerRepresentable {
             coordinator.isStarting = true
             Task { @MainActor in
                 defer { coordinator.isStarting = false }
+                guard coordinator.parent.isScanning else { return }
                 do {
                     try scanner.startScanning()
                 } catch {
