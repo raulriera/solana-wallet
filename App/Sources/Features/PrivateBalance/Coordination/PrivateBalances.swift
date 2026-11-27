@@ -391,7 +391,7 @@ actor PrivateBalances: PrivateBalancing {
     /// - Returns: The notes afterward, or `nil` when the transaction didn't succeed or its effect leaves them as they
     ///   are.
     /// - Throws: `CancellationError` if ``removeAll()`` ran after `generation`, or a storage error.
-    private func recordedNotes(of effect: PreparedPrivateTransaction.Effect, outcome: TransactionOutcome,
+    private func recordedNotes(of effect: PreparedPrivateTransaction.Effect, outcome: TransactionOutcome.Status,
                                signature: String, id: String, from generation: Int) async throws -> NoteSyncState? {
         guard outcome == .succeeded else { return nil }
         return try await update(\.notes, from: generation) { entries in

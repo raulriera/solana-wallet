@@ -1,11 +1,11 @@
 import Privacy
+import RPC
 import SwiftUI
 import Transactions
 
 /// Shows how a sent redeem or take-back of a code settled, with its explorer link, a retry for a dropped one, and a way
 /// to close it.
 struct RedeemCodeResultScreen: TransactionResultContent {
-    @Environment(\.palette) private var palette
     @Environment(\.dismissParentContainer) private var dismissParentContainer
     @AccessibilityFocusState private var isFocused: Bool
     let review: TransactionReviewModel<RedeemCodeProposal>
@@ -21,17 +21,14 @@ struct RedeemCodeResultScreen: TransactionResultContent {
             }
 
             Section {
-                if let submission = review.submission {
-                    if outcome == .dropped {
-                        Button("Try Again", action: review.tryAgain)
-                    }
-                    Link("View in Explorer", destination: submission.explorerURL)
+                if outcome.status == .dropped {
+                    Button("Try Again", action: review.tryAgain)
                 }
+                Link("View in Explorer", destination: outcome.explorerURL)
                 if let dismissParentContainer {
                     Button("Done") { dismissParentContainer() }
                 }
             }
-            .foregroundStyle(palette.primary)
             .lineLimit(1)
         }
         .navigationTitle(card.title)
@@ -41,7 +38,9 @@ struct RedeemCodeResultScreen: TransactionResultContent {
 
     /// The result's title, message, and symbol.
     private var card: (title: LocalizedStringResource, message: LocalizedStringResource, systemImage: String) {
-        switch outcome {
+        switch outcome.status {
+        case .pending:
+            preconditionFailure("A result screen shows only a settled transaction.")
         case .succeeded:
             let title: LocalizedStringResource =
                 if case .ownCode = review.proposal.source { "Code Cancelled" } else { "Code Redeemed" }

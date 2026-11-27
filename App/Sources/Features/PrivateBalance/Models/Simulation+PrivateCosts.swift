@@ -9,12 +9,9 @@ nonisolated extension Simulation {
     /// - Throws: `lackingFunds` when the payer lacks SOL, or ``PrivateBalanceError/preparationFailed`` when the
     ///   transaction fails for another reason or its network fee is unknown.
     func checkedNetworkFee(lackingFunds: PrivateBalanceError) throws -> UInt64 {
-        let execution = diagnostics.value
-        guard execution.error == nil else {
-            throw execution.lacksFunds ? lackingFunds : PrivateBalanceError.preparationFailed
-        }
-        guard let fee = networkFee else { throw PrivateBalanceError.preparationFailed }
-        return fee
+        guard executionError == nil else { throw lacksFunds ? lackingFunds : PrivateBalanceError.preparationFailed }
+        guard let networkFee else { throw PrivateBalanceError.preparationFailed }
+        return networkFee
     }
 
     /// Returns the change that the simulation shows in an account's SOL.

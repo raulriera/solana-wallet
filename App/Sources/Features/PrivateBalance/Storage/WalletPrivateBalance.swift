@@ -56,7 +56,7 @@ final class WalletPrivateBalance {
     /// The account's private move on the network that settled last.
     var lastSettledMove: TransactionRecord? {
         transactions.records(for: key).lazy
-            .filter { $0.kind.changesPrivateBalance && !$0.isPending }
+            .filter { $0.kind.changesPrivateBalance && !$0.outcome.isPending }
             .max { ($0.settled ?? .distantPast) < ($1.settled ?? .distantPast) }
     }
 

@@ -23,25 +23,24 @@ extension PrivateBalances {
                 entries[id, default: RedeemCodeLedger(isDiscovered: false)].merge(discovery.ledger)
                 return entries[id]
             }
-            guard var reconciled = ledger else { return [] }
-            let records = reconciled.records.filter { known.statuses[$0.index] == nil }
-            let pending = reconciled.pending.map(\.index).filter { known.statuses[$0] == nil }
-            let unread = records.map(\.index) + pending
-            let readLamports = try await Self.lamports(of: try unread.map { try keys.oneTimeAddress(at: $0) },
-                                                       using: client)
-            let lamports = known.lamports.merging(zip(unread, readLamports)) { $1 }
-            let changing = records.filter { $0.mayBeSwept(holding: lamports[$0.index]) }.map(\.index) + pending
-            let read = try await RedeemCodeScan.statuses(of: changing.sorted(), from: keys, rpc: client,
-                                                         indexer: client)
-            let found = known.statuses.merging(read) { $1 }
-            let now = Date.now
-            reconciled.reconcile(with: found, lamports: lamports, at: now)
-            if reconciled != ledger {
-                let local = reconciled
-                reconciled = try await update(\.codes, from: generation) { entries in
-                    entries[id]?.reconcile(with: found, lamports: lamports, at: now)
-                    return entries[id] ?? local
-                }
+        }
+        guard var reconciled = ledger else { return [] }
+        let records = reconciled.records.filter { known.statuses[$0.index] == nil }
+        let pending = reconciled.pending.map(\.index).filter { known.statuses[$0] == nil }
+        let unread = records.map(\.index) + pending
+        let readLamports = try await Self.lamports(of: try unread.map { try keys.oneTimeAddress(at: $0) },
+                                                   using: client)
+        let lamports = known.lamports.merging(zip(unread, readLamports)) { $1 }
+        let changing = records.filter { $0.mayBeSwept(holding: lamports[$0.index]) }.map(\.index) + pending
+        let read = try await RedeemCodeScan.statuses(of: changing.sorted(), from: keys, rpc: client, indexer: client)
+        let found = known.statuses.merging(read) { $1 }
+        let now = Date.now
+        reconciled.reconcile(with: found, lamports: lamports, at: now)
+        if reconciled != ledger {
+            let local = reconciled
+            reconciled = try await update(\.codes, from: generation) { entries in
+                entries[id]?.reconcile(with: found, lamports: lamports, at: now)
+                return entries[id] ?? local
             }
         }
         return try reconciled.records.map { record in
