@@ -93,9 +93,12 @@ struct TokenDetailScreen: View {
             if codeCount > 0 {
                 Section {
                     NavigationLink(value: RedeemCodeRoute.codes) {
-                        Label("Cash Codes", systemImage: "qrcode")
+                        LabeledContent {
+                            Text(codeCount, format: .number)
+                        } label: {
+                            Label("Cash Codes", systemImage: "qrcode")
+                        }
                     }
-                    .badge(codeCount)
                     .lineLimit(1)
                 }
             }
