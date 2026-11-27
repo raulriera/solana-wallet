@@ -75,8 +75,9 @@ extension PrivateBalances {
         async let treeFee = ShieldedPool.treeFee(of: [treeID], using: client)
         let index = try await chosenIndex
         let oneTime = try keys.oneTimeAccount(at: index)
-        let new = try newCode(at: index, of: oneTime, holding: amount, of: asset, rent: try await rent,
-                              treeFee: try await treeFee, network: network)
+        let new = NewRedeemCode(index: index, code: try RedeemCode(secret: oneTime.secret, network: network),
+                                asset: asset, amount: amount,
+                                reserve: try Redemption.reserve(rent: try await rent, treeFee: try await treeFee))
         let (neededLamports, overflow) = new.asset.lamports(moving: new.amount).addingReportingOverflow(new.reserve)
         if state.spendableAmount(of: new.asset) >= new.amount,
             overflow || state.spendableAmount(of: .nativeSOL) < neededLamports {
@@ -89,24 +90,6 @@ extension PrivateBalances {
         return PreparedPrivateTransaction(instructions: spend.instructions, account: account, network: network,
                                           effect: .createCode(new, spend: spend), registers: false,
                                           authorities: [.account(account)])
-    }
-
-    /// Returns a new code at an index of the code root, with the reserve that pays for redeeming it into any account.
-    ///
-    /// - Parameters:
-    ///   - index: The code's index.
-    ///   - oneTime: The one-time account at the index.
-    ///   - amount: The amount that the code holds, in the asset's smallest unit.
-    ///   - asset: The asset that the code holds.
-    ///   - rent: The rent of a registration record, in lamports.
-    ///   - treeFee: The fee of the tree that receives the code's note, in lamports.
-    ///   - network: The network of the code.
-    /// - Returns: The new code.
-    /// - Throws: ``Transactions/ValidationError/invalidAmount`` if the reserve overflows.
-    private func newCode(at index: UInt32, of oneTime: OneTimeAccount, holding amount: UInt64, of asset: PrivateAsset,
-                         rent: UInt64, treeFee: UInt64, network: Network) throws -> NewRedeemCode {
-        NewRedeemCode(index: index, code: try RedeemCode(secret: oneTime.secret, network: network), asset: asset,
-                      amount: amount, reserve: try Redemption.reserve(rent: rent, treeFee: treeFee))
     }
 
     /// Builds the redeem of a code into an account's private balance.

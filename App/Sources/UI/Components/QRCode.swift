@@ -20,6 +20,9 @@ struct QRCode: View {
 }
 
 private extension CGImage {
+    /// The context that renders QR codes.
+    static let qrCodeContext = CIContext()
+
     /// Creates a QR code that encodes text, one pixel for each module, with a one-module quiet zone.
     ///
     /// - Parameter text: The text to encode.
@@ -27,7 +30,7 @@ private extension CGImage {
     static func qrCode(_ text: String) -> CGImage? {
         let filter = CIFilter.qrCodeGenerator()
         filter.message = Data(text.utf8)
-        return filter.outputImage.flatMap { CIContext().createCGImage($0, from: $0.extent) }
+        return filter.outputImage.flatMap { qrCodeContext.createCGImage($0, from: $0.extent) }
     }
 }
 

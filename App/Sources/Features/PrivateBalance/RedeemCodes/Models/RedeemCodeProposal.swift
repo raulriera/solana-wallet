@@ -42,7 +42,16 @@ struct RedeemCodeProposal: TransactionProposal {
     func prepare(from account: Account, on network: Network) async throws -> PreparedPrivateTransaction {
         switch source {
         case .code(let code):
-            return try await balances.prepareTurningOn(.redeem(code), from: account, on: network)
+            do {
+                return try await balances.prepare(.redeem(code), from: account, on: network)
+            } catch PrivateBalanceError.turnedOff {
+                do {
+                    try await balances.enable(account, on: network)
+                } catch is CancellationError {
+                    throw PrivateBalanceError.turnedOff
+                }
+                return try await balances.prepare(.redeem(code), from: account, on: network)
+            }
         case .ownCode(let index):
             return try await balances.prepare(.takeBack(index: index), from: account, on: network)
         }

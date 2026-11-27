@@ -192,9 +192,10 @@ final class WalletPrivateBalance {
     /// The read also reads the open codes, except when it follows up on pending assets after a move that didn't
     /// create or redeem a code.
     private func read() async {
-        let settled = lastSettledMove?.settled
+        let lastMove = lastSettledMove
+        let settled = lastMove?.settled
         let started = Date.now
-        let readsCodes = !isFollowingUp || [.codeCreation, .codeRedemption].contains(lastSettledMove?.kind)
+        let readsCodes = !isFollowingUp || [.codeCreation, .codeRedemption].contains(lastMove?.kind)
         do {
             let status = try await balances.refresh(account, on: network)
             guard !Task.isCancelled else { return }

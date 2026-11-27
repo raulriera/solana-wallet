@@ -8,15 +8,12 @@ struct RedeemCodeRow: View {
 
     var body: some View {
         Label {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(code.record.tokenAmount, format: .amount(of: code.record.asset.displayAsset))
-                Text(code.record.created, format: .relative(presentation: .named))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
+            Text(code.record.tokenAmount, format: .amount(of: code.record.asset.displayAsset))
+            Text(code.record.created, format: .relative(presentation: .named))
         } icon: {
             Image(systemName: "qrcode")
         }
+        .labelStyle(.subtitled)
         .accessibilityElement(children: .combine)
     }
 }
