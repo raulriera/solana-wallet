@@ -63,6 +63,7 @@ extension PrivateBalances {
     func preparedCode(holding amount: UInt64, of asset: PrivateAsset, from account: Account, on network: Network,
                       client: Client) async throws -> PreparedPrivateTransaction {
         guard amount > 0 else { throw Transactions.ValidationError.invalidAmount }
+        guard asset == .nativeSOL else { throw PrivateBalanceError.unsupportedAsset }
         let generation = generation
         let id = Self.noteID(of: account, on: network)
         async let synced = sharedSync(of: account, on: network)

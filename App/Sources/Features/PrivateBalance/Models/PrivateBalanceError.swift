@@ -14,6 +14,8 @@ nonisolated enum PrivateBalanceError: TransactionReviewError, CaseIterable {
     case insufficientBalance
     /// The account's spendable private balance covers a new code's amount but not the fees that the code holds.
     case insufficientBalanceForRedeemFees
+    /// A redeem code can't hold the asset.
+    case unsupportedAsset
     /// The amount needs more of the account's private notes than one transaction spends.
     case tooManyNotes
     /// The account's public SOL doesn't cover the amount and the fees of moving SOL to its private balance.
@@ -38,7 +40,7 @@ nonisolated enum PrivateBalanceError: TransactionReviewError, CaseIterable {
         switch self {
         case .unsupportedAccount, .registeredWithOtherKeys, .turnedOff, .unavailable:
             String(localized: "Private Balance Unavailable")
-        case .recipientUnregistered, .insufficientBalance, .insufficientBalanceForRedeemFees:
+        case .recipientUnregistered, .insufficientBalance, .insufficientBalanceForRedeemFees, .unsupportedAsset:
             String(localized: "Can't Complete Transaction")
         case .tooManyNotes:
             String(localized: "Amount Too Large for One Transaction")
@@ -73,6 +75,8 @@ nonisolated enum PrivateBalanceError: TransactionReviewError, CaseIterable {
             String(localized: "Your private balance doesn't cover this amount. Recently received funds can take a moment to become available.")
         case .insufficientBalanceForRedeemFees:
             String(localized: "Your private SOL must cover this amount and the redeem fees.")
+        case .unsupportedAsset:
+            String(localized: "Cash Codes can only hold SOL.")
         case .tooManyNotes:
             String(localized: "Your private balance is made of many small payments. Use a smaller amount, then use the rest in another transaction.")
         case .insufficientPublicBalance:
