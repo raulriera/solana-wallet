@@ -50,6 +50,16 @@ extension PrivateBalances {
         }
     }
 
+    func codeChanges(of account: Account, on network: Network) async throws -> AsyncThrowingStream<UInt64, any Error> {
+        let generation = generation
+        async let savedKeys = keyRecord(of: account, from: generation)
+        async let savedCodes = rebuilding(\.codes, from: generation) { try await $0.load() }
+        guard let client = try await client(for: network) else { throw PrivateBalanceError.unavailable }
+        guard let keys = try await savedKeys else { throw PrivateBalanceError.turnedOff }
+        let records = try await savedCodes?[Self.noteID(of: account, on: network)]?.records ?? []
+        return try await client.changedSlots(for: try records.map { try keys.oneTimeAddress(at: $0.index).value })
+    }
+
     /// Builds the spend of the account's private balance that funds a new redeem code.
     ///
     /// A build that fails releases the code index that it held.

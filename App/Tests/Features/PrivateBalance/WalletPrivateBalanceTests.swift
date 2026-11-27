@@ -247,6 +247,33 @@ struct WalletPrivateBalanceTests {
         #expect(balance.codes == [])
     }
 
+    @Test
+    func `A change to an open code's account reads the codes quickly until the code leaves`() async throws {
+        let account = try await PrivateBalanceFixtures.account()
+        let secret = try await PrivateBalanceFixtures.keys(for: account).oneTimeAccount(at: 0).secret
+        let code = OutstandingRedeemCode(
+            record: RedeemCodeRecord(index: 0, asset: .nativeSOL, amount: 1_000, reserve: RedeemCodeFixtures.reserve,
+                                     created: Date(timeIntervalSince1970: 0), fundingSignature: "funding"),
+            code: try RedeemCode(secret: secret, network: .devnet)
+        )
+        let (changes, change) = AsyncThrowingStream<UInt64, any Error>.makeStream()
+        let balances = CodeChangeBalances(codeReads: [[code], [code], []], changes: changes)
+        let clock = ManualClock()
+        var waits = clock.waits.makeAsyncIterator()
+        let balance = WalletPrivateBalance(account: account, network: .devnet, balances: balances,
+                                           transactions: .unused, clock: clock)
+        let viewing = Task { await balance.observe() }
+        defer { viewing.cancel() }
+        for await codes in Observations({ balance.codes }) where codes == [code] { break }
+        #expect(try await clock.durationToNextWait(&waits) == .seconds(30))
+
+        change.yield(1)
+
+        #expect(try await clock.advanceToNextWait(&waits) == .seconds(3))
+        for await codes in Observations({ balance.codes }) where codes == [] { break }
+        #expect(await balances.codeReadCount == 3)
+    }
+
     @Test(arguments: [TransactionRecord.Kind.privateDeposit, .privatePayment])
     func `Pending SOL after a settled private move is read again quickly`(kind: TransactionRecord.Kind) async throws {
         let account = try await PrivateBalanceFixtures.account()

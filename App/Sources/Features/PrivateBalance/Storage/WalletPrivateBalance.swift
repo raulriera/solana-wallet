@@ -41,6 +41,10 @@ final class WalletPrivateBalance {
     @ObservationIgnored private var watching: Task<Void, Never>?
     /// The read and poll loop.
     @ObservationIgnored private var polling: Task<Void, Never>?
+    /// The task that restarts the watch of the open codes after each change to them.
+    @ObservationIgnored private var watchingCodes: Task<Void, Never>?
+    /// The watch that reads the open codes again after one of their one-time accounts changes.
+    @ObservationIgnored private var codeChanges: Task<Void, Never>?
 
     var isFollowingUp: Bool { followUpReadsLeft > 0 }
 
@@ -155,7 +159,8 @@ final class WalletPrivateBalance {
         TransactionRecord.Key(account: account.id, network: network)
     }
 
-    /// Starts the poll loop, and restarts it after each settled private move.
+    /// Starts the poll loop, and restarts it after each settled private move; starts the watch of the open codes,
+    /// and restarts it after each change to them.
     private func start() {
         let transactions = transactions
         watching = Task { [weak self] in
@@ -163,6 +168,12 @@ final class WalletPrivateBalance {
             for await _ in Observations({ [weak self] in self?.lastSettledMove?.id }).removeDuplicates() {
                 guard let self, !Task.isCancelled else { return }
                 startPolling()
+            }
+        }
+        watchingCodes = Task { [weak self] in
+            for await _ in Observations({ [weak self] in self?.codes?.map(\.record.index) }).removeDuplicates() {
+                guard let self, !Task.isCancelled else { return }
+                startWatchingCodes()
             }
         }
     }
@@ -179,12 +190,48 @@ final class WalletPrivateBalance {
         }
     }
 
-    /// Ends the poll loop and its restarts.
+    /// Restarts the watch that reads the open codes again after one of their one-time accounts changes.
+    ///
+    /// The watch ends when its subscription fails, and the poll loop still reads the codes.
+    private func startWatchingCodes() {
+        codeChanges?.cancel()
+        codeChanges = nil
+        guard codes?.isEmpty == false else { return }
+        codeChanges = Task { [weak self, balances, account, network] in
+            do {
+                for try await _ in try await balances.codeChanges(of: account, on: network) {
+                    await self?.readCodesUntilChanged()
+                }
+            } catch {
+                return
+            }
+        }
+    }
+
+    /// Reads the open codes at the follow-up interval until they change, at most ``followUpReads`` times.
+    private func readCodesUntilChanged() async {
+        let known = codes
+        for _ in 0..<Self.followUpReads {
+            await readCodes()
+            guard codes == known else { return }
+            do {
+                try await clock.sleep(for: Self.followUpInterval)
+            } catch {
+                return
+            }
+        }
+    }
+
+    /// Ends the poll loop, the watch of the open codes, and their restarts.
     private func stop() {
         watching?.cancel()
         watching = nil
         polling?.cancel()
         polling = nil
+        watchingCodes?.cancel()
+        watchingCodes = nil
+        codeChanges?.cancel()
+        codeChanges = nil
     }
 
     /// Reads the balance once, and marks it stale when the read fails.

@@ -36,5 +36,11 @@ struct ResetPrivateBalances: PrivateBalancing {
         return []
     }
 
+    func codeChanges(of account: widgets.Account, on network: Network) async throws
+        -> AsyncThrowingStream<UInt64, any Error> {
+        Issue.record("A reset must not watch redeem codes.")
+        throw CancellationError()
+    }
+
     func removeAll() async throws { try await storage.delete(.privateBalances) }
 }
