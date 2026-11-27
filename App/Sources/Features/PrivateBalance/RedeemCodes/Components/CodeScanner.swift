@@ -26,8 +26,8 @@ struct CodeScanner: UIViewControllerRepresentable {
     /// Whether this device's camera can scan.
     @MainActor static var availability: Availability {
         guard DataScannerViewController.isSupported else { return .unavailable }
-        if DataScannerViewController.isAvailable { return .available }
-        return AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined ? .needsAccess : .unavailable
+        if AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined { return .needsAccess }
+        return DataScannerViewController.isAvailable ? .available : .unavailable
     }
 
     /// Asks the person for the camera.
