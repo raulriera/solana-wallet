@@ -17,7 +17,7 @@ struct CodeScanner: UIViewControllerRepresentable {
 
     /// Whether the camera scans.
     let isScanning: Bool
-    /// The payload of the last QR code that the camera found, or `nil` before one.
+    /// The payload of the QR code in the camera's view, kept while scanning pauses, or `nil` without one.
     @Binding var payload: String?
     /// Whether the camera can scan, which the scanner sets to ``Availability/unavailable`` when the camera becomes
     /// unavailable.
@@ -91,6 +91,15 @@ struct CodeScanner: UIViewControllerRepresentable {
             for case .barcode(let barcode) in addedItems {
                 guard let payload = barcode.payloadStringValue else { continue }
                 parent.payload = payload
+                return
+            }
+        }
+
+        func dataScanner(_ dataScanner: DataScannerViewController, didRemove removedItems: [RecognizedItem],
+                         allItems: [RecognizedItem]) {
+            guard parent.isScanning else { return }
+            for case .barcode(let barcode) in removedItems where barcode.payloadStringValue == parent.payload {
+                parent.payload = nil
                 return
             }
         }

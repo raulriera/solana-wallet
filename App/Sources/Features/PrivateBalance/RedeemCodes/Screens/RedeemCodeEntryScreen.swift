@@ -5,10 +5,8 @@ import SwiftUI
 struct RedeemCodeEntryScreen: View {
     @Environment(PrivateBalanceStore.self) private var privateBalances
     @State private var text = ""
-    /// The payload of the last QR code that the camera found.
+    /// The payload of the QR code in the camera's view.
     @State private var scanned: String?
-    /// The last scanned code that started a redeem, which the camera doesn't start again.
-    @State private var lastScannedCode: String?
     /// Whether the camera can scan.
     @State private var cameraAvailability = CodeScanner.availability
     @State private var redemption: TransactionReviewModel<RedeemCodeProposal>?
@@ -73,10 +71,7 @@ struct RedeemCodeEntryScreen: View {
         }
         .animation(.default, value: cameraAvailability)
         .onChange(of: scanned) { _, payload in
-            guard let payload else { return }
-            scanned = nil
-            guard payload != lastScannedCode, (try? RedeemCode(text: payload)) != nil else { return }
-            lastScannedCode = payload
+            guard let payload, (try? RedeemCode(text: payload)) != nil else { return }
             text = payload
             redeem()
         }

@@ -208,13 +208,14 @@ final class WalletPrivateBalance {
         }
     }
 
-    /// Reads the open codes at the follow-up interval until they change, at most ``followUpReads`` times.
+    /// Reads the open codes at the follow-up interval until they change or a read fails, at most ``followUpReads``
+    /// times.
     private func readCodesUntilChanged() async {
         let known = codes
         for _ in 0..<Self.followUpReads {
-            await readCodes()
-            guard codes == known else { return }
             do {
+                try await readCodes()
+                guard codes == known else { return }
                 try await clock.sleep(for: Self.followUpInterval)
             } catch {
                 return
@@ -246,7 +247,13 @@ final class WalletPrivateBalance {
             let status = try await balances.refresh(account, on: network)
             guard !Task.isCancelled else { return }
             receive(status, settled: settled, started: started)
-            if readsCodes { await readCodes() }
+            if readsCodes {
+                do {
+                    try await readCodes()
+                } catch {
+                    return
+                }
+            }
         } catch {
             guard !Task.isCancelled, !isStale(started) else { return }
             guard !(error is CancellationError) else {
@@ -265,8 +272,10 @@ final class WalletPrivateBalance {
     }
 
     /// Reads the open codes while private balances are on, or forgets them when private balances are off or
-    /// unavailable, keeping the last codes if the read fails otherwise or started before the last successful one.
-    private func readCodes() async {
+    /// unavailable, keeping the last codes if the read started before the last successful one.
+    ///
+    /// - Throws: The error of reading the codes, other than private balances being off or unavailable.
+    private func readCodes() async throws {
         switch status {
         case .balance?, .unregistered?: break
         case .off?, .unavailable?, nil:
@@ -282,8 +291,6 @@ final class WalletPrivateBalance {
             self.codes = codes.sorted { $0.record.created > $1.record.created }
         } catch PrivateBalanceError.turnedOff, PrivateBalanceError.unavailable {
             codes = nil
-        } catch {
-            return
         }
     }
 
