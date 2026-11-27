@@ -17,7 +17,10 @@ struct RedeemCodeReviewScreen: TransactionReviewContent {
         Form {
             if isProcessing {
                 Section {
-                    TitleCardContent(title: "Redeeming Code", message: "") { ProgressView() }
+                    TitleCardContent(title: "Redeeming Code", message: "Moving the code to your private balance.") {
+                        Image(systemName: "shield.fill")
+                            .symbolEffect(.breathe)
+                    }
                 }
             } else {
                 if let received {

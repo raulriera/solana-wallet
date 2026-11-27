@@ -54,7 +54,9 @@ struct RedeemCodeResultScreen: TransactionResultContent {
             return ("Transaction Failed", "The network rejected this transaction. The code still works.",
                     "exclamationmark.triangle.fill")
         case .dropped:
-            return ("Not Sent", "The code still works.", "xmark.circle.fill")
+            let title: LocalizedStringResource =
+                if case .ownCode = review.proposal.source { "Code Not Cancelled" } else { "Code Not Redeemed" }
+            return (title, "The code still works.", "xmark.circle.fill")
         }
     }
 }
