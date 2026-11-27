@@ -14,48 +14,44 @@ struct RedeemCodeReviewScreen: TransactionReviewContent {
         let received = review.review
         let isRedeem = if case .code = review.proposal.source { true } else { false }
         let isProcessing = isRedeem && received?.turnsOn != true
-        Group {
+        Form {
             if isProcessing {
-                Form {
-                    Section {
-                        TitleCardContent(title: "Redeeming Code", message: "") { ProgressView() }
-                    }
+                Section {
+                    TitleCardContent(title: "Redeeming Code", message: "") { ProgressView() }
                 }
             } else {
-                Form {
-                    if let received {
-                        let asset = received.asset.displayAsset
-                        Section {
-                            ReviewAmount(sent: TokenAmount(amount: received.amount, of: asset), asset: asset)
-                        }
-                        .listRowBackground(Color.clear)
-                    }
-
+                if let received {
+                    let asset = received.asset.displayAsset
                     Section {
-                        LabeledContent("From") { Text("Cash Code") }
-                        LabeledContent("To") { Text("Private Balance") }
-                        LabeledContent("Fees") {
-                            Text("Paid by the code",
-                                 comment: "The fees of redeeming a Cash Code, which the code's own SOL pays.")
-                        }
-                        if let leftoverLamports = received?.leftoverLamports.nonZero {
-                            CostRow(title: "Leftover", lamports: leftoverLamports)
-                        }
-                    } footer: {
-                        if received?.turnsOn == true {
-                            Text("Also turns on private balances.",
-                                 comment: "Footer under a Cash Code's redeem when it also turns private balances on for the account.")
-                        }
+                        ReviewAmount(sent: TokenAmount(amount: received.amount, of: asset), asset: asset)
                     }
+                    .listRowBackground(Color.clear)
+                }
 
-                    Section {
-                        Button(action: review.approve) {
-                            PendingLabel(title: isRedeem ? "Redeem" : "Cancel Code",
-                                         isPending: review.attempt != nil || review.isSending)
-                        }
-                        .lineLimit(1)
-                        .disabled(!review.canApprove)
+                Section {
+                    LabeledContent("From") { Text("Cash Code") }
+                    LabeledContent("To") { Text("Private Balance") }
+                    LabeledContent("Fees") {
+                        Text("Paid by the code",
+                             comment: "The fees of redeeming a Cash Code, which the code's own SOL pays.")
                     }
+                    if let leftoverLamports = received?.leftoverLamports.nonZero {
+                        CostRow(title: "Leftover", lamports: leftoverLamports)
+                    }
+                } footer: {
+                    if received?.turnsOn == true {
+                        Text("Also turns on private balances.",
+                             comment: "Footer under a Cash Code's redeem when it also turns private balances on for the account.")
+                    }
+                }
+
+                Section {
+                    Button(action: review.approve) {
+                        PendingLabel(title: isRedeem ? "Redeem" : "Cancel Code",
+                                     isPending: review.attempt != nil || review.isSending)
+                    }
+                    .lineLimit(1)
+                    .disabled(!review.canApprove)
                 }
             }
         }

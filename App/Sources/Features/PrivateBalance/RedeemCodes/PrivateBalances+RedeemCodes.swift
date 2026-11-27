@@ -52,6 +52,8 @@ extension PrivateBalances {
 
     /// Builds the spend of the account's private balance that funds a new redeem code.
     ///
+    /// A build that fails releases the code index that it held.
+    ///
     /// - Parameters:
     ///   - amount: The amount that the code holds, in the asset's smallest unit.
     ///   - asset: The asset that the code holds.
@@ -70,27 +72,34 @@ extension PrivateBalances {
         async let rent = ShieldedPool.registryRecordRent(using: client)
         guard let keys = try await keyRecord(of: account, from: generation) else { throw PrivateBalanceError.turnedOff }
         async let chosenIndex = heldIndex(of: id, from: keys, generation: generation, client: client)
-        let request = PrivateTransactionRequest.createCode(amount, of: asset)
-        let (shielded, state, _) = try await notes(after: synced, for: request, client: client)
-        guard let treeID = state.outputTreeID else { throw PrivateBalanceError.unavailable }
-        async let treeFee = ShieldedPool.treeFee(of: [treeID], using: client)
-        let index = try await chosenIndex
-        let oneTime = try keys.oneTimeAccount(at: index)
-        let new = NewRedeemCode(index: index, code: try RedeemCode(secret: oneTime.secret, network: network),
-                                asset: asset, amount: amount,
-                                reserve: try Redemption.reserve(rent: try await rent, treeFee: try await treeFee))
-        let (neededLamports, overflow) = new.asset.lamports(moving: new.amount).addingReportingOverflow(new.reserve)
-        if state.spendableAmount(of: new.asset) >= new.amount,
-            overflow || state.spendableAmount(of: .nativeSOL) < neededLamports {
-            throw PrivateBalanceError.insufficientBalanceForRedeemFees
+        do {
+            let request = PrivateTransactionRequest.createCode(amount, of: asset)
+            let (shielded, state, _) = try await notes(after: synced, for: request, client: client)
+            guard let treeID = state.outputTreeID else { throw PrivateBalanceError.unavailable }
+            async let treeFee = ShieldedPool.treeFee(of: [treeID], using: client)
+            let index = try await chosenIndex
+            let oneTime = try keys.oneTimeAccount(at: index)
+            let new = NewRedeemCode(index: index, code: try RedeemCode(secret: oneTime.secret, network: network),
+                                    asset: asset, amount: amount,
+                                    reserve: try Redemption.reserve(rent: try await rent, treeFee: try await treeFee))
+            let (neededLamports, overflow) = new.asset.lamports(moving: new.amount)
+                .addingReportingOverflow(new.reserve)
+            if state.spendableAmount(of: new.asset) >= new.amount,
+                overflow || state.spendableAmount(of: .nativeSOL) < neededLamports {
+                throw PrivateBalanceError.insufficientBalanceForRedeemFees
+            }
+            let funding = PrivateSpend.Destination.fundedTransfer(try oneTime.shieldedAccount.recipient,
+                                                                   publicLamports: new.reserve)
+            let spend = try await state.spend(new.amount, of: new.asset, to: funding, from: shielded, rpc: client,
+                                              prover: client)
+            return PreparedPrivateTransaction(instructions: spend.instructions, account: account, network: network,
+                                              effect: .createCode(new, spend: spend), registers: false,
+                                              authorities: [.account(account)])
+        } catch {
+            let index = try await chosenIndex
+            try await update(\.codes, from: generation) { $0[id]?.release(index) }
+            throw error
         }
-        let funding = PrivateSpend.Destination.fundedTransfer(try oneTime.shieldedAccount.recipient,
-                                                               publicLamports: new.reserve)
-        let spend = try await state.spend(new.amount, of: new.asset, to: funding, from: shielded, rpc: client,
-                                          prover: client)
-        return PreparedPrivateTransaction(instructions: spend.instructions, account: account, network: network,
-                                          effect: .createCode(new, spend: spend), registers: false,
-                                          authorities: [.account(account)])
     }
 
     /// Builds the redeem of a code into an account's private balance.

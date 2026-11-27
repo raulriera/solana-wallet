@@ -125,20 +125,22 @@ struct PrivateBalancesRedeemCodesTests {
         (PrivateAsset.nativeSOL, senderLamports - 1, widgets.PrivateBalanceError.insufficientBalanceForRedeemFees),
         (.token(.devnetUSDC), 1_000, .unsupportedAsset),
     ])
-    func `A code that the private SOL can't fund fails without a proof`(
+    func `A code that the private SOL can't fund fails without a proof or a held index`(
         asset: PrivateAsset, amount: UInt64, error: widgets.PrivateBalanceError
     ) async throws {
         let sender = try await Self.sender()
         let shielded = try sender.keys.shieldedAccount(for: sender.account.address)
         let deposit = try PrivateBalanceFixtures.deposit(Self.senderLamports, to: shielded, leafIndex: 1, of: asset)
         let responses = try RedeemCodeFixtures.responses(accounts: [:], deposits: [deposit])
-        let balances = try await Self.balances(responses, keys: sender.storedKeys, notes: sender.notes)
+        let codes = StoredValue<PrivateBalances.Codes>()
+        let balances = try await Self.balances(responses, keys: sender.storedKeys, notes: sender.notes, codes: codes)
 
         await #expect(throws: error) {
             try await balances.prepare(.createCode(amount, of: asset), from: sender.account,
                                        on: .devnet)
         }
         #expect(await PrivateBalanceFixtures.proofRequests(of: responses) == 0)
+        #expect(await codes.value?[sender.id]?.pending.isEmpty ?? true)
     }
 
     @Test

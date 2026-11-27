@@ -19,11 +19,7 @@ struct RedeemCodeProposalTests {
     private static let privateLamports: UInt64 = 5_000_000
     private static let codeLamports: UInt64 = 1_000
     private static let networkFee = LocalBalanceMove.networkFee
-    private static let lacksFunds = SimulateTransaction.Value.failure(
-        TransactionError(name: "InsufficientFundsForFee", details: nil),
-        logs: [],
-        fee: networkFee
-    )
+    private static let lacksFunds = SimulateTransaction.Value.failure(.insufficientFundsForFee, fee: networkFee)
 
     @Test(arguments: [UInt64(0), RedeemCodeFixtures.treeFee])
     func `Reviewing a new code shows its fees and the redeem fees it holds`(privacyFee: UInt64) async throws {

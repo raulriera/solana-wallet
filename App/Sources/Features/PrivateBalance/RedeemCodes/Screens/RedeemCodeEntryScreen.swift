@@ -88,8 +88,7 @@ struct RedeemCodeEntryScreen: View {
         Task { cameraAvailability = await CodeScanner.requestAccess() }
     }
 
-    /// Reads the private balance again while it shows as off, because a redeem can turn private balances on and then
-    /// close without being sent.
+    /// Reads the private balance again while it shows as off.
     private func refreshIfOff() {
         guard case .off? = privateBalances.balance(for: account, on: network)?.status else { return }
         Task { await privateBalances.refresh(account, on: network) }
