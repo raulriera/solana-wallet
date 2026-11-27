@@ -125,7 +125,7 @@ struct PrivateBalancesRedeemCodesTests {
         (PrivateAsset.nativeSOL, senderLamports - 1, widgets.PrivateBalanceError.insufficientBalanceForRedeemFees),
         (.token(.devnetUSDC), 1_000, .unsupportedAsset),
     ])
-    func `A code that the private SOL can't fund fails without a proof or a held index`(
+    func `A code that the private balance can't make fails without a proof or a held index`(
         asset: PrivateAsset, amount: UInt64, error: widgets.PrivateBalanceError
     ) async throws {
         let sender = try await Self.sender()

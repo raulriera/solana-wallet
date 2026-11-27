@@ -10,7 +10,7 @@ import Wallet
 @MainActor
 @Observable
 final class WalletPrivateBalance {
-    /// The account's redeem codes that nobody has redeemed or taken back, or `nil` before the first read.
+    /// The account's redeem codes that nobody has redeemed or taken back, newest first, or `nil` before the first read.
     private(set) var codes: [OutstandingRedeemCode]?
     /// The last read balance, or `nil` before the first read.
     private(set) var status: PrivateBalanceStatus? {
@@ -265,8 +265,8 @@ final class WalletPrivateBalance {
         }
     }
 
-    /// Reads the open codes while private balances are on, or forgets them otherwise, keeping the last codes if the
-    /// read fails.
+    /// Reads the open codes while private balances are on, or forgets them when private balances are off or
+    /// unavailable, keeping the last codes if the read fails otherwise.
     private func readCodes() async {
         switch status {
         case .balance?, .unregistered?: break
@@ -274,10 +274,15 @@ final class WalletPrivateBalance {
             codes = nil
             return
         }
-        guard let codes = try? await balances.outstandingCodes(of: account, on: network), !Task.isCancelled else {
+        do {
+            let codes = try await balances.outstandingCodes(of: account, on: network)
+            guard !Task.isCancelled else { return }
+            self.codes = codes.sorted { $0.record.created > $1.record.created }
+        } catch PrivateBalanceError.turnedOff, PrivateBalanceError.unavailable {
+            codes = nil
+        } catch {
             return
         }
-        self.codes = codes
     }
 
     /// Shows a read balance as current, resumes polling, and starts or ends a follow-up on its pending assets.

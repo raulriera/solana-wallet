@@ -42,20 +42,24 @@ struct ReviewOpeningTests {
         #expect(second !== first)
     }
 
-    @Test func `Another error shows the preparation failure`() async throws {
+    @Test(arguments: [
+        (PrivateBalanceError.invalidCode as any Error, PrivateBalanceError.invalidCode),
+        (TransactionCoordinatorError.unsupportedNetwork, .preparationFailed),
+    ])
+    func `A review that can't start shows its own error, or the preparation failure for another error`(
+        error: any Error, shown: PrivateBalanceError
+    ) {
         let presented = Presented()
-        let move = try await Self.move(transactions: .inMemory { _ in throw TransactionCoordinatorError.unsupportedNetwork })
-        move.payment.press(.digit(1))
+        let opening = Self.opening(presented)
 
-        Self.opening(presented)(move.review)
+        opening { throw error }
 
         #expect(presented.presented == nil)
-        #expect(presented.error == .preparationFailed)
+        #expect(presented.error == shown)
     }
 
-    private static func move(transactions: TransactionStore = .unused) async throws
-        -> PrivateAmount<BalanceMoveProposal.Direction> {
-        try await .fixture(.toPrivate, of: .nativeSOL, transactions: transactions)
+    private static func move() async throws -> PrivateAmount<BalanceMoveProposal.Direction> {
+        try await .fixture(.toPrivate, of: .nativeSOL, transactions: .unused)
     }
 
     private static func opening(_ presented: Presented) -> ReviewOpening<BalanceMoveProposal> {

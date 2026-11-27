@@ -107,7 +107,9 @@ extension PrivateBalances {
                                               authorities: [.account(account)])
         } catch {
             let index = try await chosenIndex
-            try await update(\.codes, from: generation) { $0[id]?.release(index) }
+            try await withTaskCancellationShield {
+                try await update(\.codes, from: generation) { $0[id]?.release(index) }
+            }
             throw error
         }
     }

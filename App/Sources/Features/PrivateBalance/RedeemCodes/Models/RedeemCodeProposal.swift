@@ -47,7 +47,7 @@ struct RedeemCodeProposal: TransactionProposal {
             } catch PrivateBalanceError.turnedOff {
                 do {
                     try await balances.enable(account, on: network)
-                } catch is CancellationError {
+                } catch is CancellationError where !Task.isCancelled {
                     throw PrivateBalanceError.turnedOff
                 }
                 return try await balances.prepare(.redeem(code), from: account, on: network)

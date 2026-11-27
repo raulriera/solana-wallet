@@ -232,19 +232,26 @@ struct WalletPrivateBalanceTests {
     func `A read of a balance reads its open codes`() async throws {
         let account = try await PrivateBalanceFixtures.account()
         let keys = try await PrivateBalanceFixtures.keys(for: account)
-        let registry = try PrivateBalanceFixtures.registry(publishing: keys.shieldedAccount(for: account.address))
+        let shielded = try keys.shieldedAccount(for: account.address)
         let id = PrivateBalances.noteID(of: account, on: .devnet)
+        let record = RedeemCodeRecord(index: 0, asset: .nativeSOL, amount: 1_000, reserve: RedeemCodeFixtures.reserve,
+                                      created: Date(timeIntervalSince1970: 0), fundingSignature: "funding")
         let store = try PrivateBalanceStore.fixture(
-            HTTPResponses.privateNotes(registry: [registry]),
+            HTTPResponses.privateNotes(accounts: [
+                try RedeemCodeFixtures.recordAddress(of: account):
+                    try PrivateBalanceFixtures.registryRecord(publishing: shielded),
+                try keys.oneTimeAccount(at: 0).address:
+                    AccountReplies.systemAccount(lamports: RedeemCodeFixtures.reserve),
+            ]),
             keys: StoredValue([account.address.value: keys]),
             notes: StoredValue([id: NoteSyncState()]),
-            codes: StoredValue([id: RedeemCodeLedger(isDiscovered: true)])
+            codes: StoredValue([id: RedeemCodeLedger(records: [record], isDiscovered: true)])
         )
 
         let balance = try await PrivateBalanceFixtures.read(account, in: store)
 
         #expect(balance.status == .balance(available: 0, pending: 0, of: .nativeSOL))
-        #expect(balance.codes == [])
+        #expect(balance.codes?.map(\.record) == [record])
     }
 
     @Test

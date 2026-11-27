@@ -5,12 +5,14 @@ import Wallet
 
 @MainActor
 struct RecoveryPasteboardTests {
-    @Test
-    func `Copied words keep their order separated by single spaces`() throws {
+    @Test(arguments: [(Duration.seconds(60), ThrowawayWallet.words as String?), (.zero, nil)])
+    func `Copied words stay in order with single spaces only within the lifetime`(lifetime: Duration,
+                                                                                  pasted: String?) throws {
         try UIPasteboard.withTemporary { pasteboard in
-            RecoveryPasteboard(pasteboard: pasteboard).copy(try RecoveryPhrase(ThrowawayWallet.words))
+            RecoveryPasteboard(pasteboard: pasteboard, lifetime: lifetime)
+                .copy(try RecoveryPhrase(ThrowawayWallet.words))
 
-            #expect(pasteboard.string == ThrowawayWallet.words)
+            #expect(pasteboard.string == pasted)
         }
     }
 }

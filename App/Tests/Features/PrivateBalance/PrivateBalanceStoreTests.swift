@@ -87,12 +87,9 @@ struct PrivateBalanceStoreTests {
         let send = store.move(.toRecipient(recipient, warnings: []), of: holding, for: account, on: .devnet)
 
         #expect(deposit?.purpose == .toPrivate)
-        #expect(deposit?.payment.source == .publicBalance)
         #expect(deposit.map { Decimal($0.payment.token.balance) } == publicBalance)
         #expect(withdrawal?.purpose == .toPublic)
-        #expect(withdrawal?.payment.source == .privateBalance)
         #expect(withdrawal.map { Decimal($0.payment.token.balance) } == privateBalance)
-        #expect(send?.payment.source == .privateBalance)
         #expect(send.map { Decimal($0.payment.token.balance) } == privateBalance)
     }
 

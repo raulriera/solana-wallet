@@ -21,15 +21,16 @@ struct RedeemCodeProposalTests {
     private static let networkFee = LocalBalanceMove.networkFee
     private static let lacksFunds = SimulateTransaction.Value.failure(.insufficientFundsForFee, fee: networkFee)
 
-    @Test(arguments: [UInt64(0), RedeemCodeFixtures.treeFee])
-    func `Reviewing a new code shows its fees and the redeem fees it holds`(privacyFee: UInt64) async throws {
+    @Test(arguments: [(UInt64(0), UInt64?.none), (RedeemCodeFixtures.treeFee, RedeemCodeFixtures.treeFee)])
+    func `Reviewing a new code shows its fees and the redeem fees it holds`(privacyFee: UInt64,
+                                                                           shownPrivacyFee: UInt64?) async throws {
         let model = try await Self.newCode(privacyFee: privacyFee).model
 
         try await model.runReview()
 
         let review = try #require(model.review)
         #expect(review.networkFee == Self.networkFee)
-        #expect(review.privacyFee == privacyFee.nonZero)
+        #expect(review.privacyFee == shownPrivacyFee)
         #expect(review.newCode.reserve == RedeemCodeFixtures.reserve)
         #expect(model.error == nil)
     }
