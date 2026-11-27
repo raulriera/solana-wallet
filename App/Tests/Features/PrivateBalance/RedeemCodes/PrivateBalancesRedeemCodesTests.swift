@@ -65,7 +65,7 @@ struct PrivateBalancesRedeemCodesTests {
         let (first, second) = try await (preparedFirst, preparedSecond)
         try #require(Set([first, second].compactMap(Self.index(of:))) == [0, 1])
         let dropped = Self.index(of: first) == 0 ? first : second
-        _ = try await balances.complete(dropped, with: PrivateBalanceFixtures.confirmation(.dropped))
+        _ = try await balances.complete(dropped, with: PrivateBalanceFixtures.outcome(.dropped))
         let third = try await balances.prepare(.createCode(3_000, of: .nativeSOL),
                                                from: sender.account, on: .devnet)
 
@@ -336,7 +336,7 @@ struct PrivateBalancesRedeemCodesTests {
         let sender = try await Self.sender()
         let held = try sender.keys.oneTimeAccount(at: 0)
         let responses = try RedeemCodeFixtures.responses(
-            accounts: [held.address: RedeemCodeFixtures.systemAccount(lamports: RedeemCodeFixtures.reserve)],
+            accounts: [held.address: AccountReplies.systemAccount(lamports: RedeemCodeFixtures.reserve)],
             deposits: [try RedeemCodeFixtures.deposit(700, to: held, leafIndex: 3)]
         )
         let codes = StoredValue([sender.id: RedeemCodeLedger(records: [Self.record(at: 0)], isDiscovered: true)])

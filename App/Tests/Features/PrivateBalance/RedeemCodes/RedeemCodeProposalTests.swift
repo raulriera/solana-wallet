@@ -48,7 +48,7 @@ struct RedeemCodeProposalTests {
             notes: StoredValue(),
             recovery: try PrivateBalanceFixtures.recoveryStore(),
             responses: try RedeemCodeFixtures.responses(
-                accounts: [oneTime.address: RedeemCodeFixtures.systemAccount(lamports: RedeemCodeFixtures.reserve)],
+                accounts: [oneTime.address: AccountReplies.systemAccount(lamports: RedeemCodeFixtures.reserve)],
                 deposits: [try RedeemCodeFixtures.deposit(Self.codeLamports, to: oneTime, leafIndex: 3)]
             )
         )
@@ -102,7 +102,7 @@ struct RedeemCodeProposalTests {
         let record = try await local.model.runApproval()
 
         #expect(record.kind == .codeCreation)
-        #expect(try await local.transactions.watch(record.id, for: record.key) == .succeeded)
+        #expect(try await local.transactions.watch(record.id, for: record.key).status == .succeeded)
         await local.sockets.waitUntilClosed()
     }
 
@@ -114,7 +114,7 @@ struct RedeemCodeProposalTests {
         let record = try await local.model.runApproval()
 
         #expect(record.kind == .codeRedemption)
-        #expect(try await local.transactions.watch(record.id, for: record.key) == .succeeded)
+        #expect(try await local.transactions.watch(record.id, for: record.key).status == .succeeded)
         await local.sockets.waitUntilClosed()
     }
 
@@ -168,7 +168,7 @@ struct RedeemCodeProposalTests {
             fundingSignature: "funding"
         )
         let accounts = [
-            oneTime.address: RedeemCodeFixtures.systemAccount(lamports: RedeemCodeFixtures.reserve),
+            oneTime.address: AccountReplies.systemAccount(lamports: RedeemCodeFixtures.reserve),
             try RedeemCodeFixtures.recordAddress(of: account):
                 try PrivateBalanceFixtures.registryRecord(publishing: shielded),
         ]
@@ -210,7 +210,7 @@ struct RedeemCodeProposalTests {
         let sockets = SocketSequence()
         let local = try LocalTransactions(
             fixture: fixture,
-            recovery: SigningRecoveryStore(recovery: PrivateBalanceFixtures.recovery()),
+            recovery: SigningRecoveryStore(recovery: ThrowawayWallet.recovery()),
             statuses: statuses,
             sockets: sockets
         )

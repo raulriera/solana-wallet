@@ -8,9 +8,9 @@ struct RecoveryPasteboardTests {
     @Test
     func `Copied words keep their order separated by single spaces`() throws {
         try UIPasteboard.withTemporary { pasteboard in
-            RecoveryPasteboard(pasteboard: pasteboard).copy(try RecoveryPhrase(OnboardingCoordinatorTests.phrase))
+            RecoveryPasteboard(pasteboard: pasteboard).copy(try RecoveryPhrase(ThrowawayWallet.words))
 
-            #expect(pasteboard.string == OnboardingCoordinatorTests.phrase)
+            #expect(pasteboard.string == ThrowawayWallet.words)
         }
     }
 }
