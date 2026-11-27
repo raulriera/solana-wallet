@@ -5,7 +5,7 @@ struct SettingsPage {
     let driver: UITestApp
 
     func open(file: StaticString = #filePath, line: UInt = #line) throws {
-        try driver.tap(driver.settingsTab, file: file, line: line)
+        try driver.openRoot(of: driver.settingsTab, file: file, line: line)
     }
 
     func switchNetwork(to network: String, file: StaticString = #filePath, line: UInt = #line) throws {

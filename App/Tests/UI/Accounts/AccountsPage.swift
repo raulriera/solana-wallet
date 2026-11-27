@@ -34,8 +34,12 @@ struct AccountsPage {
     func chooseFirstAccount(file: StaticString = #filePath, line: UInt = #line) throws {
         try driver.tap(addAccountButton, file: file, line: line)
         try expectAccount("Account 1", file: file, line: line)
-        try driver.tap(row("Account 1"), file: file, line: line)
-        let chosen = NSPredicate(format: "label BEGINSWITH %@ AND selected == true", Self.rowPrefix("Account 1"))
+        try choose("Account 1", file: file, line: line)
+    }
+
+    func choose(_ name: String, file: StaticString = #filePath, line: UInt = #line) throws {
+        try driver.tap(row(name), file: file, line: line)
+        let chosen = NSPredicate(format: "label BEGINSWITH %@ AND selected == true", Self.rowPrefix(name))
         try driver.waitFor(driver.app.buttons.matching(chosen).firstMatch, file: file, line: line)
     }
 

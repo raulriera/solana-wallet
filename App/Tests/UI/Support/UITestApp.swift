@@ -60,6 +60,11 @@ struct UITestApp {
         app.terminate()
     }
 
+    func openRoot(of tab: XCUIElement, file: StaticString = #filePath, line: UInt = #line) throws {
+        try tap(tab, file: file, line: line)
+        try tap(tab, file: file, line: line)
+    }
+
     func returnFromBackground(file: StaticString = #filePath, line: UInt = #line) throws {
         XCUIApplication(bundleIdentifier: "com.apple.springboard").activate()
         guard app.wait(for: .runningBackground, timeout: 10) else {
