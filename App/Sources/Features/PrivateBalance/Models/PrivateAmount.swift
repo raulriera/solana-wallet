@@ -5,7 +5,7 @@ import Transactions
 
 /// An amount of an account's private-balance asset being typed, which opens the review of what the amount is for.
 @MainActor
-struct PrivateAmount<Purpose: PrivateAmountPurpose>: Identifiable, Hashable {
+final class PrivateAmount<Purpose: PrivateAmountPurpose>: Identifiable, IdentityHashable {
     let purpose: Purpose
     /// The pool's asset of the token.
     let privateAsset: PrivateAsset
@@ -14,12 +14,6 @@ struct PrivateAmount<Purpose: PrivateAmountPurpose>: Identifiable, Hashable {
     let account: Account
     let network: Network
     let privateBalances: PrivateBalanceStore
-
-    var id: ObjectIdentifier { ObjectIdentifier(payment) }
-
-    static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
-
-    func hash(into hasher: inout Hasher) { hasher.combine(id) }
 
     /// The keypad's title, such as Make SOL Private.
     var title: LocalizedStringResource { purpose.title(of: payment.token.asset.displaySymbol) }

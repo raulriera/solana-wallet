@@ -156,14 +156,7 @@ struct RedeemCodeProposalTests {
         let shielded = try keys.shieldedAccount(for: account.address)
         let oneTime = try keys.oneTimeAccount(at: 1)
         let id = PrivateBalances.noteID(of: account, on: .devnet)
-        let record = RedeemCodeRecord(
-            index: 1,
-            asset: .nativeSOL,
-            amount: codeLamports,
-            reserve: RedeemCodeFixtures.reserve,
-            created: Date(timeIntervalSince1970: 0),
-            fundingSignature: "funding"
-        )
+        let record = RedeemCodeFixtures.record(at: 1, amount: codeLamports)
         let accounts = [
             oneTime.address: AccountReplies.systemAccount(lamports: RedeemCodeFixtures.reserve),
             try RedeemCodeFixtures.recordAddress(of: account):

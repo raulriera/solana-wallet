@@ -38,12 +38,12 @@ struct RedeemCodeResultScreen: TransactionResultContent {
 
     /// The result's title, message, and symbol.
     private var card: (title: LocalizedStringResource, message: LocalizedStringResource, systemImage: String) {
+        let isCancel = if case .ownCode = review.proposal.source { true } else { false }
         switch outcome.status {
         case .pending:
             preconditionFailure("A result screen shows only a settled transaction.")
         case .succeeded:
-            let title: LocalizedStringResource =
-                if case .ownCode = review.proposal.source { "Code Cancelled" } else { "Code Redeemed" }
+            let title: LocalizedStringResource = isCancel ? "Code Cancelled" : "Code Redeemed"
             guard let received = review.review else { return (title, "", "checkmark.shield.fill") }
             let asset = received.asset.displayAsset
             return (title,
@@ -54,9 +54,7 @@ struct RedeemCodeResultScreen: TransactionResultContent {
             return ("Transaction Failed", "The network rejected this transaction. The code still works.",
                     "exclamationmark.triangle.fill")
         case .dropped:
-            let title: LocalizedStringResource =
-                if case .ownCode = review.proposal.source { "Code Not Cancelled" } else { "Code Not Redeemed" }
-            return (title, "The code still works.", "xmark.circle.fill")
+            return (isCancel ? "Code Not Cancelled" : "Code Not Redeemed", "The code still works.", "xmark.circle.fill")
         }
     }
 }

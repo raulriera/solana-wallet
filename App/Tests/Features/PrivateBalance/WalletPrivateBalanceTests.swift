@@ -234,8 +234,7 @@ struct WalletPrivateBalanceTests {
         let keys = try await PrivateBalanceFixtures.keys(for: account)
         let shielded = try keys.shieldedAccount(for: account.address)
         let id = PrivateBalances.noteID(of: account, on: .devnet)
-        let record = RedeemCodeRecord(index: 0, asset: .nativeSOL, amount: 1_000, reserve: RedeemCodeFixtures.reserve,
-                                      created: Date(timeIntervalSince1970: 0), fundingSignature: "funding")
+        let record = RedeemCodeFixtures.record(at: 0)
         let store = try PrivateBalanceStore.fixture(
             HTTPResponses.privateNotes(accounts: [
                 try RedeemCodeFixtures.recordAddress(of: account):
@@ -259,8 +258,7 @@ struct WalletPrivateBalanceTests {
         let account = try await PrivateBalanceFixtures.account()
         let secret = try await PrivateBalanceFixtures.keys(for: account).oneTimeAccount(at: 0).secret
         let code = OutstandingRedeemCode(
-            record: RedeemCodeRecord(index: 0, asset: .nativeSOL, amount: 1_000, reserve: RedeemCodeFixtures.reserve,
-                                     created: Date(timeIntervalSince1970: 0), fundingSignature: "funding"),
+            record: RedeemCodeFixtures.record(at: 0),
             code: try RedeemCode(secret: secret, network: .devnet)
         )
         let (changes, change) = AsyncThrowingStream<UInt64, any Error>.makeStream()

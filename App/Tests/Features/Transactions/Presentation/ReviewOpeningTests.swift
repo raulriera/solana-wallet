@@ -14,7 +14,7 @@ struct ReviewOpeningTests {
 
     @Test func `Opening shows the review and starts preparing it`() async throws {
         let presented = Presented()
-        let move = try await Self.move()
+        let move = try await PrivateAmount.fixture(BalanceMoveProposal.Direction.toPrivate, of: .nativeSOL)
         move.payment.press(.digit(1))
 
         Self.opening(presented)(move.review)
@@ -26,7 +26,7 @@ struct ReviewOpeningTests {
 
     @Test func `Opening again replaces only a closed review`() async throws {
         let presented = Presented()
-        let move = try await Self.move()
+        let move = try await PrivateAmount.fixture(BalanceMoveProposal.Direction.toPrivate, of: .nativeSOL)
         move.payment.press(.digit(1))
         let opening = Self.opening(presented)
         opening(move.review)
@@ -56,10 +56,6 @@ struct ReviewOpeningTests {
 
         #expect(presented.presented == nil)
         #expect(presented.error == shown)
-    }
-
-    private static func move() async throws -> PrivateAmount<BalanceMoveProposal.Direction> {
-        try await .fixture(.toPrivate, of: .nativeSOL, transactions: .unused)
     }
 
     private static func opening(_ presented: Presented) -> ReviewOpening<BalanceMoveProposal> {
