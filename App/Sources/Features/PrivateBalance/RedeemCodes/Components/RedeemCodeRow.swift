@@ -9,7 +9,8 @@ struct RedeemCodeRow: View {
     var body: some View {
         Label {
             Text(record.tokenAmount, format: .amount(of: record.asset.displayAsset))
-            Text(record.created, format: .relative(presentation: .named))
+            Text(record.created, format: Date.RelativeFormatStyle(presentation: .named,
+                                                                  capitalizationContext: .beginningOfSentence))
         } icon: {
             Image(systemName: "qrcode")
         }

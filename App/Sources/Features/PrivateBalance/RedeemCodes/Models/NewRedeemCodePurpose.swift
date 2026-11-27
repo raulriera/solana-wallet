@@ -13,7 +13,3 @@ struct NewRedeemCodePurpose: PrivateAmountPurpose {
         NewRedeemCodeProposal(amount: sent.amount, asset: privateAsset, balances: balances)
     }
 }
-
-extension PrivateAmountPurpose where Self == NewRedeemCodePurpose {
-    static var newCode: Self { NewRedeemCodePurpose() }
-}

@@ -99,7 +99,7 @@ final class PrivateBalanceStore: Erasable, AccountObserving {
     ///   without an available private amount.
     func newCode(of holding: Holding, for account: Account, on network: Network)
         -> PrivateAmount<NewRedeemCodePurpose>? {
-        amount(.newCode, of: holding, for: account, on: network)
+        amount(NewRedeemCodePurpose(), of: holding, for: account, on: network)
     }
 
     /// Returns whether ``newCode(of:for:on:)`` creates a code.

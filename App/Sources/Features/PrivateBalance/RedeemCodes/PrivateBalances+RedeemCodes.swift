@@ -81,13 +81,12 @@ extension PrivateBalances {
         async let synced = sharedSync(of: account, on: network)
         async let rent = ShieldedPool.registryRecordRent(using: client)
         guard let keys = try await keyRecord(of: account, from: generation) else { throw PrivateBalanceError.turnedOff }
-        async let chosenIndex = heldIndex(of: id, from: keys, generation: generation, client: client)
+        let index = try await heldIndex(of: id, from: keys, generation: generation, client: client)
         do {
             let request = PrivateTransactionRequest.createCode(amount, of: asset)
             let (shielded, state, _) = try await notes(after: synced, for: request, client: client)
             guard let treeID = state.outputTreeID else { throw PrivateBalanceError.unavailable }
             async let treeFee = ShieldedPool.treeFee(of: [treeID], using: client)
-            let index = try await chosenIndex
             let oneTime = try keys.oneTimeAccount(at: index)
             let new = NewRedeemCode(index: index, code: try RedeemCode(secret: oneTime.secret, network: network),
                                     asset: asset, amount: amount,
@@ -106,7 +105,6 @@ extension PrivateBalances {
                                               effect: .createCode(new, spend: spend), registers: false,
                                               authorities: [.account(account)])
         } catch {
-            let index = try await chosenIndex
             try await withTaskCancellationShield {
                 try await update(\.codes, from: generation) { $0[id]?.release(index) }
             }

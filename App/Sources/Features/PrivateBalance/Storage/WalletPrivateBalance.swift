@@ -34,6 +34,8 @@ final class WalletPrivateBalance {
     private let clock: any Clock<Duration>
     /// When the last successful read started, or `nil` before one.
     @ObservationIgnored private var lastReadStarted: Date?
+    /// When the last successful read of the open codes started, or `nil` before one.
+    @ObservationIgnored private var lastCodeReadStarted: Date?
     /// The running read, or `nil` when none runs.
     @ObservationIgnored private var reading: Task<Void, Never>?
     private let observers = Observers()
@@ -150,6 +152,7 @@ final class WalletPrivateBalance {
         reading?.cancel()
         reading = nil
         lastReadStarted = nil
+        lastCodeReadStarted = nil
         status = nil
         codes = nil
         isStale = false
@@ -266,7 +269,7 @@ final class WalletPrivateBalance {
     }
 
     /// Reads the open codes while private balances are on, or forgets them when private balances are off or
-    /// unavailable, keeping the last codes if the read fails otherwise.
+    /// unavailable, keeping the last codes if the read fails otherwise or started before the last successful one.
     private func readCodes() async {
         switch status {
         case .balance?, .unregistered?: break
@@ -274,9 +277,12 @@ final class WalletPrivateBalance {
             codes = nil
             return
         }
+        let started = Date.now
         do {
             let codes = try await balances.outstandingCodes(of: account, on: network)
             guard !Task.isCancelled else { return }
+            if let lastCodeReadStarted, started < lastCodeReadStarted { return }
+            lastCodeReadStarted = started
             self.codes = codes.sorted { $0.record.created > $1.record.created }
         } catch PrivateBalanceError.turnedOff, PrivateBalanceError.unavailable {
             codes = nil

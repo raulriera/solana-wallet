@@ -90,6 +90,7 @@ struct PrivateBalanceStoreTests {
         #expect(deposit.map { Decimal($0.payment.token.balance) } == publicBalance)
         #expect(withdrawal?.purpose == .toPublic)
         #expect(withdrawal.map { Decimal($0.payment.token.balance) } == privateBalance)
+        #expect(send?.payment.source == .privateBalance)
         #expect(send.map { Decimal($0.payment.token.balance) } == privateBalance)
     }
 
