@@ -3,7 +3,6 @@ import SwiftUI
 
 /// Pastes an address and names it for a new payment or a contact, or opens a new Cash Code instead of a payment.
 struct RecipientEntryScreen: View {
-    @Environment(\.palette) private var palette
     @Environment(\.sendCode) private var sendCode
     /// The new Cash Code being typed, or `nil` when none is.
     @State private var codeSend: PrivateAmount<NewRedeemCodePurpose>?
@@ -65,11 +64,9 @@ struct RecipientEntryScreen: View {
             if let newCode {
                 Section {
                     Button("Send with a Cash Code") { codeSend = newCode }
-                        .foregroundStyle(palette.primary)
                 } footer: {
                     Text("No address needed.",
                          comment: "Footer under the button that pays with a Cash Code instead of an address.")
-                        .foregroundStyle(palette.secondaryText)
                 }
             }
         }

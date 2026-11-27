@@ -6,7 +6,6 @@ import Transactions
 /// Shows an open code as a QR code and as text, with ways to share, copy, and cancel it, and closes once the code is
 /// redeemed or cancelled.
 struct RedeemCodeScreen: View {
-    @Environment(\.palette) private var palette
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dismissParentContainer) private var dismissParentContainer
     @Environment(PrivateBalanceStore.self) private var privateBalances
@@ -35,7 +34,6 @@ struct RedeemCodeScreen: View {
                     Text("Created \(code.record.created, format: .relative(presentation: .named)).",
                          comment: "Footer under a Cash Code's QR code. The variable is when the code was created, such as 2 days ago.")
                         .frame(maxWidth: .infinity)
-                        .foregroundStyle(palette.secondaryText)
                 }
 
                 Section("Code") {
@@ -44,7 +42,6 @@ struct RedeemCodeScreen: View {
                         ShareLink(item: text)
                         CopyButton(text: text)
                     }
-                    .foregroundStyle(palette.primary)
                 }
 
                 Section {
@@ -53,7 +50,6 @@ struct RedeemCodeScreen: View {
                 } footer: {
                     Text("Returns \(code.record.tokenAmount, format: .amount(of: asset)) to your private balance.",
                          comment: "Footer under the button that cancels a Cash Code. The variable is the code's amount with its symbol, such as 0.5 SOL.")
-                        .foregroundStyle(palette.secondaryText)
                 }
             }
         }

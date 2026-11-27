@@ -3,7 +3,6 @@ import SwiftUI
 
 /// Takes a scanned, pasted, or typed Cash Code, and pushes its redeem into the account's private balance.
 struct RedeemCodeEntryScreen: View {
-    @Environment(\.palette) private var palette
     @Environment(PrivateBalanceStore.self) private var privateBalances
     @State private var text = ""
     /// The payload of the last QR code that the camera found.
@@ -38,12 +37,11 @@ struct RedeemCodeEntryScreen: View {
                         }
                     } description: {
                         Text("Use the camera to read a code's QR code.")
-                            .foregroundStyle(palette.secondaryText)
                     } actions: {
                         Button("Allow Camera", action: allowCamera)
                             .buttonStyle(.primary)
                     }
-                    .foregroundStyle(palette.text)
+                    .foregroundStyle(.primary)
                     .aspectRatio(1, contentMode: .fit)
                     .listRowInsets(EdgeInsets())
                 }

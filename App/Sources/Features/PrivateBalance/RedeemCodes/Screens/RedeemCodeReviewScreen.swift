@@ -7,7 +7,6 @@ import Transactions
 ///
 /// A processing redeem closes when its error closes without another attempt.
 struct RedeemCodeReviewScreen: TransactionReviewContent {
-    @Environment(\.palette) private var palette
     @Environment(\.dismiss) private var dismiss
     let review: TransactionReviewModel<RedeemCodeProposal>
 
@@ -46,7 +45,6 @@ struct RedeemCodeReviewScreen: TransactionReviewContent {
                         if received?.turnsOn == true {
                             Text("Also turns on private balances.",
                                  comment: "Footer under a Cash Code's redeem when it also turns private balances on for the account.")
-                                .foregroundStyle(palette.secondaryText)
                         }
                     }
 
@@ -55,7 +53,6 @@ struct RedeemCodeReviewScreen: TransactionReviewContent {
                             PendingLabel(title: isRedeem ? "Redeem" : "Cancel Code",
                                          isPending: review.attempt != nil || review.isSending)
                         }
-                        .foregroundStyle(palette.primary)
                         .lineLimit(1)
                         .disabled(!review.canApprove)
                     }

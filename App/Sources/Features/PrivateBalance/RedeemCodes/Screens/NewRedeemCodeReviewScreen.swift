@@ -4,7 +4,6 @@ import Transactions
 
 /// Shows a new code's amount, its fees, and the redeem fees it holds, for approval.
 struct NewRedeemCodeReviewScreen: TransactionReviewContent {
-    @Environment(\.palette) private var palette
     let review: TransactionReviewModel<NewRedeemCodeProposal>
 
     var body: some View {
@@ -28,14 +27,12 @@ struct NewRedeemCodeReviewScreen: TransactionReviewContent {
             } footer: {
                 Text("Anyone with the code can take the \(asset.displaySymbol).",
                      comment: "Footer under the fees of a new Cash Code. The variable is the code's token symbol, such as SOL.")
-                    .foregroundStyle(palette.secondaryText)
             }
 
             Section {
                 Button(action: review.approve) {
                     PendingLabel(title: "Create Cash Code", isPending: review.attempt != nil || review.isSending)
                 }
-                .foregroundStyle(palette.primary)
                 .lineLimit(1)
                 .disabled(!review.canApprove)
             }
