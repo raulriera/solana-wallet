@@ -102,6 +102,17 @@ final class PrivateBalanceStore: Erasable, AccountObserving {
         amount(.newCode, of: holding, for: account, on: network)
     }
 
+    /// Returns whether ``newCode(of:for:on:)`` creates a code.
+    ///
+    /// - Parameters:
+    ///   - holding: The account's public holding of the asset.
+    ///   - account: The account that creates the code.
+    ///   - network: The network that the code is created on.
+    /// - Returns: `true` while the account's private balance has an available amount of the holding's asset.
+    func canCreateCode(of holding: Holding, for account: Account, on network: Network) -> Bool {
+        spendable(from: NewRedeemCodePurpose().source, of: holding, for: account, on: network) != nil
+    }
+
     /// Creates an empty amount of a holding's asset, which can be at most what the purpose's balance holds.
     ///
     /// - Parameters:
@@ -117,9 +128,27 @@ final class PrivateBalanceStore: Erasable, AccountObserving {
         for account: Account,
         on network: Network
     ) -> PrivateAmount<Purpose>? {
+        guard let spendable = spendable(from: purpose.source, of: holding, for: account, on: network) else {
+            return nil
+        }
+        return PrivateAmount(purpose, token: spendable.token, privateAsset: spendable.asset, account: account,
+                             network: network, privateBalances: self)
+    }
+
+    /// Returns a holding's token with the most that one of the account's balances can spend, and its pool's asset.
+    ///
+    /// - Parameters:
+    ///   - source: The balance that the amount leaves.
+    ///   - holding: The account's public holding of the asset.
+    ///   - account: The account whose balance the amount leaves.
+    ///   - network: The network of the account's balances.
+    /// - Returns: The token and its pool's asset, or `nil` for another owner's holding or an asset that private
+    ///   balances don't hold, or without an available amount in the private balance.
+    private func spendable(from source: PaymentModel.Balance, of holding: Holding, for account: Account,
+                           on network: Network) -> (token: PaymentToken, asset: PrivateAsset)? {
         guard let publicBalance = holding.balance, let asset = PrivateAsset(holding.id) else { return nil }
         let most =
-            switch purpose.source {
+            switch source {
             case .publicBalance: publicBalance.amount
             case .privateBalance: balance(for: account, on: network)?.available(of: asset)
             }
@@ -127,8 +156,7 @@ final class PrivateBalanceStore: Erasable, AccountObserving {
         guard let spendable, let token = PaymentToken(holding: holding, balance: spendable, price: nil) else {
             return nil
         }
-        return PrivateAmount(purpose, token: token, privateAsset: asset, account: account, network: network,
-                             privateBalances: self)
+        return (token, asset)
     }
 
     /// Creates the review of a private-balance transaction.

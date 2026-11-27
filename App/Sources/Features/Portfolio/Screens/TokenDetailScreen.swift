@@ -96,6 +96,7 @@ struct TokenDetailScreen: View {
                         Label("Cash Codes", systemImage: "qrcode")
                     }
                     .badge(codeCount)
+                    .lineLimit(1)
                 }
             }
         }

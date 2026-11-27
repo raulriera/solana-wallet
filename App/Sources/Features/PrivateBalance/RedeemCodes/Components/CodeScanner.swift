@@ -48,11 +48,10 @@ struct CodeScanner: UIViewControllerRepresentable {
     func updateUIViewController(_ scanner: DataScannerViewController, context: Context) {
         let coordinator = context.coordinator
         coordinator.parent = self
-        if isScanning, !scanner.isScanning, !coordinator.isStarting {
-            coordinator.isStarting = true
-            Task { @MainActor in
-                defer { coordinator.isStarting = false }
-                guard coordinator.parent.isScanning else { return }
+        if isScanning, !scanner.isScanning, coordinator.starting == nil {
+            coordinator.starting = Task { @MainActor in
+                defer { coordinator.starting = nil }
+                guard !Task.isCancelled, coordinator.parent.isScanning else { return }
                 do {
                     try scanner.startScanning()
                 } catch {
@@ -65,6 +64,7 @@ struct CodeScanner: UIViewControllerRepresentable {
     }
 
     static func dismantleUIViewController(_ scanner: DataScannerViewController, coordinator: Coordinator) {
+        coordinator.starting?.cancel()
         scanner.stopScanning()
     }
 
@@ -76,8 +76,8 @@ struct CodeScanner: UIViewControllerRepresentable {
     @MainActor
     final class Coordinator: NSObject, DataScannerViewControllerDelegate {
         var parent: CodeScanner
-        /// Whether a start of scanning waits to run.
-        var isStarting = false
+        /// The start of scanning that waits to run, or `nil` when none waits.
+        var starting: Task<Void, Never>?
 
         /// Creates a coordinator for a scanner.
         ///

@@ -33,13 +33,15 @@ struct ReceiveScreen: View {
 
             if canRedeem {
                 Section {
-                    NavigationLink("Redeem Cash Code") {
-                        RedeemCodeEntryScreen(account: account, network: network)
-                    }
+                    NavigationLink("Redeem Cash Code", value: ReceiveRoute.redeemCode)
+                        .lineLimit(1)
                 }
             }
         }
         .animation(.default, value: canRedeem)
+        .navigationDestination(for: ReceiveRoute.self) { _ in
+            RedeemCodeEntryScreen(account: account, network: network)
+        }
         .navigationTitle("Receive")
         .toolbarTitleDisplayMode(.inline)
     }

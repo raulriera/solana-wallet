@@ -18,10 +18,9 @@ struct RedeemCodeListScreen: View {
     var body: some View {
         let codes = (privateBalances.balance(for: account, on: network)?.codes ?? [])
             .filter { $0.record.asset == asset }
-            .sorted { $0.record.created > $1.record.created }
-        List(codes, id: \.record.index) { code in
+        List(codes) { code in
             NavigationLink(value: RedeemCodeRoute.code(index: code.record.index)) {
-                RedeemCodeRow(code: code)
+                RedeemCodeRow(record: code.record)
             }
         }
         .animation(.default, value: codes)

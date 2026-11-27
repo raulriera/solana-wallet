@@ -42,11 +42,13 @@ struct RedeemCodeScreen: View {
                         ShareLink(item: text)
                         CopyButton(text: text)
                     }
+                    .lineLimit(1)
                 }
 
                 Section {
                     Button("Cancel Code", systemImage: "trash", role: .destructive, action: cancel)
                         .labelStyle(.warning)
+                        .lineLimit(1)
                 } footer: {
                     Text("Returns \(code.record.tokenAmount, format: .amount(of: asset)) to your private balance.",
                          comment: "Footer under the button that cancels a Cash Code. The variable is the code's amount with its symbol, such as 0.5 SOL.")

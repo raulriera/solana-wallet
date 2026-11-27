@@ -10,7 +10,6 @@ struct CopyButton: View {
         Button("Copy", systemImage: "document.on.document") {
             UIPasteboard.general.setString(text, expiringAfter: .seconds(60))
             copies += 1
-            AccessibilityNotification.Announcement(String(localized: "Copied")).post()
         }
         .sensoryFeedback(.success, trigger: copies)
     }

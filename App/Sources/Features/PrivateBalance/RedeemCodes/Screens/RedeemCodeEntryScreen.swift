@@ -25,24 +25,31 @@ struct RedeemCodeEntryScreen: View {
                     CodeScanner(isScanning: redemption == nil && error == nil, payload: $scanned,
                                 availability: $cameraAvailability)
                         .aspectRatio(1, contentMode: .fit)
+                        .frame(maxWidth: 400)
+                        .frame(maxWidth: .infinity)
                         .listRowInsets(EdgeInsets())
                 }
             case .needsAccess:
                 Section {
-                    ContentUnavailableView {
-                        Label {
-                            Text("Scan a Cash Code")
-                        } icon: {
-                            EmptyView()
+                    ZStack {
+                        Color.clear
+                            .aspectRatio(1, contentMode: .fit)
+                        ContentUnavailableView {
+                            Label {
+                                Text("Scan a Cash Code")
+                            } icon: {
+                                EmptyView()
+                            }
+                        } description: {
+                            Text("Use the camera to read a code's QR code.")
+                        } actions: {
+                            Button("Allow Camera", action: allowCamera)
+                                .buttonStyle(.primary)
                         }
-                    } description: {
-                        Text("Use the camera to read a code's QR code.")
-                    } actions: {
-                        Button("Allow Camera", action: allowCamera)
-                            .buttonStyle(.primary)
+                        .foregroundStyle(.primary)
                     }
-                    .foregroundStyle(.primary)
-                    .aspectRatio(1, contentMode: .fit)
+                    .frame(maxWidth: 400)
+                    .frame(maxWidth: .infinity)
                     .listRowInsets(EdgeInsets())
                 }
             case .unavailable:

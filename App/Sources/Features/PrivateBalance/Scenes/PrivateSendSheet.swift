@@ -37,12 +37,10 @@ struct PrivateSendSheet: View {
             .navigationTitle("Send Privately")
             .toolbarTitleDisplayMode(.inline)
             .cancellationAction()
-            .navigationDestination(isPresented: $move.isPresented) {
-                if let move {
-                    PrivateAmountScreen<
-                        BalanceMoveProposal.Direction, BalanceMoveReviewScreen, BalanceMoveResultScreen
-                    >(amount: move)
-                }
+            .navigationDestination(item: $move) { move in
+                PrivateAmountScreen<BalanceMoveProposal.Direction, BalanceMoveReviewScreen, BalanceMoveResultScreen>(
+                    amount: move
+                )
             }
             .onChange(of: selection) { _, address in
                 move = address.flatMap {
