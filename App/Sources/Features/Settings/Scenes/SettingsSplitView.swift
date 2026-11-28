@@ -35,7 +35,7 @@ struct SettingsSplitView: View {
         @Bindable var settings = settings
 
         NavigationSplitView {
-            SettingsSidebar(selection: $selection)
+            SettingsSidebar(account: account, selection: $selection)
                 .sidebarColumn()
         } detail: {
             switch selection {
@@ -44,6 +44,8 @@ struct SettingsSplitView: View {
                                   message: "Select a setting to change it.",
                                   systemImage: nil) {}
                     .toolbarTitleDisplayMode(.inline)
+            case .account:
+                AccountScene(id: account.id)
             case .accounts:
                 AccountsScene(account: $account)
             case .security:
