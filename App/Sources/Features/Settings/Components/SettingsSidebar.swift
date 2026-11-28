@@ -3,15 +3,22 @@ import SwiftUI
 /// The Settings sidebar's list of destinations.
 struct SettingsSidebar: View {
     @ScaledMetric(relativeTo: .body) private var iconWidth = 28.0
+    /// The window's account.
+    let account: Account
     @Binding var selection: SettingsDestination?
 
     var body: some View {
         List(selection: $selection) {
             Section {
+                NavigationLink(value: SettingsDestination.account) {
+                    RecipientRow(recipient: Contact(account).recipient)
+                }
                 NavigationLink(value: SettingsDestination.accounts) {
                     Label("Accounts", systemImage: "wallet.bifold.fill")
                         .labelStyle(.sidebar(tint: .brown))
                 }
+            }
+            Section {
                 NavigationLink(value: SettingsDestination.security) {
                     Label("Security & Privacy", systemImage: "hand.raised.fill")
                 }
