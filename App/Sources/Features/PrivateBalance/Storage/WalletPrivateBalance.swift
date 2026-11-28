@@ -103,6 +103,7 @@ final class WalletPrivateBalance {
         if let reading { return await reading.value }
         let read = Task {
             await self.read()
+            guard !Task.isCancelled else { return }
             reading = nil
         }
         reading = read
