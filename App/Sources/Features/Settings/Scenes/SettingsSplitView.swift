@@ -45,7 +45,7 @@ struct SettingsSplitView: View {
                                   systemImage: nil) {}
                     .toolbarTitleDisplayMode(.inline)
             case .account:
-                AccountScene(id: account.id)
+                AccountScene(account: account)
             case .accounts:
                 AccountsScene(account: $account)
             case .security:

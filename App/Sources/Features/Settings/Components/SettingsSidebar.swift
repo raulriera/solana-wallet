@@ -11,7 +11,7 @@ struct SettingsSidebar: View {
         List(selection: $selection) {
             Section {
                 NavigationLink(value: SettingsDestination.account) {
-                    AccountProfileRow(name: account.name, address: account.address)
+                    RecipientRow(recipient: Contact(account).recipient)
                 }
                 NavigationLink(value: SettingsDestination.accounts) {
                     Label("Accounts", systemImage: "wallet.bifold.fill")
