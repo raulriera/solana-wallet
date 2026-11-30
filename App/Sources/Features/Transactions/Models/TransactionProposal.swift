@@ -32,6 +32,18 @@ protocol TransactionProposal: SendableMetatype {
     /// - Throws: ``Error`` when the transaction can't be sent, or the simulation's error.
     func simulate(_ preparation: Preparation, with coordinator: any TransactionCoordinating, from account: Account)
         async throws -> ProposedTransaction<Review>
+
+    /// Returns whether the person approves the review before its transaction is sent.
+    ///
+    /// Only a transaction that the account doesn't sign can need no approval.
+    ///
+    /// - Parameter review: What the review shows, or `nil` before the transaction is simulated.
+    /// - Returns: `false` when the review sends the transaction once it's ready.
+    func needsApproval(of review: Review?) -> Bool
+}
+
+extension TransactionProposal {
+    func needsApproval(of review: Review?) -> Bool { true }
 }
 
 extension TransactionProposal where Preparation == Void {

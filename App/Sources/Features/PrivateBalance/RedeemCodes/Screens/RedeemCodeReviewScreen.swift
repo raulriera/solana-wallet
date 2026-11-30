@@ -2,7 +2,7 @@ import Privacy
 import SwiftUI
 import Transactions
 
-/// Shows a redeem as processing while it approves itself, or what a redeem that also turns private balances on, or a
+/// Shows a redeem that needs no approval as processing, or what a redeem that also turns private balances on, or a
 /// take-back, moves into the private balance, for approval.
 ///
 /// A processing redeem closes when its error closes without another attempt.
@@ -13,7 +13,7 @@ struct RedeemCodeReviewScreen: TransactionReviewContent {
     var body: some View {
         let received = review.review
         let isRedeem = if case .code = review.proposal.source { true } else { false }
-        let isProcessing = isRedeem && received?.turnsOn != true
+        let isProcessing = !review.needsApproval
         Form {
             if isProcessing {
                 Section {

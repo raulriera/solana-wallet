@@ -69,6 +69,20 @@ struct RedeemCodeProposalTests {
         #expect(model.error == nil)
     }
 
+    @Test(arguments: [
+        (Code.redeem, Bool?.none, false), (.redeem, false, false), (.redeem, true, true), (.takeBack, false, true),
+    ])
+    func `Only a redeem that doesn't turn private balances on needs no approval`(
+        code: Code, turnsOn: Bool?, needsApproval: Bool
+    ) async throws {
+        let proposal = try await Self.redemption(code).model.proposal
+        let review = turnsOn.map {
+            RedeemCodeProposal.Review(asset: .nativeSOL, amount: Self.codeLamports, leftoverLamports: 0, turnsOn: $0)
+        }
+
+        #expect(proposal.needsApproval(of: review) == needsApproval)
+    }
+
     @Test
     func `A new code without enough public SOL for its fees says so`() async throws {
         let model = try await Self.newCode(simulation: Self.lacksFunds).model
