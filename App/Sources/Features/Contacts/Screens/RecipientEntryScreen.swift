@@ -1,18 +1,14 @@
 import Accessibility
 import SwiftUI
 
-/// Pastes an address and names it for a new payment or a contact, or opens a new Cash Code instead of a payment.
+/// Pastes an address and names it for a new payment or a contact.
 struct RecipientEntryScreen: View {
-    @Environment(\.sendCode) private var sendCode
-    /// The new Cash Code being typed, or `nil` when none is.
-    @State private var codeSend: PrivateAmount<NewRedeemCodePurpose>?
     @Bindable var entry: RecipientEntryModel
     let lists: ContactLists
 
     var body: some View {
         let rejection = entry.rejection
         let warnings = entry.warnings
-        let offersCode = entry.purpose == .payment && sendCode?.isAvailable == true
         Form {
             Section {
                 HStack(spacing: 16) {
@@ -60,27 +56,11 @@ struct RecipientEntryScreen: View {
                     Text("Add a name to save this address as a contact.")
                 }
             }
-
-            if offersCode {
-                Section {
-                    Button("Send with a Cash Code") { codeSend = sendCode?() }
-                        .lineLimit(1)
-                } footer: {
-                    Text("No address needed.",
-                         comment: "Footer under the button that pays with a Cash Code instead of an address.")
-                }
-            }
         }
         .animation(.default, value: rejection)
         .animation(.default, value: warnings)
-        .animation(.default, value: offersCode)
         .confirmationAction(entry.purpose.confirmationTitle, isEnabled: entry.canConfirm, action: entry.confirm)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .navigationDestination(item: $codeSend) { codeSend in
-            PrivateAmountScreen<NewRedeemCodePurpose, NewRedeemCodeReviewScreen, NewRedeemCodeResultScreen>(
-                amount: codeSend
-            )
-        }
         .navigationTitle(Text(entry.purpose.title))
         .toolbarTitleDisplayMode(.inline)
         .sensoryFeedback(.error, trigger: entry.rejectionCount)

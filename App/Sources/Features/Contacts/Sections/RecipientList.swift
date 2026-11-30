@@ -1,15 +1,31 @@
 import SwiftUI
 import Transactions
 
-/// Lists the addresses an account can pay, with a row for a new payment's unlisted address.
-struct RecipientList: View {
+/// Lists the addresses an account can pay, with a row for a new payment's unlisted address, below any sections of
+/// its own.
+struct RecipientList<Leading: View>: View {
     @Binding var selection: Address?
     /// The contact whose deletion waits for confirmation.
     @State private var removal: Contact?
     let lists: ContactLists
+    let leading: Leading
+
+    /// Creates a list of the addresses an account can pay.
+    ///
+    /// - Parameters:
+    ///   - selection: The address to pay.
+    ///   - lists: The addresses the account can pay.
+    ///   - leading: The sections above the addresses.
+    init(selection: Binding<Address?>, lists: ContactLists, @ViewBuilder leading: () -> Leading) {
+        _selection = selection
+        self.lists = lists
+        self.leading = leading()
+    }
 
     var body: some View {
         List(selection: $selection) {
+            leading
+
             if let newPayment = selection, !lists.lists(newPayment) {
                 Section("New Payment") {
                     RecipientRow(recipient: PaymentRecipient(address: newPayment, name: nil))
@@ -74,5 +90,16 @@ struct RecipientList: View {
         }
         .listStyle(.sidebar)
         .animation(.default, value: lists.isLoaded)
+    }
+}
+
+extension RecipientList where Leading == EmptyView {
+    /// Creates a list of only the addresses an account can pay.
+    ///
+    /// - Parameters:
+    ///   - selection: The address to pay.
+    ///   - lists: The addresses the account can pay.
+    init(selection: Binding<Address?>, lists: ContactLists) {
+        self.init(selection: selection, lists: lists) {}
     }
 }

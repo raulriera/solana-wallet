@@ -1,4 +1,3 @@
-import Privacy
 import RPC
 import SwiftUI
 import Transactions
@@ -9,8 +8,6 @@ struct ContactsSplitView: View {
     @Environment(AccountStore.self) private var accounts
     @Environment(TransactionStore.self) private var transactions
     @Environment(RecentPaymentStore.self) private var recents
-    @Environment(PortfolioStore.self) private var portfolios
-    @Environment(PrivateBalanceStore.self) private var privateBalances
     /// The account that pays.
     let account: Account
     let network: Network
@@ -68,8 +65,6 @@ struct ContactsSplitView: View {
         .keypadPayment(for: account, on: network, into: $payment)
         .clearsSentAmount(payment.model, review: $review)
         .environment(\.newPayment, NewPaymentAction(selection: $selection))
-        .environment(\.sendCode, RedeemCodeSendAction(privateBalances: privateBalances, portfolios: portfolios,
-                                                      privateAsset: .nativeSOL, account: account, network: network))
         .onChange(of: entry?.confirmation) { _, confirmation in
             guard confirmation?.purpose == .payment else { return }
             if detailWidth >= splitViewWidth {

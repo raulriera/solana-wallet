@@ -71,9 +71,7 @@ final class PrivateBalanceUITests: XCTestCase {
     }
 
     private func createCode(_ amount: String, in app: UITestApp, privateBalance: PrivateBalancePage) throws {
-        let contacts = ContactsPage(driver: app)
-        try contacts.open()
-        try app.tap(contacts.newPaymentButton)
+        try privateBalance.startMove("Send Privately")
         try CashCodesPage(driver: app).startCode()
         try PaymentsPage(driver: app).enterAmount(amount)
         try privateBalance.review()
