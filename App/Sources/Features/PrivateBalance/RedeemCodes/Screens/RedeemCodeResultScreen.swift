@@ -3,10 +3,10 @@ import RPC
 import SwiftUI
 import Transactions
 
-/// Shows how a sent redeem or take-back of a code settled, with its explorer link, a retry for a dropped one, and a way
-/// to close it.
+/// Shows how a sent redeem or take-back of a code settled, with its explorer link, a retry for a dropped one, a way to
+/// redeem another code after a redeem, and a way to close it.
 struct RedeemCodeResultScreen: TransactionResultContent {
-    @Environment(\.dismissParentContainer) private var dismissParentContainer
+    @Environment(\.dismiss) private var dismiss
     @AccessibilityFocusState private var isFocused: Bool
     let review: TransactionReviewModel<RedeemCodeProposal>
     let outcome: TransactionOutcome
@@ -25,14 +25,15 @@ struct RedeemCodeResultScreen: TransactionResultContent {
                     Button("Try Again", action: review.tryAgain)
                 }
                 Link("View in Explorer", destination: outcome.explorerURL)
-                if let dismissParentContainer {
-                    Button("Done") { dismissParentContainer() }
+                if outcome.status == .succeeded, case .code = review.proposal.source {
+                    Button("Redeem Another Code") { dismiss() }
                 }
             }
             .lineLimit(1)
         }
         .navigationTitle(card.title)
         .toolbarTitleDisplayMode(.inline)
+        .cancellationAction(role: .close)
         .onChange(of: outcome, initial: true) { isFocused = true }
     }
 

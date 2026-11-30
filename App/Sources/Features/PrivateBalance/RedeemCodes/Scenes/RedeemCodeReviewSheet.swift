@@ -7,7 +7,7 @@ struct RedeemCodeReviewSheet: View {
     var body: some View {
         NavigationStack {
             TransactionReviewScreen<RedeemCodeReviewScreen, RedeemCodeResultScreen>(review: review)
-                .cancellationAction()
+                .cancellationAction(isHidden: review.isSent)
         }
         .limitedTextSize()
         .dismissParentContainer()

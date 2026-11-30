@@ -3,10 +3,9 @@ import RPC
 import SwiftUI
 import Transactions
 
-/// Shows a new code once its transaction succeeds, or a card with the explorer link, a retry for a dropped transaction,
-/// and a way to close it.
+/// Shows a new code once its transaction succeeds, or a card with the explorer link and a retry for a dropped
+/// transaction, with a way to close it.
 struct NewRedeemCodeResultScreen: TransactionResultContent {
-    @Environment(\.dismissParentContainer) private var dismissParentContainer
     @Environment(TransactionStore.self) private var transactions
     @AccessibilityFocusState private var isFocused: Bool
     let review: TransactionReviewModel<NewRedeemCodeProposal>
@@ -16,7 +15,7 @@ struct NewRedeemCodeResultScreen: TransactionResultContent {
         if outcome.status == .succeeded, let created {
             RedeemCodeScreen(index: created.record.index, account: review.account, network: review.network,
                              created: created)
-                .confirmationAction("Done", isEnabled: dismissParentContainer != nil) { dismissParentContainer?() }
+                .cancellationAction(role: .close)
         } else {
             let card = card
             Form {
@@ -31,14 +30,12 @@ struct NewRedeemCodeResultScreen: TransactionResultContent {
                         Button("Try Again", action: review.tryAgain)
                     }
                     Link("View in Explorer", destination: outcome.explorerURL)
-                    if let dismissParentContainer {
-                        Button("Done") { dismissParentContainer() }
-                    }
                 }
                 .lineLimit(1)
             }
             .navigationTitle(card.title)
             .toolbarTitleDisplayMode(.inline)
+            .cancellationAction(role: .close)
             .onChange(of: outcome, initial: true) { isFocused = true }
         }
     }

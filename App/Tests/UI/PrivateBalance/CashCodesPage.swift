@@ -23,7 +23,7 @@ struct CashCodesPage {
     }
 
     func close(file: StaticString = #filePath, line: UInt = #line) throws {
-        try driver.tap(driver.app.buttons["Done"], file: file, line: line)
+        try driver.tap(driver.app.buttons["Close"], file: file, line: line)
     }
 
     func cancelCode(file: StaticString = #filePath, line: UInt = #line) throws {

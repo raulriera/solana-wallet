@@ -80,6 +80,9 @@ struct RedeemCodeEntryScreen: View {
             TransactionReviewScreen<RedeemCodeReviewScreen, RedeemCodeResultScreen>(review: review)
                 .onDisappear(perform: refreshIfOff)
         }
+        .onChange(of: redemption) { previous, redemption in
+            if redemption == nil, previous?.isSent == true { text = "" }
+        }
         .alert(error: $error)
         .navigationTitle("Redeem Cash Code")
         .toolbarTitleDisplayMode(.inline)
