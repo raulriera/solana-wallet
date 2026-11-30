@@ -13,6 +13,7 @@ struct RedeemCodeRow: View {
                                                                   capitalizationContext: .beginningOfSentence))
         } icon: {
             Image(systemName: "qrcode")
+                .foregroundStyle(.primary)
         }
         .labelStyle(.subtitled)
         .accessibilityElement(children: .combine)

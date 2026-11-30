@@ -96,7 +96,12 @@ struct TokenDetailScreen: View {
                         LabeledContent {
                             Text(codeCount, format: .number)
                         } label: {
-                            Label("Cash Codes", systemImage: "qrcode")
+                            Label {
+                                Text("Cash Codes")
+                            } icon: {
+                                Image(systemName: "qrcode")
+                                    .foregroundStyle(.primary)
+                            }
                         }
                     }
                     .lineLimit(1)
