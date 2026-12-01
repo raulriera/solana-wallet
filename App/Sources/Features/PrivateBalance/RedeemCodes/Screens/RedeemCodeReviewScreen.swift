@@ -39,7 +39,8 @@ struct RedeemCodeReviewScreen: TransactionReviewContent {
                              comment: "The fees of redeeming a Cash Code, which the code's own SOL pays.")
                     }
                     if let leftoverLamports = received?.leftoverLamports.nonZero {
-                        CostRow(title: "Leftover", lamports: leftoverLamports)
+                        CostRow(title: LocalizedStringResource("Leftover", comment: "Row in a Cash Code's redeem review: the code's SOL that remains after its fees."),
+                                lamports: leftoverLamports)
                     }
                 } footer: {
                     if received?.turnsOn == true {

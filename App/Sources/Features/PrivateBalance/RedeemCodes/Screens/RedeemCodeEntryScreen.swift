@@ -56,7 +56,9 @@ struct RedeemCodeEntryScreen: View {
 
             Section {
                 HStack(spacing: 16) {
-                    TextField("Code", text: $text)
+                    TextField(text: $text) {
+                        Text("Code", comment: "Placeholder of the field that takes a Cash Code's text.")
+                    }
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                         .submitLabel(.done)

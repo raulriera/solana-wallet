@@ -36,13 +36,15 @@ struct RedeemCodeScreen: View {
                         .frame(maxWidth: .infinity)
                 }
 
-                Section("Code") {
+                Section {
                     FullAddress(text: text)
                     Group {
                         ShareLink(item: text)
                         CopyButton(text: text)
                     }
                     .lineLimit(1)
+                } header: {
+                    Text("Code", comment: "Header over a Cash Code's text.")
                 }
 
                 Section {

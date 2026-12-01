@@ -7,7 +7,8 @@ struct CopyButton: View {
     let text: String
 
     var body: some View {
-        Button("Copy", systemImage: "document.on.document") {
+        Button(LocalizedStringResource("Copy", comment: "Button that copies the text beside it to the clipboard."),
+               systemImage: "document.on.document") {
             UIPasteboard.general.setString(text, expiringAfter: .seconds(60))
             copies += 1
         }

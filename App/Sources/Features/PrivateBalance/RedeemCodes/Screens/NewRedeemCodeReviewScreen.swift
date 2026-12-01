@@ -23,7 +23,8 @@ struct NewRedeemCodeReviewScreen: TransactionReviewContent {
                 if let privacyFee = costs?.privacyFee {
                     CostRow(title: "Privacy Fee", lamports: privacyFee)
                 }
-                CostRow(title: "Redeem Fees", lamports: costs?.newCode.reserve)
+                CostRow(title: LocalizedStringResource("Redeem Fees", comment: "Row in a new Cash Code's review: the fees of redeeming the code, which the code carries."),
+                        lamports: costs?.newCode.reserve)
             } footer: {
                 Text("Anyone with the code can take the \(asset.displaySymbol).",
                      comment: "Footer under the fees of a new Cash Code. The variable is the code's token symbol, such as SOL.")
