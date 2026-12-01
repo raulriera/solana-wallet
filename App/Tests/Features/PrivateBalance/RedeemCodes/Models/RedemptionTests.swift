@@ -17,8 +17,9 @@ struct RedemptionTests {
         balance: UInt64, registrationCost: UInt64, treeFee: UInt64, networkFee: UInt64, deposit: UInt64
     ) throws {
         let available = try Redemption.availableLamports(of: balance, registrationCost: registrationCost, treeFee: treeFee)
+        let redemption = try Self.redemption(of: .nativeSOL, noteAmount: 0, available: available)
 
-        #expect(try Self.redemption(noteLamports: 0, available: available).charging(networkFee).depositLamports == deposit)
+        #expect(try redemption.charging(networkFee).depositLamports == deposit)
     }
 
     @Test(arguments: [(1_000, 900, 101), (1_000, 1, .max)] as [(UInt64, UInt64, UInt64)])
@@ -28,33 +29,38 @@ struct RedemptionTests {
         }
     }
 
-    @Test
-    func `The network fee comes out of the deposit`() throws {
-        let redemption = try Self.redemption(noteLamports: 2_000_000, available: 10_000)
+    @Test(arguments: [
+        (PrivateAsset.nativeSOL, UInt64(2_006_000), UInt64(0)),
+        (.token(.devnetUSDC), 2_000_000, 6_000),
+    ])
+    func `The network fee comes out of the deposit of leftover SOL`(
+        asset: PrivateAsset, received: UInt64, leftover: UInt64
+    ) throws {
+        let redemption = try Self.redemption(of: asset, noteAmount: 2_000_000, available: 10_000)
         let memo = try #require(redemption.instructions.first)
 
         let charged = try redemption.charging(4_000)
         let drained = try redemption.charging(10_000)
 
         #expect(charged.depositLamports == 6_000)
-        #expect(charged.lamports == 2_006_000)
+        #expect(charged.received == (received, leftover))
         #expect(try charged.transactionInstructions == [
             memo, try ShieldedPool.deposit(6_000, of: .nativeSOL, from: redemption.source, to: redemption.recipient, treeID: 1),
         ])
-        #expect(drained.lamports == 2_000_000)
+        #expect(drained.received == (2_000_000, 0))
         #expect(try drained.transactionInstructions == [memo])
     }
 
     @Test
     func `A network fee above the available lamports is underfunded`() throws {
-        let redemption = try Self.redemption(noteLamports: 2_000_000, available: 10_000)
+        let redemption = try Self.redemption(of: .nativeSOL, noteAmount: 2_000_000, available: 10_000)
 
         #expect(throws: PrivateBalanceError.codeUnderfunded) { try redemption.charging(10_001) }
     }
 
     @Test
     func `A new fee replaces the old one`() throws {
-        let redemption = try Self.redemption(noteLamports: 1, available: 10_000)
+        let redemption = try Self.redemption(of: .nativeSOL, noteAmount: 1, available: 10_000)
 
         #expect(try redemption.charging(9_000).charging(2_000).depositLamports == 8_000)
     }
@@ -62,7 +68,7 @@ struct RedemptionTests {
     @Test
     func `Totals above a 64-bit integer are rejected`() {
         #expect(throws: Transactions.ValidationError.invalidAmount) {
-            try Self.redemption(noteLamports: .max, available: 1)
+            try Self.redemption(of: .nativeSOL, noteAmount: .max, available: 1)
         }
     }
 
@@ -76,12 +82,12 @@ struct RedemptionTests {
         #expect(throws: Transactions.ValidationError.invalidAmount) { try Redemption.reserve(rent: rent, treeFee: treeFee) }
     }
 
-    private static func redemption(noteLamports: UInt64, available: UInt64) throws -> Redemption {
+    private static func redemption(of asset: PrivateAsset, noteAmount: UInt64, available: UInt64) throws -> Redemption {
         let oneTime = try OneTimeAccount(secret: SymmetricKey(data: Data(repeating: 7, count: 32)))
         let source = try Address(oneTime.address)
         let recipient = try oneTime.shieldedAccount.recipient
-        return try Redemption(instructions: [try MemoProgram.memo("sweep", signers: [source])], noteLamports: noteLamports,
-                              availableLamports: available, source: source, recipient: recipient, treeID: 1,
-                              takenBackIndex: nil)
+        return try Redemption(instructions: [try MemoProgram.memo("sweep", signers: [source])], asset: asset,
+                              noteAmount: noteAmount, availableLamports: available, source: source,
+                              recipient: recipient, treeID: 1, takenBackIndex: nil)
     }
 }

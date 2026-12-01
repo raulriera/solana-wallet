@@ -151,8 +151,8 @@ actor PrivateBalances: PrivateBalancing {
             switch request {
             case .deposit, .send, .withdraw:
                 return try await preparedTransfer(request, from: account, on: network, client: client)
-            case .createCode(let lamports):
-                return try await preparedCode(holding: lamports, from: account, on: network, client: client)
+            case .createCode(let amount, let asset):
+                return try await preparedCode(holding: amount, of: asset, from: account, on: network, client: client)
             case .redeem(let code):
                 return try await preparedRedeem(of: code, into: account, on: network, client: client)
             case .takeBack(let index):
@@ -386,9 +386,10 @@ actor PrivateBalances: PrivateBalancing {
             case .mergedDeposit(let amount, let asset, let merge):
                 try saved.recording(depositOf: amount + merge.receivedAmount, of: asset, signature: signature)
                     .recording(merge, signature: signature)
-            case .spend(let spend), .merge(let spend, _), .createCode(let spend, _, _):
+            case .spend(let spend), .merge(let spend, _), .createCode(_, let spend):
                 try saved.recording(spend, signature: signature)
-            case .redeem(let redemption): try saved.recording(depositOf: redemption.lamports, of: .nativeSOL, signature: signature)
+            case .redeem(let redemption):
+                try saved.recording(depositOf: redemption.received.amount, of: redemption.asset, signature: signature)
             }
             entries[id] = state
             return state

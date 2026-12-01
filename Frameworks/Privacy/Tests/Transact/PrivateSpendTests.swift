@@ -8,8 +8,8 @@ struct PrivateSpendTests {
         let owner = try Address(TransferVectors.recipientSigningAddress)
         let payer = try Address(TransferVectors.senderSigningAddress)
         let destination = PrivateSpend.Destination.withdrawal(owner)
-        let tokenAccount = try TokenProgram.token.associatedAccount(owner: owner, mint: PrivateToken.usdc.mint)
-        let opening = try AssociatedTokenProgram.createIdempotent(owner: owner, mint: PrivateToken.usdc.mint,
+        let tokenAccount = try TokenProgram.token.associatedAccount(owner: owner, mint: PrivateToken.usdc.mint.address)
+        let opening = try AssociatedTokenProgram.createIdempotent(owner: owner, mint: PrivateToken.usdc.mint.address,
                                                                   program: .token, payer: payer)
 
         let sol = try destination.parts(moving: 1, of: .nativeSOL, paidBy: payer)

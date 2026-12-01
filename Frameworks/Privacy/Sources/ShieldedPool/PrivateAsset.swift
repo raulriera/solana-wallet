@@ -20,7 +20,7 @@ public enum PrivateAsset: Hashable, Sendable, CaseIterable {
     var mintBytes: [UInt8] {
         switch self {
         case .nativeSOL: [UInt8](repeating: 0, count: 32)
-        case .token(let token): token.mint.bytes
+        case .token(let token): token.mint.address.bytes
         }
     }
 
@@ -54,16 +54,19 @@ extension PrivateAsset {
         switch asset {
         case .nativeSOL: self = .nativeSOL
         case .token(let mint):
-            guard let token = PrivateToken(mint: mint) else { return nil }
+            guard let token = PrivateToken(address: mint) else { return nil }
             self = .token(token)
         }
     }
 
     /// The asset that private balances hold.
-    public var asset: Asset.ID {
+    public var asset: Asset.ID { displayAsset.id }
+
+    /// The asset that private balances hold, with the mint's decimals and metadata for a token.
+    public var displayAsset: Asset {
         switch self {
         case .nativeSOL: .nativeSOL
-        case .token(let token): .token(mint: token.mint)
+        case .token(let token): .token(token.mint)
         }
     }
 }

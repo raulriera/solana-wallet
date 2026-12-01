@@ -32,7 +32,7 @@ struct PrivateBalanceMoveActionTests {
         moveBalance(.toPublic)
 
         let move = try #require(model.sheet?.move)
-        #expect(move.direction == .toPublic)
+        #expect(move.purpose == .toPublic)
         #expect(Decimal(move.payment.token.balance) == Decimal(string: "0.001"))
     }
 }

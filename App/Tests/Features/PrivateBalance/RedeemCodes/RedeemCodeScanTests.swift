@@ -1,4 +1,5 @@
 import Foundation
+import Privacy
 import Testing
 import Transactions
 import Wallet
@@ -105,8 +106,9 @@ struct RedeemCodeScanTests {
 
         let statuses = try await RedeemCodeScan.statuses(of: [1, 2, 3], from: keys, rpc: client, indexer: client)
 
-        #expect(statuses == [1: .unspent(lamports: 700, signature: RedeemCodeFixtures.signature(ofDepositAt: 3)),
-                             2: .spent, 3: .unfunded])
+        let funding = RedeemCodeFixtures.signature(ofDepositAt: 3)
+        #expect(statuses == [1: .unspent(asset: .nativeSOL, amount: 700, signature: funding), 2: .spent,
+                             3: .unfunded])
     }
 
     @Test
@@ -123,7 +125,8 @@ struct RedeemCodeScanTests {
         let confirmed = try await RedeemCodeScan.statuses(of: [1, 2], from: keys, rpc: finalized, indexer: finalized)
 
         #expect(unconfirmed == [1: .unconfirmed, 2: .unfunded])
-        #expect(confirmed == [1: .unspent(lamports: 700, signature: RedeemCodeFixtures.signature(ofDepositAt: 3)), 2: .unfunded])
+        let funding = RedeemCodeFixtures.signature(ofDepositAt: 3)
+        #expect(confirmed == [1: .unspent(asset: .nativeSOL, amount: 700, signature: funding), 2: .unfunded])
     }
 
     private static func keys() async throws -> PrivateBalanceKeyRecord {

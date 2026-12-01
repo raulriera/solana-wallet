@@ -25,22 +25,22 @@ extension PrivateBalances {
             }
         }
         guard var reconciled = ledger else { return [] }
-        let indices = (reconciled.records.map(\.index) + reconciled.pending.map(\.index)).sorted()
-        let unread = indices.filter { known.statuses[$0] == nil }
-        let addresses = try unread.map { try keys.oneTimeAddress(at: $0) }
-        async let statuses = RedeemCodeScan.statuses(of: unread, from: keys, rpc: client, indexer: client)
-        async let balances = Self.lamports(of: addresses, using: client)
-        let (read, readLamports) = try await (statuses, balances)
-        let found = known.statuses.merging(read) { $1 }
+        let records = reconciled.records.filter { known.statuses[$0.index] == nil }
+        let pending = reconciled.pending.filter { known.statuses[$0.index] == nil }
+        let unread = records.map(\.index) + pending.map(\.index)
+        let readLamports = try await Self.lamports(of: try unread.map { try keys.oneTimeAddress(at: $0) },
+                                                   using: client)
         let lamports = known.lamports.merging(zip(unread, readLamports)) { $1 }
         let now = Date.now
+        let changing = records.filter { $0.mayBeSwept(holding: lamports[$0.index]) }.map(\.index)
+            + pending.filter { lamports[$0.index] != 0 || $0.isExpired(at: now) }.map(\.index)
+        let read = try await RedeemCodeScan.statuses(of: changing.sorted(), from: keys, rpc: client, indexer: client)
+        let found = known.statuses.merging(read) { $1 }
         reconciled.reconcile(with: found, lamports: lamports, at: now)
-        if reconciled != ledger {
-            let local = reconciled
-            reconciled = try await update(\.codes, from: generation) { entries in
-                entries[id]?.reconcile(with: found, lamports: lamports, at: now)
-                return entries[id] ?? local
-            }
+        let local = reconciled
+        reconciled = try await update(\.codes, from: generation) { entries in
+            entries[id]?.reconcile(with: found, lamports: lamports, at: now)
+            return entries[id] ?? local
         }
         return try reconciled.records.map { record in
             OutstandingRedeemCode(record: record, code: try RedeemCode(
@@ -49,42 +49,73 @@ extension PrivateBalances {
         }
     }
 
-    /// Builds the spend that funds a new redeem code.
+    func codeChanges(of account: Account, on network: Network) async throws -> AsyncThrowingStream<UInt64, any Error> {
+        let generation = generation
+        async let savedKeys = keyRecord(of: account, from: generation)
+        async let savedCodes = rebuilding(\.codes, from: generation) { try await $0.load() }
+        guard let client = try await client(for: network) else { throw PrivateBalanceError.unavailable }
+        guard let keys = try await savedKeys else { throw PrivateBalanceError.turnedOff }
+        let records = try await savedCodes?[Self.noteID(of: account, on: network)]?.records ?? []
+        return try await client.changedSlots(for: try records.map { try keys.oneTimeAddress(at: $0.index).value })
+    }
+
+    /// Builds the spend of the account's private balance that funds a new redeem code.
+    ///
+    /// A build that fails releases the code index that it held.
     ///
     /// - Parameters:
-    ///   - lamports: The code's private SOL, in lamports.
+    ///   - amount: The amount that the code holds, in the asset's smallest unit.
+    ///   - asset: The asset that the code holds.
     ///   - account: The account that creates the code, signs, and pays.
     ///   - network: The network of the account's private balance.
     ///   - client: The network's client.
     /// - Returns: The prepared spend.
     /// - Throws: A ``PrivateBalanceError``, or a validation, storage, provider, proof, or cancellation error.
-    func preparedCode(holding lamports: UInt64, from account: Account, on network: Network,
+    func preparedCode(holding amount: UInt64, of asset: PrivateAsset, from account: Account, on network: Network,
                       client: Client) async throws -> PreparedPrivateTransaction {
-        guard lamports > 0 else { throw Transactions.ValidationError.invalidAmount }
+        guard amount > 0 else { throw Transactions.ValidationError.invalidAmount }
+        guard asset == .nativeSOL else { throw PrivateBalanceError.unsupportedAsset }
         let generation = generation
         let id = Self.noteID(of: account, on: network)
         async let synced = sharedSync(of: account, on: network)
         async let rent = ShieldedPool.registryRecordRent(using: client)
         guard let keys = try await keyRecord(of: account, from: generation) else { throw PrivateBalanceError.turnedOff }
-        async let chosenIndex = heldIndex(of: id, from: keys, generation: generation, client: client)
-        let (shielded, state, _) = try await notes(after: synced, for: .createCode(lamports), client: client)
-        guard let treeID = state.outputTreeID else { throw PrivateBalanceError.unavailable }
-        async let treeFee = ShieldedPool.treeFee(of: [treeID], using: client)
-        let reserve = try Redemption.reserve(rent: try await rent, treeFee: try await treeFee)
-        let index = try await chosenIndex
-        let recipient = try keys.oneTimeAccount(at: index).shieldedAccount.recipient
-        let spend = try await state.spend(lamports, of: .nativeSOL, to: .fundedTransfer(recipient, publicLamports: reserve),
-                                          from: shielded, rpc: client, prover: client)
-        return PreparedPrivateTransaction(instructions: spend.instructions, account: account, network: network,
-                                          effect: .createCode(spend, index: index, reserve: reserve), registers: false,
-                                          authorities: [.account(account)])
+        let index = try await heldIndex(of: id, from: keys, generation: generation, client: client)
+        do {
+            let request = PrivateTransactionRequest.createCode(amount, of: asset)
+            let (shielded, state, _) = try await notes(after: synced, for: request, client: client)
+            guard let treeID = state.outputTreeID else { throw PrivateBalanceError.unavailable }
+            async let treeFee = ShieldedPool.treeFee(of: [treeID], using: client)
+            let oneTime = try keys.oneTimeAccount(at: index)
+            let new = NewRedeemCode(index: index, code: try RedeemCode(secret: oneTime.secret, network: network),
+                                    asset: asset, amount: amount,
+                                    reserve: try Redemption.reserve(rent: try await rent, treeFee: try await treeFee))
+            let (neededLamports, overflow) = new.asset.lamports(moving: new.amount)
+                .addingReportingOverflow(new.reserve)
+            if state.spendableAmount(of: new.asset) >= new.amount,
+                overflow || state.spendableAmount(of: .nativeSOL) < neededLamports {
+                throw PrivateBalanceError.insufficientBalanceForRedeemFees
+            }
+            let funding = PrivateSpend.Destination.fundedTransfer(try oneTime.shieldedAccount.recipient,
+                                                                   publicLamports: new.reserve)
+            let spend = try await state.spend(new.amount, of: new.asset, to: funding, from: shielded, rpc: client,
+                                              prover: client)
+            return PreparedPrivateTransaction(instructions: spend.instructions, account: account, network: network,
+                                              effect: .createCode(new, spend: spend), registers: false,
+                                              authorities: [.account(account)])
+        } catch {
+            try await withTaskCancellationShield {
+                try await update(\.codes, from: generation) { $0[id]?.release(index) }
+            }
+            throw error
+        }
     }
 
     /// Builds the redeem of a code into an account's private balance.
     ///
     /// - Parameters:
     ///   - code: The code to redeem.
-    ///   - account: The account that receives the code's SOL.
+    ///   - account: The account that receives the code's amount.
     ///   - network: The network of the account's private balance.
     ///   - client: The network's client.
     /// - Returns: The prepared sweep.
@@ -118,7 +149,7 @@ extension PrivateBalances {
     ///
     /// - Parameters:
     ///   - oneTime: The code's one-time account.
-    ///   - account: The account that receives the code's SOL.
+    ///   - account: The account that receives the code's amount.
     ///   - keys: The receiving account's keys.
     ///   - network: The network of the account's private balance.
     ///   - index: The index of the account's own code that this takes back, or `nil` for a redeem.
@@ -134,11 +165,10 @@ extension PrivateBalances {
         async let codeNotes = NoteSyncState().syncedToEnd(for: code, rpc: client, indexer: client)
         async let synced = sharedSync(of: account, on: network)
         async let balances = Self.lamports(of: [code.signingAddress], using: client)
-        async let cost = shielded.registrationCost(using: client)
-        let (state, outcome, lamports, registrationCost) = try await (codeNotes, synced, balances, cost)
+        let (state, outcome, lamports) = try await (codeNotes, synced, balances)
         guard !state.hasUnconfirmedNotes else { throw PrivateBalanceError.codeNotReady }
         guard let balance = lamports.first, balance > 0 else { throw PrivateBalanceError.codeRedeemed }
-        guard state.spendableAmount(of: .nativeSOL) > 0 else { throw PrivateBalanceError.codeNotReady }
+        guard let asset = PrivateAsset.spendable(in: state) else { throw PrivateBalanceError.codeNotReady }
         guard let outputTree = state.outputTreeID else { throw PrivateBalanceError.unavailable }
         let registers = switch outcome {
         case .off: throw PrivateBalanceError.turnedOff
@@ -146,16 +176,18 @@ extension PrivateBalances {
         case .unregistered: true
         case .synced: false
         }
+        async let registrationCost = registers ? shielded.registrationCost(using: client) : 0
         let recipient = try shielded.recipient
-        let spend = try await state.spend(state.spendableAmount(of: .nativeSOL), of: .nativeSOL, to: .transfer(recipient), from: code,
-                                          rpc: client, prover: client)
+        let spend = try await state.spend(state.spendableAmount(of: asset), of: asset, to: .transfer(recipient),
+                                          from: code, rpc: client, prover: client)
         let treeFee = try await ShieldedPool.treeFee(of: spend.treeIDs, using: client)
-        let available = try Redemption.availableLamports(of: balance, registrationCost: registers ? registrationCost : 0,
+        let available = try Redemption.availableLamports(of: balance, registrationCost: try await registrationCost,
                                                          treeFee: treeFee)
         let registration = registers ? [try shielded.register(paidBy: code.signingAddress)] : []
-        let redemption = try Redemption(instructions: registration + spend.instructions, noteLamports: spend.amount,
-                                        availableLamports: available, source: code.signingAddress, recipient: recipient,
-                                        treeID: outputTree, takenBackIndex: index)
+        let redemption = try Redemption(instructions: registration + spend.instructions, asset: asset,
+                                        noteAmount: spend.amount, availableLamports: available,
+                                        source: code.signingAddress, recipient: recipient, treeID: outputTree,
+                                        takenBackIndex: index)
         return PreparedPrivateTransaction(instructions: try redemption.transactionInstructions, account: account,
                                           network: network, effect: .redeem(redemption), registers: registers,
                                           authorities: [.oneTime(oneTime)] + (registers ? [.account(account)] : []))
@@ -173,14 +205,13 @@ extension PrivateBalances {
     func recordCode(of effect: PreparedPrivateTransaction.Effect, outcome: TransactionOutcome.Status, signature: String,
                     id: String, from generation: Int) async throws {
         switch (effect, outcome) {
-        case (.createCode(let spend, let index, let reserve), .succeeded):
-            let record = RedeemCodeRecord(index: index, amount: spend.amount, reserve: reserve, created: .now,
-                                          fundingSignature: signature)
+        case (.createCode(let new, _), .succeeded):
+            let record = RedeemCodeRecord(new, created: .now, fundingSignature: signature)
             try await update(\.codes, from: generation) {
                 $0[id, default: RedeemCodeLedger(isDiscovered: false)].add(record)
             }
-        case (.createCode(_, let index, _), _):
-            try await update(\.codes, from: generation) { $0[id]?.release(index) }
+        case (.createCode(let new, _), _):
+            try await update(\.codes, from: generation) { $0[id]?.release(new.index) }
         case (.redeem(let redemption), .succeeded):
             guard let index = redemption.takenBackIndex else { return }
             try await update(\.codes, from: generation) { $0[id]?.remove([index]) }
@@ -268,9 +299,9 @@ extension PrivateBalances {
         async let balances = Self.lamports(of: fundings.map(\.address), using: client)
         let (statuses, reserves) = try await (found, balances)
         let records = zip(fundings, reserves).compactMap { funding, reserve -> RedeemCodeRecord? in
-            guard case .unspent(let lamports, _)? = statuses[funding.index] else { return nil }
-            return RedeemCodeRecord(index: funding.index, amount: lamports, reserve: reserve, created: .now,
-                                    fundingSignature: funding.signature)
+            guard case .unspent(let asset, let amount, _)? = statuses[funding.index] else { return nil }
+            return RedeemCodeRecord(index: funding.index, asset: asset, amount: amount, reserve: reserve,
+                                    created: .now, fundingSignature: funding.signature)
         }
         let ledger = RedeemCodeLedger(records: records, nextIndex: fundings.last.map { $0.index + 1 } ?? 0,
                                       isDiscovered: !statuses.values.contains(.unconfirmed))

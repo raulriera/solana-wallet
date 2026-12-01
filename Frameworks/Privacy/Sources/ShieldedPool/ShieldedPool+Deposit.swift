@@ -35,12 +35,12 @@ extension ShieldedPool {
                 .writable(try solInterface),
             ])
         case .token(let token):
-            let mint = token.mint
+            let mint = token.mint.address
             let interface = try splInterface(of: mint)
             return try deposit(amount, kind: [splAssetKind, interface.bump], from: depositor, to: recipient, treeID: treeID, settlement: [
-                .readonly(try PrivateToken.program.address),
+                .readonly(try token.mint.program.address),
                 .readonly(mint),
-                .writable(try PrivateToken.program.associatedAccount(owner: depositor, mint: mint)),
+                .writable(try token.mint.program.associatedAccount(owner: depositor, mint: mint)),
                 .writable(interface.address),
             ])
         }

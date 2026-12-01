@@ -1,30 +1,35 @@
 import SwiftUI
 
-/// Adds a cancel button at the leading edge of a presented screen's top toolbar.
+/// Adds a cancel or close button at the leading edge of a presented screen's top toolbar, which dismisses the screen's
+/// container, or the screen when there's no container.
 private struct CancellationAction: ViewModifier {
     @Environment(\.dismiss) private var dismiss
-    /// The action to run, or `nil` to dismiss the screen.
-    let action: (() -> Void)?
+    @Environment(\.dismissParentContainer) private var dismissParentContainer
+    let role: ButtonRole
+    let isHidden: Bool
 
     func body(content: Content) -> some View {
         content
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", systemImage: "xmark", role: .cancel) {
-                        if let action { action() } else { dismiss() }
+                if !isHidden {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(role: role) { (dismissParentContainer ?? dismiss)() }
+                            .tint(.primary)
                     }
-                    .tint(.primary)
                 }
             }
     }
 }
 
 extension View {
-    /// Adds a cancel button at the leading edge of a presented screen's top toolbar.
+    /// Adds a cancel or close button at the leading edge of a presented screen's top toolbar, which dismisses the
+    /// screen's container, or the screen when there's no container.
     ///
-    /// - Parameter action: What canceling does, or `nil` to dismiss the screen.
-    /// - Returns: The view with a cancel action.
-    func cancellationAction(_ action: (() -> Void)? = nil) -> some View {
-        modifier(CancellationAction(action: action))
+    /// - Parameters:
+    ///   - role: `cancel` for a screen that takes input, or `close` for a screen with nothing to discard.
+    ///   - isHidden: Whether the button is hidden.
+    /// - Returns: The view with the button.
+    func cancellationAction(role: ButtonRole = .cancel, isHidden: Bool = false) -> some View {
+        modifier(CancellationAction(role: role, isHidden: isHidden))
     }
 }

@@ -24,7 +24,7 @@ struct PrivateBalanceModelTests {
         if isMoveFirst { sendPrivately() } else { openMove() }
 
         #expect(model.sheet?.id == first.id)
-        #expect(model.sheet?.move?.direction == (isMoveFirst ? .toPrivate : nil))
+        #expect(model.sheet?.move?.purpose == (isMoveFirst ? .toPrivate : nil))
     }
 
     @Test

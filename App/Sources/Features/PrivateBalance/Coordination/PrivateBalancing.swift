@@ -63,6 +63,16 @@ nonisolated protocol PrivateBalancing: Sendable {
     ///   cancellation error.
     func outstandingCodes(of account: Account, on network: Network) async throws -> [OutstandingRedeemCode]
 
+    /// Subscribes to the one-time accounts of the account's redeem codes at finalized commitment.
+    ///
+    /// - Parameters:
+    ///   - account: The account that created the codes.
+    ///   - network: The network that holds them.
+    /// - Returns: The increasing slots of the accounts' changes.
+    /// - Throws: ``PrivateBalanceError/unavailable``, ``PrivateBalanceError/turnedOff``, or a storage, provider, or
+    ///   cancellation error.
+    func codeChanges(of account: Account, on network: Network) async throws -> AsyncThrowingStream<UInt64, any Error>
+
     /// Deletes every account's private-balance keys, notes, and redeem codes.
     ///
     /// - Throws: A storage or cancellation error.

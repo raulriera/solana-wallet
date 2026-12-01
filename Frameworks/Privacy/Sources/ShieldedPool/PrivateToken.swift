@@ -8,45 +8,45 @@ public import Transactions
 public struct PrivateToken: Hashable, Sendable {
     // swift-format-ignore: NeverUseForceTry
     /// Mainnet USDC.
-    public static let usdc = PrivateToken(mint: try! Address("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"),
-                                          poolID: 3)
+    public static let usdc = PrivateToken(address: try! Address("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"),
+                                          name: "USD Coin", symbol: "USDC", poolID: 3)
 
     // swift-format-ignore: NeverUseForceTry
     /// Mainnet USDT.
-    public static let usdt = PrivateToken(mint: try! Address("Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"),
-                                          poolID: 19)
+    public static let usdt = PrivateToken(address: try! Address("Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"),
+                                          name: "Tether USD", symbol: "USDT", poolID: 19)
 
     // swift-format-ignore: NeverUseForceTry
     /// Devnet USDC.
-    public static let devnetUSDC = PrivateToken(mint: try! Address("4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"),
-                                                poolID: 59)
+    public static let devnetUSDC = PrivateToken(address: try! Address("4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"),
+                                                name: "USD Coin", symbol: "USDC", poolID: 59)
 
     /// The tokens that private balances hold.
     static let supported = [usdc, usdt, devnetUSDC]
 
-    /// The token program of every token that private balances hold.
-    static let program = TokenProgram.token
-
-    public let mint: Address
+    public let mint: Mint
 
     /// The pool's ID of the token.
     let poolID: UInt64
 
     /// Creates the supported token of a mint, or `nil` for a mint that private balances don't hold.
     ///
-    /// - Parameter mint: The token's mint address.
-    init?(mint: Address) {
-        guard let token = Self.supported.first(where: { $0.mint == mint }) else { return nil }
+    /// - Parameter address: The token's mint address.
+    init?(address: Address) {
+        guard let token = Self.supported.first(where: { $0.mint.address == address }) else { return nil }
         self = token
     }
 
-    /// Creates a token.
+    /// Creates a supported token, which every token program of the pool holds with six decimals.
     ///
     /// - Parameters:
-    ///   - mint: The token's mint address.
+    ///   - address: The token's mint address.
+    ///   - name: The token's display name.
+    ///   - symbol: The token's ticker symbol.
     ///   - poolID: The pool's ID of the token.
-    private init(mint: Address, poolID: UInt64) {
-        self.mint = mint
+    private init(address: Address, name: String, symbol: String, poolID: UInt64) {
+        mint = Mint(address: address, program: .token, decimals: 6,
+                    metadata: TokenMetadata(name: name, symbol: symbol))
         self.poolID = poolID
     }
 }

@@ -1,7 +1,7 @@
 import CoreImage.CIFilterBuiltins
 import SwiftUI
 
-/// Shows text as a QR code with sharp modules at any size.
+/// Shows text as a QR code with sharp modules on a white card, centered in its row.
 struct QRCode: View {
     let text: String
 
@@ -11,11 +11,17 @@ struct QRCode: View {
                 .interpolation(.none)
                 .resizable()
                 .scaledToFit()
+                .frame(maxWidth: 240)
+                .padding(24)
+                .background(.white, in: .rect(cornerRadius: 24))
+                .frame(maxWidth: .infinity)
         }
     }
 }
 
 private extension CGImage {
+    static let qrCodeContext = CIContext()
+
     /// Creates a QR code that encodes text, one pixel for each module, with a one-module quiet zone.
     ///
     /// - Parameter text: The text to encode.
@@ -23,7 +29,7 @@ private extension CGImage {
     static func qrCode(_ text: String) -> CGImage? {
         let filter = CIFilter.qrCodeGenerator()
         filter.message = Data(text.utf8)
-        return filter.outputImage.flatMap { CIContext().createCGImage($0, from: $0.extent) }
+        return filter.outputImage.flatMap { qrCodeContext.createCGImage($0, from: $0.extent) }
     }
 }
 

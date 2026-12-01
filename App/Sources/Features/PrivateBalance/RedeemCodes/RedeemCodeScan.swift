@@ -18,8 +18,9 @@ nonisolated enum RedeemCodeScan {
     enum Status: Equatable, Sendable {
         /// The indexer reports no shielded transaction that paid the one-time account.
         case unfunded
-        /// The one-time account holds unspent notes, with their lamports and the funding transaction's signature.
-        case unspent(lamports: UInt64, signature: String)
+        /// The one-time account holds unspent notes of an asset, with their amount in the asset's smallest unit and the
+        /// funding transaction's signature.
+        case unspent(asset: PrivateAsset, amount: UInt64, signature: String)
         /// Every note that the one-time account received is spent.
         case spent
         /// The one-time account received notes whose roots their trees' accounts don't hold yet, so its code stays as
@@ -87,7 +88,7 @@ nonisolated enum RedeemCodeScan {
     ///   - rpc: The client of the account's network, which reads the notes' trees.
     ///   - indexer: The indexer of the account's network.
     /// - Returns: Each index's status: ``Status/unfunded`` without a funding, ``Status/unconfirmed`` while any of its
-    ///   notes is unconfirmed, ``Status/unspent(lamports:signature:)`` while it holds unspent notes, and otherwise
+    ///   notes is unconfirmed, ``Status/unspent(asset:amount:signature:)`` while it holds unspent notes, and otherwise
     ///   ``Status/spent``.
     /// - Throws: A derivation, sync, or cancellation error.
     @concurrent
@@ -100,8 +101,8 @@ nonisolated enum RedeemCodeScan {
                     let state = try await NoteSyncState().syncedToEnd(for: account, rpc: rpc, indexer: indexer)
                     let status: Status = if state.hasUnconfirmedNotes {
                         .unconfirmed
-                    } else if state.spendableAmount(of: .nativeSOL) > 0 {
-                        .unspent(lamports: state.spendableAmount(of: .nativeSOL), signature: funding.signature)
+                    } else if let asset = PrivateAsset.spendable(in: state) {
+                        .unspent(asset: asset, amount: state.spendableAmount(of: asset), signature: funding.signature)
                     } else {
                         .spent
                     }

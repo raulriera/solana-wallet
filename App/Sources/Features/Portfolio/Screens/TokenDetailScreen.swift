@@ -19,6 +19,7 @@ struct TokenDetailScreen: View {
         let walletPrivateBalance = privateAsset != nil ? privateBalances.balance(for: account, on: network) : nil
         let privateStatus = walletPrivateBalance?.status
         let isPrivateBalanceStale = walletPrivateBalance?.isStale ?? false
+        let codeCount = privateAsset.flatMap { walletPrivateBalance?.codesByAsset[$0]?.count } ?? 0
         Form {
             Section {
                 TokenTitleCard(symbol: holding.asset.displaySymbol, name: holding.asset.displayName,
@@ -88,13 +89,28 @@ struct TokenDetailScreen: View {
                     refresh: refresh
                 )
             }
+
+            if codeCount > 0 {
+                RedeemCodesSection(count: codeCount)
+            }
         }
         .animation(.default, value: privateStatus)
+        .animation(.default, value: codeCount)
         .animation(.default, value: isPrivateBalanceStale)
         .task(id: holding.id) {
             if privateAsset != nil { await privateBalances.refresh(account, on: network) }
         }
         .monospacedDigit()
+        .navigationDestination(for: RedeemCodeRoute.self) { route in
+            switch route {
+            case .codes:
+                if let privateAsset {
+                    RedeemCodeListScreen(account: account, network: network, asset: privateAsset)
+                }
+            case .code(let index):
+                RedeemCodeScreen(index: index, account: account, network: network)
+            }
+        }
         .navigationTitle(holding.asset.displayName)
         .toolbarTitleDisplayMode(.inline)
         .toolbar {

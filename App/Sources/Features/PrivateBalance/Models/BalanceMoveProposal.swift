@@ -23,18 +23,13 @@ struct BalanceMoveProposal: TransactionProposal {
             .toRecipient(recipient, warnings: RecipientClassifier.review.warnings(for: recipient.address, in: context))
         }
 
-        /// The balance of the account that the move spends.
-        var source: PaymentModel.Source {
+        var source: PaymentModel.Balance {
             switch self {
             case .toPrivate: .publicBalance
             case .toPublic, .toRecipient: .privateBalance
             }
         }
 
-        /// Returns the title of a move of a token in this direction.
-        ///
-        /// - Parameter symbol: The token's symbol, such as SOL.
-        /// - Returns: The title, such as Make SOL Private.
         func title(of symbol: String) -> LocalizedStringResource {
             switch self {
             case .toPrivate:
@@ -99,14 +94,12 @@ struct BalanceMoveProposal: TransactionProposal {
     func simulate(_ preparation: PreparedPrivateTransaction, with coordinator: any TransactionCoordinating,
                   from account: Account) async throws -> ProposedTransaction<Review> {
         let (simulation, transaction) = try await coordinator.simulate(preparation)
-        guard simulation.executionError == nil else {
-            guard simulation.lacksFunds else { throw PrivateBalanceError.preparationFailed }
-            throw switch direction {
-            case .toPrivate where privateAsset == .nativeSOL: PrivateBalanceError.insufficientPublicBalance
-            case .toPrivate, .toPublic, .toRecipient: PrivateBalanceError.insufficientPublicBalanceForFees
+        let lackingFunds: PrivateBalanceError =
+            switch direction {
+            case .toPrivate where privateAsset == .nativeSOL: .insufficientPublicBalance
+            case .toPrivate, .toPublic, .toRecipient: .insufficientPublicBalanceForFees
             }
-        }
-        guard let networkFee = simulation.networkFee else { throw PrivateBalanceError.preparationFailed }
+        let networkFee = try simulation.checkedNetworkFee(lackingFunds: lackingFunds)
         let movedLamports = privateAsset.lamports(moving: sent.amount)
         let review: Review
         let kind: TransactionRecord.Kind =
@@ -119,13 +112,11 @@ struct BalanceMoveProposal: TransactionProposal {
         switch preparation.effect {
         case .deposit:
             let registrationFee = preparation.registers
-                ? try otherFee(of: simulation, for: account, paying: movedLamports, receiving: 0,
-                               networkFee: networkFee) : nil
+                ? try simulation.otherFee(of: account.address, paying: movedLamports, receiving: 0) : nil
             review = Review(networkFee: networkFee, registrationFee: registrationFee, privacyFee: nil,
                             pendingChange: nil, accountDeposit: nil)
         case .mergedDeposit:
-            let privacyFee = try otherFee(of: simulation, for: account, paying: movedLamports, receiving: 0,
-                                          networkFee: networkFee)
+            let privacyFee = try simulation.otherFee(of: account.address, paying: movedLamports, receiving: 0)
             review = Review(networkFee: networkFee, registrationFee: nil, privacyFee: privacyFee.nonZero,
                             pendingChange: nil, accountDeposit: nil)
         case .spend(let spend):
@@ -136,12 +127,10 @@ struct BalanceMoveProposal: TransactionProposal {
                 case .toRecipient: 0
                 case .toPrivate, .toPublic: movedLamports
                 }
-            let privacyFee = try otherFee(
-                of: simulation,
-                for: account,
+            let privacyFee = try simulation.otherFee(
+                of: account.address,
                 paying: accountDeposit ?? 0,
-                receiving: receivedLamports,
-                networkFee: networkFee
+                receiving: receivedLamports
             )
             review = Review(
                 networkFee: networkFee,
@@ -151,8 +140,7 @@ struct BalanceMoveProposal: TransactionProposal {
                 accountDeposit: accountDeposit
             )
         case .merge(let merge, let following):
-            let privacyFee = try otherFee(of: simulation, for: account, paying: 0, receiving: 0,
-                                          networkFee: networkFee)
+            let privacyFee = try simulation.otherFee(of: account.address, paying: 0, receiving: 0)
             try checkFees(of: following, networkFee: networkFee, privacyFee: privacyFee, after: simulation, for: account)
             let transactions = UInt64(following) + 1
             review = Review(networkFee: networkFee * transactions, registrationFee: nil,
@@ -165,30 +153,6 @@ struct BalanceMoveProposal: TransactionProposal {
         return ProposedTransaction(simulation: simulation, review: review, kind: kind,
                                    settling: PrivateBalanceSettlement(balances: balances, transaction: transaction),
                                    followingTransactions: followingTransactions)
-    }
-
-    /// Returns what the account's public SOL pays in a simulation beyond the moved SOL and the network fee.
-    ///
-    /// - Parameters:
-    ///   - simulation: The simulated move.
-    ///   - account: The account whose public SOL pays.
-    ///   - paid: The SOL that the public balance pays beyond the fees, such as into the private balance or a new token
-    ///     account, in lamports.
-    ///   - received: The SOL that the public balance receives from the private balance, in lamports.
-    ///   - networkFee: The network fee and the service tip, in lamports.
-    /// - Returns: The other fees, in lamports.
-    /// - Throws: ``PrivateBalanceError/preparationFailed`` if the simulation doesn't report the account's SOL or
-    ///   reports too little.
-    private func otherFee(of simulation: Simulation, for account: Account, paying paid: UInt64,
-                          receiving received: UInt64, networkFee: UInt64) throws -> UInt64 {
-        guard let change = solChange(of: account.address, in: simulation) else { throw PrivateBalanceError.preparationFailed }
-        let (incoming, incomingOverflow) = change.before.addingReportingOverflow(received)
-        let (kept, keptOverflow) = change.after.addingReportingOverflow(paid)
-        let (outgoing, outgoingOverflow) = kept.addingReportingOverflow(networkFee)
-        guard !incomingOverflow, !keptOverflow, !outgoingOverflow, incoming >= outgoing else {
-            throw PrivateBalanceError.preparationFailed
-        }
-        return incoming - outgoing
     }
 
     /// Checks that the account's public SOL after a simulated transaction covers the fees of the transactions that
@@ -208,7 +172,7 @@ struct BalanceMoveProposal: TransactionProposal {
     ///   exceed a 64-bit integer.
     private func checkFees(of following: Int, networkFee: UInt64, privacyFee: UInt64, after simulation: Simulation,
                            for account: Account) throws {
-        guard let change = solChange(of: account.address, in: simulation) else { throw PrivateBalanceError.preparationFailed }
+        guard let change = simulation.solChange(of: account.address) else { throw PrivateBalanceError.preparationFailed }
         let (fee, feeOverflow) = networkFee.addingReportingOverflow(privacyFee)
         let (fees, feesOverflow) = fee.multipliedReportingOverflow(by: UInt64(following))
         guard !feeOverflow, !feesOverflow else { throw PrivateBalanceError.preparationFailed }
@@ -222,17 +186,14 @@ struct BalanceMoveProposal: TransactionProposal {
     ///   - simulation: The simulated move.
     /// - Returns: The account's rent in lamports, or `nil` when the simulation doesn't open it.
     private func openingDeposit(of tokenAccount: Address, in simulation: Simulation) -> UInt64? {
-        guard let change = solChange(of: tokenAccount, in: simulation), change.before == 0 else { return nil }
+        guard let change = simulation.solChange(of: tokenAccount), change.before == 0 else { return nil }
         return change.after
     }
+}
 
-    /// Returns the change that a simulation shows in an account's SOL.
-    ///
-    /// - Parameters:
-    ///   - address: The account.
-    ///   - simulation: The simulated move.
-    /// - Returns: The change, or `nil` when the simulation doesn't change or report it.
-    private func solChange(of address: Address, in simulation: Simulation) -> BalanceChange? {
-        simulation.balanceChanges?.first { $0.owner == address && $0.asset == .nativeSOL }
+extension BalanceMoveProposal.Direction: PrivateAmountPurpose {
+    func proposal(sending sent: TokenAmount, of asset: Asset, as privateAsset: PrivateAsset,
+                  balances: any PrivateBalancing) -> BalanceMoveProposal {
+        BalanceMoveProposal(direction: self, asset: asset, privateAsset: privateAsset, sent: sent, balances: balances)
     }
 }

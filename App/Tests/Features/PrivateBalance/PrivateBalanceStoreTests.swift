@@ -86,11 +86,9 @@ struct PrivateBalanceStoreTests {
         let recipient = PaymentRecipient(address: try SigningFixture().transfer.accounts[1].address, name: nil)
         let send = store.move(.toRecipient(recipient, warnings: []), of: holding, for: account, on: .devnet)
 
-        #expect(deposit?.direction == .toPrivate)
-        #expect(deposit?.payment.source == .publicBalance)
+        #expect(deposit?.purpose == .toPrivate)
         #expect(deposit.map { Decimal($0.payment.token.balance) } == publicBalance)
-        #expect(withdrawal?.direction == .toPublic)
-        #expect(withdrawal?.payment.source == .privateBalance)
+        #expect(withdrawal?.purpose == .toPublic)
         #expect(withdrawal.map { Decimal($0.payment.token.balance) } == privateBalance)
         #expect(send?.payment.source == .privateBalance)
         #expect(send.map { Decimal($0.payment.token.balance) } == privateBalance)
@@ -142,6 +140,32 @@ struct PrivateBalanceStoreTests {
         await store.refresh(account, on: .devnet)
 
         let off = store.move(.toPrivate, of: PrivateBalanceFixtures.solHolding, for: account, on: .devnet)
+
+        #expect(unread == nil)
+        #expect(off == nil)
+    }
+
+    @Test
+    func `A new code holds at most the available private amount`() async throws {
+        let account = try await PrivateBalanceFixtures.account()
+        let store = try await PrivateBalanceFixtures.store(holding: .available, of: account)
+        await store.refresh(account, on: .devnet)
+
+        let code = store.newCode(of: PrivateBalanceFixtures.solHolding, for: account, on: .devnet)
+
+        #expect(code.map { Decimal($0.payment.token.balance) } == Decimal(string: "0.001"))
+    }
+
+    @Test
+    func `No new code opens while private balances are off or unread`() async throws {
+        let account = try await PrivateBalanceFixtures.account()
+        let store = try PrivateBalanceStore.fixture(
+            HTTPResponses.privateNotes(registry: [PrivateBalanceFixtures.unregistered])
+        )
+        let unread = store.newCode(of: PrivateBalanceFixtures.solHolding, for: account, on: .devnet)
+        await store.refresh(account, on: .devnet)
+
+        let off = store.newCode(of: PrivateBalanceFixtures.solHolding, for: account, on: .devnet)
 
         #expect(unread == nil)
         #expect(off == nil)

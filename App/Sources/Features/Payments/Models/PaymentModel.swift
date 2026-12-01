@@ -13,74 +13,18 @@ final class PaymentModel {
         case token
     }
 
-    /// The balance of the account that the payment spends.
-    nonisolated enum Source: Hashable, Sendable {
-        /// The account's tokens, without naming a balance.
-        case account
+    /// One of an account's two balances of an asset.
+    nonisolated enum Balance: Hashable, Sendable {
         case publicBalance
         /// The account's available private balance.
         case privateBalance
-
-        /// Returns the named balance that the payment spends.
-        ///
-        /// - Parameters:
-        ///   - balance: The balance.
-        ///   - format: The style that formats the balance in its unit, such as 1.2 SOL or $172.64.
-        /// - Returns: The balance with its name, such as "Public balance: 1.2 SOL".
-        func balance<Style: FormatStyle & Sendable>(_ balance: Style.FormatInput,
-                                                    format: Style) -> LocalizedStringResource
-        where Style.FormatInput: Sendable, Style.FormatOutput == String {
-            switch self {
-            case .account:
-                LocalizedStringResource("Balance: \(balance, format: format)",
-                                        comment: "Line under a payment's amount. The variable is the balance in the unit of the amount, such as 1.2 SOL or $172.64.")
-            case .publicBalance:
-                LocalizedStringResource("Public balance: \(balance, format: format)",
-                                        comment: "Line under the amount added to a private balance. The variable is the public balance in the unit of the amount, such as 1.2 SOL or $172.64.")
-            case .privateBalance:
-                LocalizedStringResource("Private balance: \(balance, format: format)",
-                                        comment: "Line under an amount that leaves the private balance. The variable is the available private balance in the unit of the amount, such as 1.2 SOL or $172.64.")
-            }
-        }
-
-        /// The warning when the amount is more than the balance.
-        var warning: LocalizedStringResource {
-            switch self {
-            case .account:
-                LocalizedStringResource("More than your balance",
-                                        comment: "Warning under a payment's amount when it's more than the balance.")
-            case .publicBalance:
-                LocalizedStringResource("More than your public balance",
-                                        comment: "Warning under the amount added to a private balance when it's more than the public balance.")
-            case .privateBalance:
-                LocalizedStringResource("More than your private balance",
-                                        comment: "Warning under an amount that leaves the private balance when it's more than the available private balance.")
-            }
-        }
-
-        /// Returns an amount with a warning that it's more than the balance.
-        ///
-        /// - Parameter amount: The formatted amount.
-        /// - Returns: The amount with the warning.
-        func overBalance(_ amount: String) -> LocalizedStringResource {
-            switch self {
-            case .account:
-                LocalizedStringResource("\(amount), more than your balance",
-                                        comment: "VoiceOver announcement after a key press when the amount is more than the balance. The variable is the formatted amount.")
-            case .publicBalance:
-                LocalizedStringResource("\(amount), more than your public balance",
-                                        comment: "VoiceOver announcement after a key press when the amount added to a private balance is more than the public balance. The variable is the formatted amount.")
-            case .privateBalance:
-                LocalizedStringResource("\(amount), more than your private balance",
-                                        comment: "VoiceOver announcement after a key press when an amount that leaves the private balance is more than the available private balance. The variable is the formatted amount.")
-            }
-        }
     }
 
     private(set) var tokens: [PaymentToken]
     /// The code of the person's currency.
     private(set) var currencyCode: String
-    let source: Source
+    /// The balance that the payment spends, or `nil` for the account's tokens without naming a balance.
+    let source: Balance?
     private(set) var token: PaymentToken
     private(set) var unit: Unit
     private(set) var entry: AmountEntry
@@ -96,8 +40,8 @@ final class PaymentModel {
     /// - Parameters:
     ///   - tokens: The tokens the account can pay with, which can't be empty.
     ///   - currencyCode: The code of the person's currency.
-    ///   - source: The balance that the payment spends.
-    init(tokens: [PaymentToken], currencyCode: String, source: Source = .account) {
+    ///   - source: The balance that the payment spends, or `nil` for the account's tokens without naming a balance.
+    init(tokens: [PaymentToken], currencyCode: String, source: Balance? = nil) {
         let token = tokens[0]
         let unit = token.price == nil ? Unit.token : .currency
         self.tokens = tokens
@@ -148,8 +92,41 @@ final class PaymentModel {
     /// The named balance in the unit that the amount is typed in, such as "Balance: $172.64".
     var balanceText: LocalizedStringResource {
         switch unit {
-        case .currency: source.balance(entryBalance, format: .value(code: currencyCode))
-        case .token: source.balance(token.balance, format: .amount(of: token.asset))
+        case .currency: named(entryBalance, format: .value(code: currencyCode))
+        case .token: named(token.balance, format: .amount(of: token.asset))
+        }
+    }
+
+    /// The warning when the amount is more than the balance.
+    var overBalanceWarning: LocalizedStringResource {
+        switch source {
+        case nil:
+            LocalizedStringResource("More than your balance",
+                                    comment: "Warning under a payment's amount when it's more than the balance.")
+        case .publicBalance?:
+            LocalizedStringResource("More than your public balance",
+                                    comment: "Warning under the amount added to a private balance when it's more than the public balance.")
+        case .privateBalance?:
+            LocalizedStringResource("More than your private balance",
+                                    comment: "Warning under an amount that leaves the private balance when it's more than the available private balance.")
+        }
+    }
+
+    /// Returns an amount with a warning that it's more than the balance.
+    ///
+    /// - Parameter amount: The formatted amount.
+    /// - Returns: The amount with the warning.
+    func overBalance(_ amount: String) -> LocalizedStringResource {
+        switch source {
+        case nil:
+            LocalizedStringResource("\(amount), more than your balance",
+                                    comment: "VoiceOver announcement after a key press when the amount is more than the balance. The variable is the formatted amount.")
+        case .publicBalance?:
+            LocalizedStringResource("\(amount), more than your public balance",
+                                    comment: "VoiceOver announcement after a key press when the amount added to a private balance is more than the public balance. The variable is the formatted amount.")
+        case .privateBalance?:
+            LocalizedStringResource("\(amount), more than your private balance",
+                                    comment: "VoiceOver announcement after a key press when an amount that leaves the private balance is more than the available private balance. The variable is the formatted amount.")
         }
     }
 
@@ -318,6 +295,28 @@ final class PaymentModel {
             formatter.numberStyle = .currency
             formatter.currencyCode = currencyCode
             return formatter.maximumFractionDigits
+        }
+    }
+
+    /// Returns the balance with the name of the balance that the payment spends.
+    ///
+    /// - Parameters:
+    ///   - balance: The balance.
+    ///   - format: The style that formats the balance in its unit, such as 1.2 SOL or $172.64.
+    /// - Returns: The balance with its name, such as "Public balance: 1.2 SOL".
+    private func named<Style: FormatStyle & Sendable>(_ balance: Style.FormatInput,
+                                                       format: Style) -> LocalizedStringResource
+    where Style.FormatInput: Sendable, Style.FormatOutput == String {
+        switch source {
+        case nil:
+            LocalizedStringResource("Balance: \(balance, format: format)",
+                                    comment: "Line under a payment's amount. The variable is the balance in the unit of the amount, such as 1.2 SOL or $172.64.")
+        case .publicBalance?:
+            LocalizedStringResource("Public balance: \(balance, format: format)",
+                                    comment: "Line under the amount added to a private balance. The variable is the public balance in the unit of the amount, such as 1.2 SOL or $172.64.")
+        case .privateBalance?:
+            LocalizedStringResource("Private balance: \(balance, format: format)",
+                                    comment: "Line under an amount that leaves the private balance. The variable is the available private balance in the unit of the amount, such as 1.2 SOL or $172.64.")
         }
     }
 }

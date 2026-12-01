@@ -6,10 +6,19 @@ import RPC
 import Transactions
 import Wallet
 
-/// An account's private balance on a network, read and polled while it has observers.
+/// An account's private balance on a network, with its open redeem codes, read and polled while it has observers.
 @MainActor
 @Observable
 final class WalletPrivateBalance {
+    /// The account's redeem codes that nobody has redeemed or taken back, newest first, or `nil` before the first read.
+    private(set) var codes: [OutstandingRedeemCode]? {
+        didSet {
+            codesByAsset = Dictionary(grouping: codes ?? [], by: \.record.asset)
+            if codes?.map(\.id) != oldValue?.map(\.id) { startWatchingCodes() }
+        }
+    }
+    /// The open codes of each asset, newest first.
+    private(set) var codesByAsset: [PrivateAsset: [OutstandingRedeemCode]] = [:]
     /// The last read balance, or `nil` before the first read.
     private(set) var status: PrivateBalanceStatus? {
         didSet {
@@ -32,6 +41,8 @@ final class WalletPrivateBalance {
     private let clock: any Clock<Duration>
     /// When the last successful read started, or `nil` before one.
     @ObservationIgnored private var lastReadStarted: Date?
+    /// When the last successful read of the open codes started, or `nil` before one.
+    @ObservationIgnored private var lastCodeReadStarted: Date?
     /// The running read, or `nil` when none runs.
     @ObservationIgnored private var reading: Task<Void, Never>?
     private let observers = Observers()
@@ -39,6 +50,8 @@ final class WalletPrivateBalance {
     @ObservationIgnored private var watching: Task<Void, Never>?
     /// The read and poll loop.
     @ObservationIgnored private var polling: Task<Void, Never>?
+    /// The watch that reads the open codes again after one of their one-time accounts changes.
+    @ObservationIgnored private var codeChanges: Task<Void, Never>?
 
     var isFollowingUp: Bool { followUpReadsLeft > 0 }
 
@@ -54,12 +67,7 @@ final class WalletPrivateBalance {
     /// The account's private move on the network that settled last.
     var lastSettledMove: TransactionRecord? {
         transactions.records(for: key).lazy
-            .filter { record in
-                switch record.kind {
-                case .privateDeposit, .privateWithdrawal, .privatePayment: !record.outcome.isPending
-                case .payment: false
-                }
-            }
+            .filter { $0.kind.changesPrivateBalance && !$0.outcome.isPending }
             .max { ($0.settled ?? .distantPast) < ($1.settled ?? .distantPast) }
     }
 
@@ -91,10 +99,11 @@ final class WalletPrivateBalance {
         await observers.observe(starting: start, ending: stop)
     }
 
-    /// Restarts reading and polling the balance while it has observers.
+    /// Restarts reading and polling the balance, and the watch of its open codes, while it has observers.
     func observeAgain() {
         guard !observers.isEmpty else { return }
         startPolling()
+        startWatchingCodes()
     }
 
     /// Reads the balance again, or waits for the read that's running.
@@ -149,7 +158,9 @@ final class WalletPrivateBalance {
         reading?.cancel()
         reading = nil
         lastReadStarted = nil
+        lastCodeReadStarted = nil
         status = nil
+        codes = nil
         isStale = false
     }
 
@@ -157,7 +168,7 @@ final class WalletPrivateBalance {
         TransactionRecord.Key(account: account.id, network: network)
     }
 
-    /// Starts the poll loop, and restarts it after each settled private move.
+    /// Starts the poll loop, and restarts it after each settled private move, and starts the watch of the open codes.
     private func start() {
         let transactions = transactions
         watching = Task { [weak self] in
@@ -167,6 +178,7 @@ final class WalletPrivateBalance {
                 startPolling()
             }
         }
+        startWatchingCodes()
     }
 
     /// Restarts the loop that reads the balance and then polls it after each interval.
@@ -181,22 +193,65 @@ final class WalletPrivateBalance {
         }
     }
 
-    /// Ends the poll loop and its restarts.
+    /// Restarts the watch that reads the open codes again after one of their one-time accounts changes, while the
+    /// balance has observers.
+    ///
+    /// The watch ends when its subscription fails, and the poll loop still reads the codes.
+    private func startWatchingCodes() {
+        codeChanges?.cancel()
+        codeChanges = nil
+        guard !observers.isEmpty, codes?.isEmpty == false else { return }
+        codeChanges = Task { [weak self, balances, account, network] in
+            do {
+                for try await _ in try await balances.codeChanges(of: account, on: network) {
+                    await self?.readCodesUntilChanged()
+                }
+            } catch {
+                return
+            }
+        }
+    }
+
+    /// Reads the open codes at the follow-up interval until they change or a read fails, at most ``followUpReads``
+    /// times.
+    private func readCodesUntilChanged() async {
+        let known = codes
+        for _ in 0..<Self.followUpReads {
+            do {
+                try await readCodes()
+                guard codes == known else { return }
+                try await clock.sleep(for: Self.followUpInterval)
+            } catch {
+                return
+            }
+        }
+    }
+
+    /// Ends the poll loop, the watch of the open codes, and their restarts.
     private func stop() {
         watching?.cancel()
         watching = nil
         polling?.cancel()
         polling = nil
+        codeChanges?.cancel()
+        codeChanges = nil
     }
 
-    /// Reads the balance once, marking it stale if the read fails.
+    /// Reads the balance once, and marks it stale when the read fails.
+    ///
+    /// The read also reads the open codes, except when it follows up on pending assets, unless it's the first read
+    /// after a move that created or redeemed a code. A failed read of the codes counts as a failed read.
     private func read() async {
-        let settled = lastSettledMove?.settled
+        let lastMove = lastSettledMove
+        let settled = lastMove?.settled
         let started = Date.now
+        let readsCodes = !isFollowingUp
+            || hasSettled(since: lastReadStarted, settled) && [.codeCreation, .codeRedemption].contains(lastMove?.kind)
         do {
             let status = try await balances.refresh(account, on: network)
             guard !Task.isCancelled else { return }
             receive(status, settled: settled, started: started)
+            if readsCodes { try await readCodes() }
         } catch {
             guard !Task.isCancelled, !isStale(started) else { return }
             guard !(error is CancellationError) else {
@@ -214,6 +269,29 @@ final class WalletPrivateBalance {
         }
     }
 
+    /// Reads the open codes while private balances are on, or forgets them when private balances are off or
+    /// unavailable, keeping the last codes if the read started before the last successful one.
+    ///
+    /// - Throws: The error of reading the codes, other than private balances being off or unavailable.
+    private func readCodes() async throws {
+        switch status {
+        case .balance?, .unregistered?: break
+        case .off?, .unavailable?, nil:
+            codes = nil
+            return
+        }
+        let started = Date.now
+        do {
+            let codes = try await balances.outstandingCodes(of: account, on: network)
+            guard !Task.isCancelled else { return }
+            if let lastCodeReadStarted, started < lastCodeReadStarted { return }
+            lastCodeReadStarted = started
+            self.codes = codes.sorted { $0.record.created > $1.record.created }
+        } catch PrivateBalanceError.turnedOff, PrivateBalanceError.unavailable {
+            codes = nil
+        }
+    }
+
     /// Shows a read balance as current, resumes polling, and starts or ends a follow-up on its pending assets.
     ///
     /// - Parameters:
@@ -225,13 +303,24 @@ final class WalletPrivateBalance {
         self.status = status
         isStale = false
         isPollingPaused = false
-        let settledSinceRead = if let lastReadStarted, let settled { settled > lastReadStarted } else { false }
+        let settledSinceRead = hasSettled(since: lastReadStarted, settled)
         lastReadStarted = started
         guard case .balance(let balances) = status, balances.hasPending else {
             followUpReadsLeft = 0
             return
         }
         if settledSinceRead { followUpReadsLeft = Self.followUpReads }
+    }
+
+    /// Returns whether a move settled after a read started.
+    ///
+    /// - Parameters:
+    ///   - started: When the read started, or `nil` before one.
+    ///   - settled: When the move settled, or `nil` without one.
+    /// - Returns: `true` when both dates are known and the move settled after the read started.
+    private func hasSettled(since started: Date?, _ settled: Date?) -> Bool {
+        guard let started, let settled else { return false }
+        return settled > started
     }
 
     /// Returns whether a read started before the last successful read.

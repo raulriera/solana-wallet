@@ -21,10 +21,13 @@ struct PrivateBalancesRedeemCodesTests {
         let codes = StoredValue<PrivateBalances.Codes>()
         let balances = try await Self.balances(responses, keys: sender.storedKeys, notes: sender.notes, codes: codes)
 
-        let prepared = try await balances.prepare(.createCode(1_000_000), from: sender.account, on: .devnet)
+        let prepared = try await balances.prepare(.createCode(1_000_000, of: .nativeSOL),
+                                                  from: sender.account, on: .devnet)
 
-        let (spend, index, reserve) = try #require(prepared.effect.codeCreation)
-        #expect(index == 1)
+        let (new, spend) = try #require(prepared.effect.codeCreation)
+        let reserve = new.reserve
+        #expect(new.index == 1)
+        #expect(new.code == (try RedeemCode(secret: sender.keys.oneTimeAccount(at: 1).secret, network: .devnet)))
         #expect(reserve == RedeemCodeFixtures.reserve)
         #expect(spend.amount == 1_000_000)
         #expect(spend.receivedAmount == Self.senderLamports - 1_000_000 - reserve)
@@ -55,13 +58,16 @@ struct PrivateBalancesRedeemCodesTests {
         let codes = StoredValue<PrivateBalances.Codes>()
         let balances = try await Self.balances(responses, keys: sender.storedKeys, notes: sender.notes, codes: codes)
 
-        async let preparedFirst = balances.prepare(.createCode(1_000), from: sender.account, on: .devnet)
-        async let preparedSecond = balances.prepare(.createCode(2_000), from: sender.account, on: .devnet)
+        async let preparedFirst = balances.prepare(.createCode(1_000, of: .nativeSOL),
+                                                   from: sender.account, on: .devnet)
+        async let preparedSecond = balances.prepare(.createCode(2_000, of: .nativeSOL),
+                                                    from: sender.account, on: .devnet)
         let (first, second) = try await (preparedFirst, preparedSecond)
         try #require(Set([first, second].compactMap(Self.index(of:))) == [0, 1])
         let dropped = Self.index(of: first) == 0 ? first : second
         _ = try await balances.complete(dropped, with: PrivateBalanceFixtures.outcome(.dropped))
-        let third = try await balances.prepare(.createCode(3_000), from: sender.account, on: .devnet)
+        let third = try await balances.prepare(.createCode(3_000, of: .nativeSOL),
+                                               from: sender.account, on: .devnet)
 
         #expect(Self.index(of: third) == 2)
         #expect(await codes.value?[sender.id]?.pending.map(\.index) == [1, 2])
@@ -75,7 +81,7 @@ struct PrivateBalancesRedeemCodesTests {
         let codes = StoredValue([sender.id: RedeemCodeLedger(nextIndex: 40, isDiscovered: true)])
 
         let prepared = try await Self.balances(responses, keys: sender.storedKeys, notes: sender.notes, codes: codes)
-            .prepare(.createCode(1_000), from: sender.account, on: .devnet)
+            .prepare(.createCode(1_000, of: .nativeSOL), from: sender.account, on: .devnet)
 
         #expect(Self.index(of: prepared) == 40)
         #expect(try await RedeemCodeFixtures.tagCounts(of: responses).contains(RedeemCodeScan.choiceBatchSize))
@@ -88,7 +94,8 @@ struct PrivateBalancesRedeemCodesTests {
         let responses = try RedeemCodeFixtures.responses(accounts: [:], deposits: [sender.deposit])
         let codes = StoredValue<PrivateBalances.Codes>()
         let balances = try await Self.balances(responses, keys: sender.storedKeys, notes: sender.notes, codes: codes)
-        let prepared = try await balances.prepare(.createCode(1_000), from: sender.account, on: .devnet)
+        let prepared = try await balances.prepare(.createCode(1_000, of: .nativeSOL),
+                                                  from: sender.account, on: .devnet)
         await codes.failSaving()
 
         await #expect(throws: CocoaError.self) {
@@ -108,9 +115,32 @@ struct PrivateBalancesRedeemCodesTests {
         let balances = try await Self.balances(responses, keys: sender.storedKeys, notes: sender.notes)
 
         await #expect(throws: PrivateBalanceError.tooManyNotes) {
-            try await balances.prepare(.createCode(41_000_000), from: sender.account, on: .devnet)
+            try await balances.prepare(.createCode(41_000_000, of: .nativeSOL),
+                                       from: sender.account, on: .devnet)
         }
         #expect(await PrivateBalanceFixtures.proofRequests(of: responses) == 0)
+    }
+
+    @Test(arguments: [
+        (PrivateAsset.nativeSOL, senderLamports - 1, widgets.PrivateBalanceError.insufficientBalanceForRedeemFees),
+        (.token(.devnetUSDC), 1_000, .unsupportedAsset),
+    ])
+    func `A code that the private balance can't make fails without a proof or a held index`(
+        asset: PrivateAsset, amount: UInt64, error: widgets.PrivateBalanceError
+    ) async throws {
+        let sender = try await Self.sender()
+        let shielded = try sender.keys.shieldedAccount(for: sender.account.address)
+        let deposit = try PrivateBalanceFixtures.deposit(Self.senderLamports, to: shielded, leafIndex: 1, of: asset)
+        let responses = try RedeemCodeFixtures.responses(accounts: [:], deposits: [deposit])
+        let codes = StoredValue<PrivateBalances.Codes>()
+        let balances = try await Self.balances(responses, keys: sender.storedKeys, notes: sender.notes, codes: codes)
+
+        await #expect(throws: error) {
+            try await balances.prepare(.createCode(amount, of: asset), from: sender.account,
+                                       on: .devnet)
+        }
+        #expect(await PrivateBalanceFixtures.proofRequests(of: responses) == 0)
+        #expect(await codes.value?[sender.id]?.pending.isEmpty ?? true)
     }
 
     @Test
@@ -120,7 +150,8 @@ struct PrivateBalancesRedeemCodesTests {
         let codes = StoredValue<PrivateBalances.Codes>()
 
         await #expect(throws: PrivateBalanceError.turnedOff) {
-            try await Self.balances(responses, codes: codes).prepare(.createCode(1_000), from: account, on: .devnet)
+            try await Self.balances(responses, codes: codes)
+                .prepare(.createCode(1_000, of: .nativeSOL), from: account, on: .devnet)
         }
         #expect(await codes.value == nil)
         #expect(await PrivateBalanceFixtures.proofRequests(of: responses) == 0)
@@ -144,7 +175,7 @@ struct PrivateBalancesRedeemCodesTests {
             return
         }
         #expect(redemption.availableLamports == RedeemCodeFixtures.reserve - RedeemCodeFixtures.treeFee)
-        #expect(redemption.noteLamports == 1_000_000)
+        #expect(redemption.noteAmount == 1_000_000)
         #expect(redemption.takenBackIndex == nil)
         #expect(!prepared.registers)
         #expect(try prepared.authorities.map { try $0.address } == [Address(oneTime.address)])
@@ -258,7 +289,7 @@ struct PrivateBalancesRedeemCodesTests {
             oneTime.address: AccountReplies.systemAccount(lamports: RedeemCodeFixtures.reserve),
             try RedeemCodeFixtures.recordAddress(of: sender.account): sender.record,
         ], deposits: [sender.deposit, try RedeemCodeFixtures.deposit(1_000, to: oneTime, leafIndex: 3)])
-        let codes = StoredValue([sender.id: RedeemCodeLedger(records: [Self.record(at: 0), Self.record(at: 1)],
+        let codes = StoredValue([sender.id: RedeemCodeLedger(records: [RedeemCodeFixtures.record(at: 0, of: .nativeSOL), RedeemCodeFixtures.record(at: 1, of: .nativeSOL)],
                                                              isDiscovered: true)])
         let balances = try await Self.balances(responses, keys: sender.storedKeys, notes: sender.notes, codes: codes)
 
@@ -290,18 +321,36 @@ struct PrivateBalancesRedeemCodesTests {
                        try RedeemCodeFixtures.deposit(500, to: swept, leafIndex: 4)],
             spends: [try RedeemCodeFixtures.spend(of: 500, to: swept, leafIndex: 4)]
         )
-        let codes = StoredValue([sender.id: RedeemCodeLedger(records: [Self.record(at: 0), Self.record(at: 1),
-                                                                       Self.record(at: 2)], isDiscovered: true)])
+        let codes = StoredValue([sender.id: RedeemCodeLedger(records: [RedeemCodeFixtures.record(at: 0, of: .nativeSOL), RedeemCodeFixtures.record(at: 1, of: .nativeSOL),
+                                                                       RedeemCodeFixtures.record(at: 2, of: .nativeSOL)], isDiscovered: true)])
         let balances = try await Self.balances(responses, keys: sender.storedKeys, notes: sender.notes, codes: codes)
 
         let outstanding = try await balances.outstandingCodes(of: sender.account, on: .devnet)
 
-        let expected = [Self.record(at: 0, amount: 700), Self.record(at: 1)]
+        let expected = [RedeemCodeFixtures.record(at: 0, amount: 700, of: .nativeSOL), RedeemCodeFixtures.record(at: 1, of: .nativeSOL)]
         #expect(outstanding.map(\.record) == expected)
         #expect(outstanding.map(\.code) == [try RedeemCode(secret: held.secret, network: .devnet),
                                             try RedeemCode(secret: sender.keys.oneTimeAccount(at: 1).secret,
                                                            network: .devnet)])
         #expect(await codes.value?[sender.id]?.records == expected)
+        #expect(await PrivateBalanceFixtures.nonTreeAccountReads(of: responses) == 1)
+    }
+
+    @Test
+    func `A code that still holds its reserve keeps its amount without indexer reads`() async throws {
+        let sender = try await Self.sender()
+        let held = try sender.keys.oneTimeAccount(at: 0)
+        let responses = try RedeemCodeFixtures.responses(
+            accounts: [held.address: AccountReplies.systemAccount(lamports: RedeemCodeFixtures.reserve)],
+            deposits: [try RedeemCodeFixtures.deposit(700, to: held, leafIndex: 3)]
+        )
+        let codes = StoredValue([sender.id: RedeemCodeLedger(records: [RedeemCodeFixtures.record(at: 0, of: .nativeSOL)], isDiscovered: true)])
+        let balances = try await Self.balances(responses, keys: sender.storedKeys, notes: sender.notes, codes: codes)
+
+        let outstanding = try await balances.outstandingCodes(of: sender.account, on: .devnet)
+
+        #expect(outstanding.map(\.record) == [RedeemCodeFixtures.record(at: 0, of: .nativeSOL)])
+        #expect(try await RedeemCodeFixtures.tagCounts(of: responses).isEmpty)
         #expect(await PrivateBalanceFixtures.nonTreeAccountReads(of: responses) == 1)
     }
 
@@ -341,7 +390,7 @@ struct PrivateBalancesRedeemCodesTests {
 
         let outstanding = try await balances.outstandingCodes(of: sender.account, on: .devnet)
 
-        let record = RedeemCodeRecord(index: 0, amount: 700, reserve: RedeemCodeFixtures.reserve,
+        let record = RedeemCodeRecord(index: 0, asset: .nativeSOL, amount: 700, reserve: RedeemCodeFixtures.reserve,
                                       created: now.addingTimeInterval(-7_200),
                                       fundingSignature: RedeemCodeFixtures.signature(ofDepositAt: 3))
         #expect(outstanding.map(\.record) == [record])
@@ -423,7 +472,7 @@ struct PrivateBalancesRedeemCodesTests {
     @Test
     func `Removing private balances deletes the codes`() async throws {
         let sender = try await Self.sender()
-        let codes = StoredValue([sender.id: RedeemCodeLedger(records: [Self.record(at: 0)], isDiscovered: true)])
+        let codes = StoredValue([sender.id: RedeemCodeLedger(records: [RedeemCodeFixtures.record(at: 0, of: .nativeSOL)], isDiscovered: true)])
         let balances = try await Self.balances(RedeemCodeFixtures.responses(accounts: [:], deposits: []),
                                                keys: sender.storedKeys, notes: sender.notes, codes: codes)
 
@@ -483,13 +532,7 @@ struct PrivateBalancesRedeemCodesTests {
         try OneTimeAccount(secret: SymmetricKey(data: Data(repeating: 9, count: 32)))
     }
 
-    private static func record(at index: UInt32, amount: UInt64 = 1_000) -> RedeemCodeRecord {
-        RedeemCodeRecord(index: index, amount: amount, reserve: RedeemCodeFixtures.reserve,
-                         created: Date(timeIntervalSince1970: 0), fundingSignature: "funding")
-    }
-
     private static func index(of transaction: PreparedPrivateTransaction) -> UInt32? {
-        guard case .createCode(_, let index, _) = transaction.effect else { return nil }
-        return index
+        transaction.effect.codeCreation?.new.index
     }
 }

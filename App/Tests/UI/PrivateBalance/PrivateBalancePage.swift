@@ -5,6 +5,7 @@ struct PrivateBalancePage {
     private static let errors = [
         "Private Balance Unavailable", "Can't Complete Transaction", "Not Enough SOL", "Can't Prepare Transaction",
         "Couldn't Send Transaction", "Couldn't Turn On Private Balance", "Amount Too Large for One Transaction",
+        "Can't Use Code",
     ]
 
     let driver: UITestApp
@@ -22,10 +23,7 @@ struct PrivateBalancePage {
     }
 
     func startMove(_ title: String, file: StaticString = #filePath, line: UInt = #line) throws {
-        let move = formButton(title)
-        try driver.waitFor(move, within: 90, file: file, line: line)
-        driver.reveal(move, swiping: .up)
-        try driver.tap(move, file: file, line: line)
+        try driver.tapRevealing(formButton(title), within: 90, file: file, line: line)
     }
 
     func reviewButton(_ title: String) -> XCUIElement {
@@ -39,6 +37,29 @@ struct PrivateBalancePage {
 
     func approve(_ title: String, file: StaticString = #filePath, line: UInt = #line) throws {
         try driver.tap(reviewButton(title), within: 120, unless: Self.errors, file: file, line: line)
+    }
+
+    func startCode(file: StaticString = #filePath, line: UInt = #line) throws {
+        try driver.tap(driver.app.buttons["Send with a Cash Code"], within: 60, file: file, line: line)
+    }
+
+    func copyCode(file: StaticString = #filePath, line: UInt = #line) throws {
+        try driver.tapRevealing(driver.app.buttons["Copy"], within: 120, file: file, line: line)
+    }
+
+    func closeCode(file: StaticString = #filePath, line: UInt = #line) throws {
+        try driver.tap(driver.app.buttons["Close"], file: file, line: line)
+    }
+
+    func cancelCode(file: StaticString = #filePath, line: UInt = #line) throws {
+        try driver.tapRevealing(driver.app.buttons["Cancel Code"], within: 120, file: file, line: line)
+        let review = driver.app.collectionViews.containing(NSPredicate(format: "label CONTAINS %@", "Paid by the code"))
+        try driver.tap(review.buttons["Cancel Code"], within: 120, unless: Self.errors, file: file, line: line)
+    }
+
+    func redeemCopiedCode(file: StaticString = #filePath, line: UInt = #line) throws {
+        try driver.tapRevealing(driver.app.buttons["Redeem Cash Code"], within: 60, file: file, line: line)
+        try driver.tap(driver.pasteButton, file: file, line: line)
     }
 
     func expectResult(_ message: String, file: StaticString = #filePath, line: UInt = #line) throws {

@@ -25,6 +25,11 @@ enum RedeemCodeFixtures {
         }
     }
 
+    static func record(at index: UInt32, amount: UInt64 = 1_000, of asset: PrivateAsset) -> RedeemCodeRecord {
+        RedeemCodeRecord(index: index, asset: asset, amount: amount, reserve: reserve,
+                         created: Date(timeIntervalSince1970: 0), fundingSignature: "funding")
+    }
+
     static func recordAddress(of account: widgets.Account) throws -> String {
         try UserRegistry.record(of: account.address).address.value
     }

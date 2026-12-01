@@ -9,9 +9,10 @@ nonisolated enum PrivateTransactionRequest: Equatable, Sendable {
     case send(UInt64, of: PrivateAsset, to: Address)
     /// Moves an amount of a private asset, in its smallest unit, to an owner's public balance.
     case withdraw(UInt64, of: PrivateAsset, to: Address)
-    /// Moves private SOL, in lamports, into a new redeem code, plus the public SOL that redeeming it costs.
-    case createCode(UInt64)
-    /// Sweeps a redeem code's SOL into the account's private balance.
+    /// Moves an amount of a private asset, in its smallest unit, into a new redeem code, plus the public SOL that
+    /// redeeming it costs.
+    case createCode(UInt64, of: PrivateAsset)
+    /// Sweeps a redeem code's amount into the account's private balance.
     case redeem(RedeemCode)
     /// Sweeps the account's own redeem code at an index back into its private balance.
     case takeBack(index: UInt32)

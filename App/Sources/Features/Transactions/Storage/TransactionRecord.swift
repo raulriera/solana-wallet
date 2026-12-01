@@ -18,6 +18,18 @@ nonisolated struct TransactionRecord: Codable, Identifiable, Equatable, Sendable
         case privateDeposit
         /// A move of the account's private asset to its own public balance.
         case privateWithdrawal
+        /// A move of an amount from the account's private balance into a new redeem code.
+        case codeCreation
+        /// A move of a redeem code's amount into the account's private balance, by a redeem or a take-back.
+        case codeRedemption
+
+        /// Whether a settled transaction of this kind changes the account's private balance.
+        var changesPrivateBalance: Bool {
+            switch self {
+            case .payment: false
+            case .privatePayment, .privateDeposit, .privateWithdrawal, .codeCreation, .codeRedemption: true
+            }
+        }
     }
 
     /// The identifier of the account that sent the transaction.

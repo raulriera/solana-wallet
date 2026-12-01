@@ -17,7 +17,12 @@ struct PortfolioPage {
     }
 
     func open(file: StaticString = #filePath, line: UInt = #line) throws {
-        try driver.tap(driver.portfolioTab, file: file, line: line)
+        try driver.openRoot(of: driver.portfolioTab, file: file, line: line)
+    }
+
+    func openReceive(file: StaticString = #filePath, line: UInt = #line) throws {
+        try open(file: file, line: line)
+        try driver.tap(driver.app.buttons["Receive"], file: file, line: line)
     }
 
     func addToken(_ mint: String, previewing preview: String, file: StaticString = #filePath, line: UInt = #line) throws {

@@ -236,7 +236,7 @@ struct NoteSyncStateSpendTests {
         let owner = try Address(TransferVectors.transfers[1].payer)
         return switch asset {
         case .nativeSOL: owner
-        case .token(let token): try TokenProgram.token.associatedAccount(owner: owner, mint: token.mint)
+        case .token(let token): try TokenProgram.token.associatedAccount(owner: owner, mint: token.mint.address)
         }
     }
 
@@ -245,7 +245,7 @@ struct NoteSyncStateSpendTests {
         let owner = try Address(TransferVectors.transfers[1].payer)
         return [(
             try withdrawalAccount(of: spend.destination, holding: spend.asset),
-            try AssociatedTokenProgram.createIdempotent(owner: owner, mint: token.mint, program: .token,
+            try AssociatedTokenProgram.createIdempotent(owner: owner, mint: token.mint.address, program: .token,
                                                         payer: sender.signingAddress)
         )]
     }

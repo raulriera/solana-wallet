@@ -17,8 +17,8 @@ nonisolated struct PreparedPrivateTransaction: Sendable, Redacted {
         /// A spend of the account's notes into one note of the account, before a send or withdrawal that needs too
         /// many notes, and the number of transactions that the request still needs after it, which is at least one.
         case merge(PrivateSpend, following: Int)
-        /// A spend that funds a new redeem code at an index of the code root, with a reserve in lamports.
-        case createCode(PrivateSpend, index: UInt32, reserve: UInt64)
+        /// A spend of the account's notes that funds a new redeem code.
+        case createCode(NewRedeemCode, spend: PrivateSpend)
         /// A redeem or take-back of a code.
         case redeem(Redemption)
     }

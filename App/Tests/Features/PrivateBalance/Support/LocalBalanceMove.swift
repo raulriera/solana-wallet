@@ -14,7 +14,7 @@ struct LocalBalanceMove {
     static let networkFee: UInt64 = 10_000
     static let registrationRent: UInt64 = 1_586_880
 
-    let move: BalanceMove
+    let move: PrivateAmount<BalanceMoveProposal.Direction>
     let model: TransactionReviewModel<BalanceMoveProposal>
     let balances: PrivateBalances
     let transactions: TransactionStore
@@ -138,7 +138,10 @@ struct LocalBalanceMove {
             switch asset {
             case .nativeSOL: [:]
             case .token(let token):
-                [try TokenProgram.token.associatedAccount(owner: account.address, mint: token.mint): accountDeposit]
+                [
+                    try TokenProgram.token.associatedAccount(owner: account.address, mint: token.mint.address):
+                        accountDeposit
+                ]
             }
         return try LocalBalanceMove(
             direction,
@@ -179,21 +182,15 @@ struct LocalBalanceMove {
                                           sockets: sockets)
         let coordinator = local.coordinator
         let transactions = TransactionStore.inMemory { _ in coordinator }
-        let token: PaymentToken =
-            switch asset {
-            case .nativeSOL:
-                PaymentToken(asset: .nativeSOL, balance: TokenAmount(lamports: spendable), price: nil)
-            case .token(let token):
-                PaymentFixtures.token(token.mint, decimals: 6, symbol: "USDC", balance: spendable, price: nil)
-            }
-        move = BalanceMove(
-            direction: direction,
+        let spendableAmount = TokenAmount(amount: spendable, of: asset.displayAsset)
+        let token = PaymentToken(asset: asset.displayAsset, balance: spendableAmount, price: nil)
+        move = PrivateAmount(
+            direction,
             token: token,
             privateAsset: asset,
             account: account,
             network: .devnet,
-            balances: balances,
-            transactions: transactions
+            privateBalances: PrivateBalanceStore(balances: balances, transactions: transactions, rpcStore: .inMemory())
         )
         move.payment.press(.digit(1))
         for _ in token.balance.decimals..<9 { move.payment.press(.digit(0)) }
@@ -204,10 +201,10 @@ struct LocalBalanceMove {
         self.sockets = sockets
     }
 
-    private static func success(of instructions: [Instruction], paidBy payer: Address, holding held: UInt64,
-                                leaving kept: UInt64,
-                                depositing deposits: [Address: UInt64],
-                                fixture: SigningFixture) throws -> SimulateTransaction.Value {
+    static func success(of instructions: [Instruction], paidBy payer: Address, holding held: UInt64,
+                        leaving kept: UInt64,
+                        depositing deposits: [Address: UInt64],
+                        fixture: SigningFixture) throws -> SimulateTransaction.Value {
         let message = try MessageBuilder().message(instructions: instructions, payer: payer,
                                                    recentBlockhash: fixture.blockhash.value.blockhash,
                                                    configuration: fixture.configuration)

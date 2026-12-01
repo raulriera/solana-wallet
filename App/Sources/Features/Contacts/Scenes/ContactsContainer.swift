@@ -10,6 +10,8 @@ struct ContactsContainer<Content: View>: View {
     @Bindable var contacts: ContactsModel
     /// The recipient sheet's model, or `nil` when the sheet is closed.
     @Binding var entry: RecipientEntryModel?
+    /// Whether the content shows without an address to list, because it has rows of its own.
+    let showsEmptyList: Bool
     let content: Content
     /// The number of Try Again taps.
     @State private var loadAttempt = 0
@@ -21,18 +23,20 @@ struct ContactsContainer<Content: View>: View {
     ///   - lists: The addresses the account can pay.
     ///   - contacts: The model that loads the lists and saves changes to them.
     ///   - entry: The recipient sheet's model, or `nil` when the sheet is closed.
+    ///   - showsEmptyList: Whether the content shows without an address to list, because it has rows of its own.
     ///   - content: The view that lists the addresses, shown once there is one to list.
     init(selection: Binding<Address?>, lists: ContactLists, contacts: ContactsModel,
-         entry: Binding<RecipientEntryModel?>, @ViewBuilder content: () -> Content) {
+         entry: Binding<RecipientEntryModel?>, showsEmptyList: Bool = false, @ViewBuilder content: () -> Content) {
         _selection = selection
         self.lists = lists
         self.contacts = contacts
         _entry = entry
+        self.showsEmptyList = showsEmptyList
         self.content = content()
     }
 
     var body: some View {
-        let isEmpty = lists.isEmpty && selection == nil
+        let isEmpty = lists.isEmpty && selection == nil && !showsEmptyList
         ZStack {
             if lists.isUnreadable {
                 UnavailableScreen(title: "Contacts Unavailable",

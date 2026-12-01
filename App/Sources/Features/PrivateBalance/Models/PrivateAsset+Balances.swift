@@ -16,4 +16,12 @@ nonisolated extension PrivateAsset {
     func balance(in state: NoteSyncState) -> PrivateBalanceStatus.Balance {
         PrivateBalanceStatus.Balance(available: state.spendableAmount(of: self), pending: state.pendingAmount(of: self))
     }
+
+    /// Returns the asset that notes hold a spendable amount of, such as a redeem code's.
+    ///
+    /// - Parameter state: The notes.
+    /// - Returns: The first asset with a spendable amount, or `nil` without one.
+    static func spendable(in state: NoteSyncState) -> PrivateAsset? {
+        allCases.first { state.spendableAmount(of: $0) > 0 }
+    }
 }

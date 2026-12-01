@@ -16,7 +16,10 @@ nonisolated struct Redemption: Sendable {
 
     /// The instructions before the trailing deposit.
     let instructions: [Instruction]
-    let noteLamports: UInt64
+    /// The asset of the code's notes.
+    let asset: PrivateAsset
+    /// The amount that the spend of the code's notes transfers, in the asset's smallest unit.
+    let noteAmount: UInt64
     /// The one-time account's lamports less the registration and the tree fees.
     let availableLamports: UInt64
     /// The network fee and the service tip, in lamports.
@@ -33,8 +36,11 @@ nonisolated struct Redemption: Sendable {
     /// The lamports that the trailing deposit moves.
     var depositLamports: UInt64 { availableLamports - networkFee }
 
-    /// The lamports that the receiving account's private balance gains.
-    var lamports: UInt64 { noteLamports + depositLamports }
+    /// What the receiving account's private balance gains: the code's amount, with the deposited SOL added for a SOL
+    /// code, and the deposited SOL that a token code leaves over, in lamports.
+    var received: (amount: UInt64, leftoverLamports: UInt64) {
+        asset == .nativeSOL ? (noteAmount + depositLamports, 0) : (noteAmount, depositLamports)
+    }
 
     /// The transaction's instructions, with the trailing deposit if it moves any lamports.
     ///
@@ -51,7 +57,8 @@ nonisolated struct Redemption: Sendable {
     ///
     /// - Parameters:
     ///   - instructions: The registration, if any, and the spend of the notes.
-    ///   - noteLamports: The lamports that the spend transfers.
+    ///   - asset: The asset of the code's notes.
+    ///   - noteAmount: The amount that the spend transfers, in the asset's smallest unit.
     ///   - availableLamports: The one-time account's lamports less the registration and the tree fees.
     ///   - source: The one-time account.
     ///   - recipient: The receiving account's shielded address.
@@ -59,13 +66,14 @@ nonisolated struct Redemption: Sendable {
     ///   - takenBackIndex: The index of the account's own code that this takes back, or `nil` for a redeem.
     /// - Throws: ``Transactions/ValidationError/invalidAmount`` if the notes and the available lamports together
     ///   exceed a 64-bit integer.
-    init(instructions: [Instruction], noteLamports: UInt64, availableLamports: UInt64, source: Address,
-         recipient: Recipient, treeID: UInt16, takenBackIndex: UInt32?) throws {
-        guard !noteLamports.addingReportingOverflow(availableLamports).overflow else {
+    init(instructions: [Instruction], asset: PrivateAsset, noteAmount: UInt64, availableLamports: UInt64,
+         source: Address, recipient: Recipient, treeID: UInt16, takenBackIndex: UInt32?) throws {
+        guard !noteAmount.addingReportingOverflow(availableLamports).overflow else {
             throw Transactions.ValidationError.invalidAmount
         }
         self.instructions = instructions
-        self.noteLamports = noteLamports
+        self.asset = asset
+        self.noteAmount = noteAmount
         self.availableLamports = availableLamports
         networkFee = 0
         self.source = source
@@ -81,7 +89,8 @@ nonisolated struct Redemption: Sendable {
     ///   - networkFee: The network fee, in lamports.
     private init(_ redemption: Redemption, networkFee: UInt64) {
         instructions = redemption.instructions
-        noteLamports = redemption.noteLamports
+        asset = redemption.asset
+        noteAmount = redemption.noteAmount
         availableLamports = redemption.availableLamports
         self.networkFee = networkFee
         source = redemption.source

@@ -48,8 +48,10 @@ final class TransactionReviewModel<Proposal: TransactionProposal>: Identifiable 
     @ObservationIgnored private var isStopping = false
     /// Whether a transaction of the running send landed, so that its fees left the account.
     @ObservationIgnored private var hasLanded = false
-    private let account: Account
-    private let network: Network
+    /// The account that signs and pays.
+    let account: Account
+    /// The network that the transaction is sent on.
+    let network: Network
     private let coordinator: any TransactionCoordinating
     private let transactions: TransactionStore
     private let clock: any Clock<Duration>
@@ -72,6 +74,10 @@ final class TransactionReviewModel<Proposal: TransactionProposal>: Identifiable 
 
     /// Whether the transaction is being signed and sent, or was sent.
     var isSent: Bool { isSending || outcome != nil }
+
+    /// Whether the person approves the review before its transaction is sent, as every transaction that the account
+    /// signs needs.
+    var needsApproval: Bool { proposal.needsApproval(of: review) }
 
     var canApprove: Bool { attempt == nil && isProposed && record == nil }
 

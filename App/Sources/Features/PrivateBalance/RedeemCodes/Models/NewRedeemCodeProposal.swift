@@ -1,0 +1,46 @@
+import Privacy
+import RPC
+import Transactions
+
+/// A proposed new redeem code: an amount of an asset that moves from the account's private balance into the code.
+struct NewRedeemCodeProposal: TransactionProposal {
+    /// What the review shows about a new code.
+    nonisolated struct Review: Equatable, Sendable {
+        /// The new code, which shows once the transaction succeeds.
+        let newCode: NewRedeemCode
+        /// The network fee and the service tip, in lamports.
+        let networkFee: UInt64
+        /// The pool's fee, in lamports, or `nil` when there's none.
+        let privacyFee: UInt64?
+    }
+
+    typealias Error = PrivateBalanceError
+
+    /// The amount that the code holds, in the asset's smallest unit.
+    let amount: UInt64
+    let asset: PrivateAsset
+    let balances: any PrivateBalancing
+
+    var refreshInterval: Duration { .seconds(30) }
+
+    func prepare(from account: Account, on network: Network) async throws -> PreparedPrivateTransaction {
+        try await balances.prepare(.createCode(amount, of: asset), from: account, on: network)
+    }
+
+    func simulate(
+        _ preparation: PreparedPrivateTransaction,
+        with coordinator: any TransactionCoordinating,
+        from account: Account
+    ) async throws -> ProposedTransaction<Review> {
+        let (simulation, transaction) = try await coordinator.simulate(preparation)
+        let networkFee = try simulation.checkedNetworkFee(lackingFunds: .insufficientPublicBalanceForFees)
+        guard case .createCode(let newCode, _) = transaction.effect else { throw PrivateBalanceError.preparationFailed }
+        let privacyFee = try simulation.otherFee(of: account.address, paying: 0, receiving: 0).nonZero
+        return ProposedTransaction(
+            simulation: simulation,
+            review: Review(newCode: newCode, networkFee: networkFee, privacyFee: privacyFee),
+            kind: .codeCreation,
+            settling: PrivateBalanceSettlement(balances: balances, transaction: transaction)
+        )
+    }
+}

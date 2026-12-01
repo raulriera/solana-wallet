@@ -60,6 +60,11 @@ struct UITestApp {
         app.terminate()
     }
 
+    func openRoot(of tab: XCUIElement, file: StaticString = #filePath, line: UInt = #line) throws {
+        try tap(tab, file: file, line: line)
+        try tap(tab, file: file, line: line)
+    }
+
     func returnFromBackground(file: StaticString = #filePath, line: UInt = #line) throws {
         XCUIApplication(bundleIdentifier: "com.apple.springboard").activate()
         guard app.wait(for: .runningBackground, timeout: 10) else {
@@ -113,6 +118,13 @@ struct UITestApp {
         case .up: app.swipeUp()
         case .down: app.swipeDown()
         }
+    }
+
+    func tapRevealing(_ element: XCUIElement, within timeout: TimeInterval, file: StaticString = #filePath,
+                      line: UInt = #line) throws {
+        try waitFor(element, within: timeout, file: file, line: line)
+        reveal(element, swiping: .up)
+        try tap(element, file: file, line: line)
     }
 
     func frontButton(_ label: String, file: StaticString = #filePath, line: UInt = #line) throws -> XCUIElement {
