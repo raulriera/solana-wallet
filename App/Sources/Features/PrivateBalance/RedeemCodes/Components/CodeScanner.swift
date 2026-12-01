@@ -15,7 +15,6 @@ struct CodeScanner: UIViewControllerRepresentable {
         case unavailable
     }
 
-    /// Whether the camera scans.
     let isScanning: Bool
     /// The payload of the QR code in the camera's view, kept while scanning pauses, or `nil` without one.
     @Binding var payload: String?

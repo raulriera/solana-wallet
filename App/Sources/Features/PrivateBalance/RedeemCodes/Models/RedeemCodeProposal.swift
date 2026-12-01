@@ -14,7 +14,6 @@ struct RedeemCodeProposal: TransactionProposal {
 
     /// What the review shows: what moves into the private balance after the fees that the code pays.
     nonisolated struct Review: Equatable, Sendable {
-        /// The code's asset.
         let asset: PrivateAsset
         /// The amount of the code's asset that reaches the private balance, in its smallest unit.
         let amount: UInt64

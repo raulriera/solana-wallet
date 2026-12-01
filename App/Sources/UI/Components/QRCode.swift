@@ -20,7 +20,6 @@ struct QRCode: View {
 }
 
 private extension CGImage {
-    /// The context that renders QR codes.
     static let qrCodeContext = CIContext()
 
     /// Creates a QR code that encodes text, one pixel for each module, with a one-module quiet zone.

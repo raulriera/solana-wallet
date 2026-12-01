@@ -23,13 +23,6 @@ struct NewRedeemCodeProposal: TransactionProposal {
 
     var refreshInterval: Duration { .seconds(30) }
 
-    /// Prepares the code's transaction.
-    ///
-    /// - Parameters:
-    ///   - account: The account that creates the code.
-    ///   - network: The network to run on.
-    /// - Returns: The prepared transaction.
-    /// - Throws: The error of preparing the transaction.
     func prepare(from account: Account, on network: Network) async throws -> PreparedPrivateTransaction {
         try await balances.prepare(.createCode(amount, of: asset), from: account, on: network)
     }

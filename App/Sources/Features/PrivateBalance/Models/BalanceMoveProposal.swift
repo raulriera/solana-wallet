@@ -23,7 +23,6 @@ struct BalanceMoveProposal: TransactionProposal {
             .toRecipient(recipient, warnings: RecipientClassifier.review.warnings(for: recipient.address, in: context))
         }
 
-        /// The balance of the account that the move spends.
         var source: PaymentModel.Balance {
             switch self {
             case .toPrivate: .publicBalance
@@ -31,10 +30,6 @@ struct BalanceMoveProposal: TransactionProposal {
             }
         }
 
-        /// Returns the title of a move of a token in this direction.
-        ///
-        /// - Parameter symbol: The token's symbol, such as SOL.
-        /// - Returns: The title, such as Make SOL Private.
         func title(of symbol: String) -> LocalizedStringResource {
             switch self {
             case .toPrivate:
