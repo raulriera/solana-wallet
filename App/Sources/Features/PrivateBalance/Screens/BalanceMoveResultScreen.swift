@@ -1,8 +1,7 @@
 import RPC
 import SwiftUI
 
-/// Shows how a sent balance move settled, with its explorer link, a retry for a dropped move, and a toolbar button that
-/// closes it.
+/// Shows how a sent balance move settled, with its explorer link, a retry for a dropped move, and a close button.
 struct BalanceMoveResultScreen: TransactionResultContent {
     @AccessibilityFocusState private var isFocused: Bool
     let review: TransactionReviewModel<BalanceMoveProposal>
@@ -25,7 +24,7 @@ struct BalanceMoveResultScreen: TransactionResultContent {
             }
             .lineLimit(1)
         }
-        .cancellationAction()
+        .cancellationAction(role: .close)
         .navigationTitle(Text(review.proposal.title))
         .toolbarTitleDisplayMode(.inline)
         .onChange(of: outcome, initial: true) { isFocused = true }
