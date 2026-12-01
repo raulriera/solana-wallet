@@ -2,7 +2,7 @@ import SwiftUI
 import Transactions
 
 /// Lists the addresses an account can pay, with a row for a new payment's unlisted address, below any sections of
-/// its own.
+/// its own, and says so when there's no address to list.
 struct RecipientList<Leading: View>: View {
     @Binding var selection: Address?
     /// The contact whose deletion waits for confirmation.
@@ -89,6 +89,12 @@ struct RecipientList<Leading: View>: View {
             }
         }
         .listStyle(.sidebar)
+        .overlay {
+            if lists.isLoaded, lists.isEmpty, selection == nil {
+                Text("No Contacts")
+                    .foregroundStyle(.secondary)
+            }
+        }
         .animation(.default, value: lists.isLoaded)
     }
 }
