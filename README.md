@@ -18,21 +18,6 @@ Learn more at [raul.xyz/wallet](https://raul.xyz/wallet).
 - **Several accounts.** One recovery phrase holds several accounts. Add, rename, and delete them in Settings.
 - **Made for big screens.** Open several windows on iPad and iPhone Duo. Each window keeps its own account and its own place.
 
-## Cash Codes
-
-A Cash Code moves SOL from the sender's private balance into a one-time account that only the code can spend, plus the fees of redeeming it, so the person who redeems it pays nothing. Anyone with the code can take its SOL until it is redeemed or cancelled.
-
-```mermaid
-flowchart TD
-    A[Sender types an amount] --> C[Private spend funds the code]
-    C --> E[Code shows as a QR code and text]
-    E --> F{Who uses the code?}
-    F -- Someone else --> G[Redeem: the code signs and pays the fees]
-    F -- The sender --> H[Cancel: the sender takes it back]
-    G --> I[SOL in the redeemer's private balance]
-    H --> J[SOL back in the sender's private balance]
-```
-
 ## Requirements
 
 - Xcode 27 or later
