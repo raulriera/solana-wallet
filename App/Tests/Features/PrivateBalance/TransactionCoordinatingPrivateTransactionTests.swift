@@ -29,7 +29,7 @@ struct TransactionCoordinatingPrivateTransactionTests {
     func `A sweep's network fee comes out of its deposit`() async throws {
         let fixture = try SigningFixture()
         let responses = try Self.responses(fees: [7_000])
-        let prepared = try Self.sweep(fixture)
+        let prepared = try Self.sweep(fixture, of: .nativeSOL)
 
         let coordinator = try Self.coordinator(fixture, responses)
 
@@ -54,7 +54,7 @@ struct TransactionCoordinatingPrivateTransactionTests {
         let fixture = try SigningFixture()
 
         await #expect(throws: error) {
-            try await Self.coordinator(fixture, Self.responses(fees: fees)).simulate(Self.sweep(fixture))
+            try await Self.coordinator(fixture, Self.responses(fees: fees)).simulate(Self.sweep(fixture, of: .nativeSOL))
         }
     }
 
@@ -79,10 +79,11 @@ struct TransactionCoordinatingPrivateTransactionTests {
         ])
     }
 
-    private static func sweep(_ fixture: SigningFixture) throws -> PreparedPrivateTransaction {
+    private static func sweep(_ fixture: SigningFixture, of asset: PrivateAsset) throws
+        -> PreparedPrivateTransaction {
         let source = try Address(fixture.oneTime.address)
         let redemption = try Redemption(instructions: [try MemoProgram.memo("sweep", signers: [source])],
-                                        asset: .nativeSOL, noteAmount: 1, availableLamports: available, source: source,
+                                        asset: asset, noteAmount: 1, availableLamports: available, source: source,
                                         recipient: fixture.oneTime.shieldedAccount.recipient, treeID: 1,
                                         takenBackIndex: nil)
         return PreparedPrivateTransaction(instructions: try redemption.transactionInstructions, account: fixture.account,

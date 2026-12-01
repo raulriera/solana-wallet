@@ -289,7 +289,7 @@ struct PrivateBalancesRedeemCodesTests {
             oneTime.address: AccountReplies.systemAccount(lamports: RedeemCodeFixtures.reserve),
             try RedeemCodeFixtures.recordAddress(of: sender.account): sender.record,
         ], deposits: [sender.deposit, try RedeemCodeFixtures.deposit(1_000, to: oneTime, leafIndex: 3)])
-        let codes = StoredValue([sender.id: RedeemCodeLedger(records: [RedeemCodeFixtures.record(at: 0), RedeemCodeFixtures.record(at: 1)],
+        let codes = StoredValue([sender.id: RedeemCodeLedger(records: [RedeemCodeFixtures.record(at: 0, of: .nativeSOL), RedeemCodeFixtures.record(at: 1, of: .nativeSOL)],
                                                              isDiscovered: true)])
         let balances = try await Self.balances(responses, keys: sender.storedKeys, notes: sender.notes, codes: codes)
 
@@ -321,13 +321,13 @@ struct PrivateBalancesRedeemCodesTests {
                        try RedeemCodeFixtures.deposit(500, to: swept, leafIndex: 4)],
             spends: [try RedeemCodeFixtures.spend(of: 500, to: swept, leafIndex: 4)]
         )
-        let codes = StoredValue([sender.id: RedeemCodeLedger(records: [RedeemCodeFixtures.record(at: 0), RedeemCodeFixtures.record(at: 1),
-                                                                       RedeemCodeFixtures.record(at: 2)], isDiscovered: true)])
+        let codes = StoredValue([sender.id: RedeemCodeLedger(records: [RedeemCodeFixtures.record(at: 0, of: .nativeSOL), RedeemCodeFixtures.record(at: 1, of: .nativeSOL),
+                                                                       RedeemCodeFixtures.record(at: 2, of: .nativeSOL)], isDiscovered: true)])
         let balances = try await Self.balances(responses, keys: sender.storedKeys, notes: sender.notes, codes: codes)
 
         let outstanding = try await balances.outstandingCodes(of: sender.account, on: .devnet)
 
-        let expected = [RedeemCodeFixtures.record(at: 0, amount: 700), RedeemCodeFixtures.record(at: 1)]
+        let expected = [RedeemCodeFixtures.record(at: 0, amount: 700, of: .nativeSOL), RedeemCodeFixtures.record(at: 1, of: .nativeSOL)]
         #expect(outstanding.map(\.record) == expected)
         #expect(outstanding.map(\.code) == [try RedeemCode(secret: held.secret, network: .devnet),
                                             try RedeemCode(secret: sender.keys.oneTimeAccount(at: 1).secret,
@@ -344,12 +344,12 @@ struct PrivateBalancesRedeemCodesTests {
             accounts: [held.address: AccountReplies.systemAccount(lamports: RedeemCodeFixtures.reserve)],
             deposits: [try RedeemCodeFixtures.deposit(700, to: held, leafIndex: 3)]
         )
-        let codes = StoredValue([sender.id: RedeemCodeLedger(records: [RedeemCodeFixtures.record(at: 0)], isDiscovered: true)])
+        let codes = StoredValue([sender.id: RedeemCodeLedger(records: [RedeemCodeFixtures.record(at: 0, of: .nativeSOL)], isDiscovered: true)])
         let balances = try await Self.balances(responses, keys: sender.storedKeys, notes: sender.notes, codes: codes)
 
         let outstanding = try await balances.outstandingCodes(of: sender.account, on: .devnet)
 
-        #expect(outstanding.map(\.record) == [RedeemCodeFixtures.record(at: 0)])
+        #expect(outstanding.map(\.record) == [RedeemCodeFixtures.record(at: 0, of: .nativeSOL)])
         #expect(try await RedeemCodeFixtures.tagCounts(of: responses).isEmpty)
         #expect(await PrivateBalanceFixtures.nonTreeAccountReads(of: responses) == 1)
     }
@@ -472,7 +472,7 @@ struct PrivateBalancesRedeemCodesTests {
     @Test
     func `Removing private balances deletes the codes`() async throws {
         let sender = try await Self.sender()
-        let codes = StoredValue([sender.id: RedeemCodeLedger(records: [RedeemCodeFixtures.record(at: 0)], isDiscovered: true)])
+        let codes = StoredValue([sender.id: RedeemCodeLedger(records: [RedeemCodeFixtures.record(at: 0, of: .nativeSOL)], isDiscovered: true)])
         let balances = try await Self.balances(RedeemCodeFixtures.responses(accounts: [:], deposits: []),
                                                keys: sender.storedKeys, notes: sender.notes, codes: codes)
 

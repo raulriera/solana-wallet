@@ -25,8 +25,8 @@ enum RedeemCodeFixtures {
         }
     }
 
-    static func record(at index: UInt32, amount: UInt64 = 1_000) -> RedeemCodeRecord {
-        RedeemCodeRecord(index: index, asset: .nativeSOL, amount: amount, reserve: reserve,
+    static func record(at index: UInt32, amount: UInt64 = 1_000, of asset: PrivateAsset) -> RedeemCodeRecord {
+        RedeemCodeRecord(index: index, asset: asset, amount: amount, reserve: reserve,
                          created: Date(timeIntervalSince1970: 0), fundingSignature: "funding")
     }
 

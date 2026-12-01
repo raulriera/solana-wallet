@@ -8,8 +8,8 @@ struct RedeemCodeLedgerTests {
     func `Added codes stay in index order below the next index`() {
         var ledger = RedeemCodeLedger(isDiscovered: false)
 
-        ledger.add(Self.record(at: 4))
-        ledger.add(Self.record(at: 1))
+        ledger.add(Self.record(at: 4, of: .nativeSOL))
+        ledger.add(Self.record(at: 1, of: .nativeSOL))
 
         #expect(ledger.records.map(\.index) == [1, 4])
         #expect(ledger.nextIndex == 5)
@@ -17,31 +17,31 @@ struct RedeemCodeLedgerTests {
 
     @Test
     func `A code at a kept index replaces it`() {
-        var ledger = RedeemCodeLedger(records: [Self.record(at: 2)], isDiscovered: true)
+        var ledger = RedeemCodeLedger(records: [Self.record(at: 2, of: .nativeSOL)], isDiscovered: true)
 
-        ledger.add(Self.record(at: 2, amount: 9))
+        ledger.add(Self.record(at: 2, amount: 9, of: .nativeSOL))
 
-        #expect(ledger.records == [Self.record(at: 2, amount: 9)])
+        #expect(ledger.records == [Self.record(at: 2, amount: 9, of: .nativeSOL)])
     }
 
     @Test
     func `Removed codes keep the next index`() {
-        var ledger = RedeemCodeLedger(records: [Self.record(at: 0), Self.record(at: 3)], isDiscovered: true)
+        var ledger = RedeemCodeLedger(records: [Self.record(at: 0, of: .nativeSOL), Self.record(at: 3, of: .nativeSOL)], isDiscovered: true)
 
         ledger.remove([3])
 
-        #expect(ledger.records == [Self.record(at: 0)])
+        #expect(ledger.records == [Self.record(at: 0, of: .nativeSOL)])
         #expect(ledger.nextIndex == 4)
     }
 
     @Test
     func `Merging a scan keeps recorded codes and adds found ones`() {
-        var ledger = RedeemCodeLedger(records: [Self.record(at: 6, amount: 1)], isDiscovered: false)
+        var ledger = RedeemCodeLedger(records: [Self.record(at: 6, amount: 1, of: .nativeSOL)], isDiscovered: false)
 
-        ledger.merge(RedeemCodeLedger(records: [Self.record(at: 2), Self.record(at: 6, amount: 2)], nextIndex: 9,
+        ledger.merge(RedeemCodeLedger(records: [Self.record(at: 2, of: .nativeSOL), Self.record(at: 6, amount: 2, of: .nativeSOL)], nextIndex: 9,
                                       isDiscovered: true))
 
-        #expect(ledger.records == [Self.record(at: 2), Self.record(at: 6, amount: 1)])
+        #expect(ledger.records == [Self.record(at: 2, of: .nativeSOL), Self.record(at: 6, amount: 1, of: .nativeSOL)])
         #expect(ledger.nextIndex == 9)
         #expect(ledger.isDiscovered)
     }
@@ -50,7 +50,7 @@ struct RedeemCodeLedgerTests {
     func `The highest index keeps the next index`() {
         var ledger = RedeemCodeLedger(nextIndex: 3, isDiscovered: true)
 
-        ledger.add(Self.record(at: .max))
+        ledger.add(Self.record(at: .max, of: .nativeSOL))
 
         #expect(ledger.nextIndex == 3)
     }
@@ -70,10 +70,10 @@ struct RedeemCodeLedgerTests {
     func `A recorded code replaces its pending index`() {
         var ledger = RedeemCodeLedger(pending: [Self.pending(at: 0), Self.pending(at: 1)], isDiscovered: false)
 
-        ledger.add(Self.record(at: 1))
+        ledger.add(Self.record(at: 1, of: .nativeSOL))
 
         #expect(ledger.pending == [Self.pending(at: 0)])
-        #expect(ledger.records == [Self.record(at: 1)])
+        #expect(ledger.records == [Self.record(at: 1, of: .nativeSOL)])
     }
 
     @Test
@@ -88,14 +88,14 @@ struct RedeemCodeLedgerTests {
 
     @Test
     func `Codes follow the indexer`() {
-        var ledger = RedeemCodeLedger(records: [Self.record(at: 0), Self.record(at: 1), Self.record(at: 2)],
+        var ledger = RedeemCodeLedger(records: [Self.record(at: 0, of: .nativeSOL), Self.record(at: 1, of: .nativeSOL), Self.record(at: 2, of: .nativeSOL)],
                                       isDiscovered: true)
 
         ledger.reconcile(with: [0: .unspent(asset: .nativeSOL, amount: 700, signature: "other"), 1: .unfunded,
                                 2: .spent],
                          lamports: [0: 12, 1: 12, 2: 9], at: Self.now)
 
-        #expect(ledger.records == [Self.record(at: 0, amount: 700), Self.record(at: 1)])
+        #expect(ledger.records == [Self.record(at: 0, amount: 700, of: .nativeSOL), Self.record(at: 1, of: .nativeSOL)])
     }
 
     @Test(arguments: [
@@ -109,7 +109,7 @@ struct RedeemCodeLedgerTests {
         lamports: [UInt32: UInt64]
     ) {
         let expired = PendingRedeemCode(index: 5, created: Self.now.addingTimeInterval(-3_601))
-        let ledger = RedeemCodeLedger(records: [Self.record(at: 1)], pending: [expired], isDiscovered: true)
+        let ledger = RedeemCodeLedger(records: [Self.record(at: 1, of: .nativeSOL)], pending: [expired], isDiscovered: true)
         var reconciled = ledger
 
         reconciled.reconcile(with: statuses, lamports: lamports, at: Self.now)
@@ -119,12 +119,12 @@ struct RedeemCodeLedgerTests {
 
     @Test
     func `Spent codes without a reserve leave`() {
-        var ledger = RedeemCodeLedger(records: [Self.record(at: 1, reserve: 0), Self.record(at: 2)],
+        var ledger = RedeemCodeLedger(records: [Self.record(at: 1, reserve: 0, of: .nativeSOL), Self.record(at: 2, of: .nativeSOL)],
                                       isDiscovered: true)
 
         ledger.reconcile(with: [1: .spent, 2: .spent], lamports: [1: 0], at: Self.now)
 
-        #expect(ledger.records == [Self.record(at: 2)])
+        #expect(ledger.records == [Self.record(at: 2, of: .nativeSOL)])
     }
 
     @Test(arguments: [[4: 0], [:]] as [[UInt32: UInt64]])
@@ -169,8 +169,9 @@ struct RedeemCodeLedgerTests {
         PendingRedeemCode(index: index, created: now)
     }
 
-    private static func record(at index: UInt32, amount: UInt64 = 1_000, reserve: UInt64 = 10) -> RedeemCodeRecord {
-        RedeemCodeRecord(index: index, asset: .nativeSOL, amount: amount, reserve: reserve,
+    private static func record(at index: UInt32, amount: UInt64 = 1_000, reserve: UInt64 = 10,
+                               of asset: PrivateAsset) -> RedeemCodeRecord {
+        RedeemCodeRecord(index: index, asset: asset, amount: amount, reserve: reserve,
                          created: Date(timeIntervalSince1970: 0), fundingSignature: "funding")
     }
 }

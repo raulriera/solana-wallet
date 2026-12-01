@@ -4,21 +4,27 @@ import Testing
 @testable import widgets
 
 actor CodeChangeBalances: PrivateBalancing {
+    private let status: PrivateBalanceStatus
     private var codeReads: [[OutstandingRedeemCode]]
     private let changes: AsyncThrowingStream<UInt64, any Error>
+    private let codeReadError: (any Error)?
     private(set) var codeReadCount = 0
 
-    init(codeReads: [[OutstandingRedeemCode]], changes: AsyncThrowingStream<UInt64, any Error>) {
+    init(status: PrivateBalanceStatus, codeReads: [[OutstandingRedeemCode]],
+         changes: AsyncThrowingStream<UInt64, any Error>, codeReadError: (any Error)? = nil) {
+        self.status = status
         self.codeReads = codeReads
         self.changes = changes
+        self.codeReadError = codeReadError
     }
 
     func refresh(_ account: widgets.Account, on network: Network) async throws -> PrivateBalanceStatus {
-        .balance(available: 0, pending: 0, of: .nativeSOL)
+        status
     }
 
     func outstandingCodes(of account: widgets.Account, on network: Network) async throws -> [OutstandingRedeemCode] {
         codeReadCount += 1
+        if let codeReadError { throw codeReadError }
         return codeReads.count > 1 ? codeReads.removeFirst() : codeReads[0]
     }
 

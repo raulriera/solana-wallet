@@ -234,7 +234,7 @@ struct WalletPrivateBalanceTests {
         let keys = try await PrivateBalanceFixtures.keys(for: account)
         let shielded = try keys.shieldedAccount(for: account.address)
         let id = PrivateBalances.noteID(of: account, on: .devnet)
-        let record = RedeemCodeFixtures.record(at: 0)
+        let record = RedeemCodeFixtures.record(at: 0, of: .nativeSOL)
         let store = try PrivateBalanceStore.fixture(
             HTTPResponses.privateNotes(accounts: [
                 try RedeemCodeFixtures.recordAddress(of: account):
@@ -258,11 +258,12 @@ struct WalletPrivateBalanceTests {
         let account = try await PrivateBalanceFixtures.account()
         let secret = try await PrivateBalanceFixtures.keys(for: account).oneTimeAccount(at: 0).secret
         let code = OutstandingRedeemCode(
-            record: RedeemCodeFixtures.record(at: 0),
+            record: RedeemCodeFixtures.record(at: 0, of: .nativeSOL),
             code: try RedeemCode(secret: secret, network: .devnet)
         )
         let (changes, change) = AsyncThrowingStream<UInt64, any Error>.makeStream()
-        let balances = CodeChangeBalances(codeReads: [[code], [code], []], changes: changes)
+        let balances = CodeChangeBalances(status: .balance(available: 0, pending: 0, of: .nativeSOL),
+                                          codeReads: [[code], [code], []], changes: changes)
         let clock = ManualClock()
         var waits = clock.waits.makeAsyncIterator()
         let balance = WalletPrivateBalance(account: account, network: .devnet, balances: balances,
@@ -277,6 +278,22 @@ struct WalletPrivateBalanceTests {
         #expect(try await clock.advanceToNextWait(&waits) == .seconds(3))
         for await codes in Observations({ balance.codes }) where codes == [] { break }
         #expect(await balances.codeReadCount == 3)
+    }
+
+    @Test(arguments: [(503, false), (429, true)])
+    func `A failed read of the open codes is a failed read`(status: Int, isPaused: Bool) async throws {
+        let account = try await PrivateBalanceFixtures.account()
+        let balances = CodeChangeBalances(status: .balance(available: 0, pending: 0, of: .nativeSOL), codeReads: [[]],
+                                          changes: AsyncThrowingStream { $0.finish() },
+                                          codeReadError: RPCError.http(statusCode: status, retryAfter: nil))
+        let balance = WalletPrivateBalance(account: account, network: .devnet, balances: balances,
+                                           transactions: .unused, clock: ManualClock())
+
+        await balance.refresh()
+
+        #expect(balance.isStale)
+        #expect(balance.isPollingPaused == isPaused)
+        #expect(balance.status == .balance(available: 0, pending: 0, of: .nativeSOL))
     }
 
     @Test(arguments: [TransactionRecord.Kind.privateDeposit, .privatePayment])
