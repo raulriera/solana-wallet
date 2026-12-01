@@ -19,7 +19,7 @@ struct TokenDetailScreen: View {
         let walletPrivateBalance = privateAsset != nil ? privateBalances.balance(for: account, on: network) : nil
         let privateStatus = walletPrivateBalance?.status
         let isPrivateBalanceStale = walletPrivateBalance?.isStale ?? false
-        let codeCount = walletPrivateBalance?.codes?.count { $0.record.asset == privateAsset } ?? 0
+        let codeCount = privateAsset.flatMap { walletPrivateBalance?.codesByAsset[$0]?.count } ?? 0
         Form {
             Section {
                 TokenTitleCard(symbol: holding.asset.displaySymbol, name: holding.asset.displayName,
@@ -91,21 +91,7 @@ struct TokenDetailScreen: View {
             }
 
             if codeCount > 0 {
-                Section {
-                    NavigationLink(value: RedeemCodeRoute.codes) {
-                        LabeledContent {
-                            Text(codeCount, format: .number)
-                        } label: {
-                            Label {
-                                Text("Cash Codes")
-                            } icon: {
-                                Image(systemName: "qrcode")
-                                    .foregroundStyle(.primary)
-                            }
-                        }
-                    }
-                    .lineLimit(1)
-                }
+                RedeemCodesSection(count: codeCount)
             }
         }
         .animation(.default, value: privateStatus)

@@ -16,11 +16,11 @@ struct RedeemCodeListScreen: View {
     let asset: PrivateAsset
 
     var body: some View {
-        let codes = (privateBalances.balance(for: account, on: network)?.codes ?? [])
-            .filter { $0.record.asset == asset }
+        let codes = privateBalances.balance(for: account, on: network)?.codesByAsset[asset] ?? []
         List(codes) { code in
             NavigationLink(value: RedeemCodeRoute.code(index: code.record.index)) {
-                RedeemCodeRow(record: code.record)
+                RedeemCodeRow(amount: code.record.tokenAmount, asset: code.record.asset.displayAsset,
+                              created: code.record.created)
             }
         }
         .animation(.default, value: codes)
