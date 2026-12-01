@@ -13,9 +13,12 @@ final class WalletPrivateBalance {
     /// The account's redeem codes that nobody has redeemed or taken back, newest first, or `nil` before the first read.
     private(set) var codes: [OutstandingRedeemCode]? {
         didSet {
+            codesByAsset = Dictionary(grouping: codes ?? [], by: \.record.asset)
             if codes?.map(\.id) != oldValue?.map(\.id) { startWatchingCodes() }
         }
     }
+    /// The open codes of each asset, newest first.
+    private(set) var codesByAsset: [PrivateAsset: [OutstandingRedeemCode]] = [:]
     /// The last read balance, or `nil` before the first read.
     private(set) var status: PrivateBalanceStatus? {
         didSet {
@@ -96,10 +99,11 @@ final class WalletPrivateBalance {
         await observers.observe(starting: start, ending: stop)
     }
 
-    /// Restarts reading and polling the balance while it has observers.
+    /// Restarts reading and polling the balance, and the watch of its open codes, while it has observers.
     func observeAgain() {
         guard !observers.isEmpty else { return }
         startPolling()
+        startWatchingCodes()
     }
 
     /// Reads the balance again, or waits for the read that's running.
@@ -236,7 +240,7 @@ final class WalletPrivateBalance {
     /// Reads the balance once, and marks it stale when the read fails.
     ///
     /// The read also reads the open codes, except when it follows up on pending assets, unless it's the first read
-    /// after a move that created or redeemed a code.
+    /// after a move that created or redeemed a code. A failed read of the codes counts as a failed read.
     private func read() async {
         let lastMove = lastSettledMove
         let settled = lastMove?.settled
@@ -247,13 +251,7 @@ final class WalletPrivateBalance {
             let status = try await balances.refresh(account, on: network)
             guard !Task.isCancelled else { return }
             receive(status, settled: settled, started: started)
-            if readsCodes {
-                do {
-                    try await readCodes()
-                } catch {
-                    return
-                }
-            }
+            if readsCodes { try await readCodes() }
         } catch {
             guard !Task.isCancelled, !isStale(started) else { return }
             guard !(error is CancellationError) else {

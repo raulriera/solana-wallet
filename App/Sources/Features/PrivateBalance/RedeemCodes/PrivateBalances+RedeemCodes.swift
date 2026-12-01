@@ -26,22 +26,21 @@ extension PrivateBalances {
         }
         guard var reconciled = ledger else { return [] }
         let records = reconciled.records.filter { known.statuses[$0.index] == nil }
-        let pending = reconciled.pending.map(\.index).filter { known.statuses[$0] == nil }
-        let unread = records.map(\.index) + pending
+        let pending = reconciled.pending.filter { known.statuses[$0.index] == nil }
+        let unread = records.map(\.index) + pending.map(\.index)
         let readLamports = try await Self.lamports(of: try unread.map { try keys.oneTimeAddress(at: $0) },
                                                    using: client)
         let lamports = known.lamports.merging(zip(unread, readLamports)) { $1 }
-        let changing = records.filter { $0.mayBeSwept(holding: lamports[$0.index]) }.map(\.index) + pending
+        let now = Date.now
+        let changing = records.filter { $0.mayBeSwept(holding: lamports[$0.index]) }.map(\.index)
+            + pending.filter { lamports[$0.index] != 0 || $0.isExpired(at: now) }.map(\.index)
         let read = try await RedeemCodeScan.statuses(of: changing.sorted(), from: keys, rpc: client, indexer: client)
         let found = known.statuses.merging(read) { $1 }
-        let now = Date.now
         reconciled.reconcile(with: found, lamports: lamports, at: now)
-        if reconciled != ledger {
-            let local = reconciled
-            reconciled = try await update(\.codes, from: generation) { entries in
-                entries[id]?.reconcile(with: found, lamports: lamports, at: now)
-                return entries[id] ?? local
-            }
+        let local = reconciled
+        reconciled = try await update(\.codes, from: generation) { entries in
+            entries[id]?.reconcile(with: found, lamports: lamports, at: now)
+            return entries[id] ?? local
         }
         return try reconciled.records.map { record in
             OutstandingRedeemCode(record: record, code: try RedeemCode(
@@ -166,8 +165,7 @@ extension PrivateBalances {
         async let codeNotes = NoteSyncState().syncedToEnd(for: code, rpc: client, indexer: client)
         async let synced = sharedSync(of: account, on: network)
         async let balances = Self.lamports(of: [code.signingAddress], using: client)
-        async let cost = shielded.registrationCost(using: client)
-        let (state, outcome, lamports, registrationCost) = try await (codeNotes, synced, balances, cost)
+        let (state, outcome, lamports) = try await (codeNotes, synced, balances)
         guard !state.hasUnconfirmedNotes else { throw PrivateBalanceError.codeNotReady }
         guard let balance = lamports.first, balance > 0 else { throw PrivateBalanceError.codeRedeemed }
         guard let asset = PrivateAsset.spendable(in: state) else { throw PrivateBalanceError.codeNotReady }
@@ -178,11 +176,12 @@ extension PrivateBalances {
         case .unregistered: true
         case .synced: false
         }
+        async let registrationCost = registers ? shielded.registrationCost(using: client) : 0
         let recipient = try shielded.recipient
         let spend = try await state.spend(state.spendableAmount(of: asset), of: asset, to: .transfer(recipient),
                                           from: code, rpc: client, prover: client)
         let treeFee = try await ShieldedPool.treeFee(of: spend.treeIDs, using: client)
-        let available = try Redemption.availableLamports(of: balance, registrationCost: registers ? registrationCost : 0,
+        let available = try Redemption.availableLamports(of: balance, registrationCost: try await registrationCost,
                                                          treeFee: treeFee)
         let registration = registers ? [try shielded.register(paidBy: code.signingAddress)] : []
         let redemption = try Redemption(instructions: registration + spend.instructions, asset: asset,
