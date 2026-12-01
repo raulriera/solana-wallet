@@ -120,6 +120,13 @@ struct UITestApp {
         }
     }
 
+    func tapRevealing(_ element: XCUIElement, within timeout: TimeInterval, file: StaticString = #filePath,
+                      line: UInt = #line) throws {
+        try waitFor(element, within: timeout, file: file, line: line)
+        reveal(element, swiping: .up)
+        try tap(element, file: file, line: line)
+    }
+
     func frontButton(_ label: String, file: StaticString = #filePath, line: UInt = #line) throws -> XCUIElement {
         try XCTUnwrap(app.buttons.matching(identifier: label).allElementsBoundByIndex.first(where: \.isHittable),
                       "No tappable \(label) button", file: file, line: line)

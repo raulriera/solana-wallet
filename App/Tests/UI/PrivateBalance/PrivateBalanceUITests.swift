@@ -46,33 +46,31 @@ final class PrivateBalanceUITests: XCTestCase {
     func `test Creating a Cash Code and redeeming it into another account moves the SOL`() throws {
         let (app, privateBalance) = try openPrivateBalance()
         defer { app.terminate() }
-        let cashCodes = CashCodesPage(driver: app)
 
         try createCode("0.001", in: app, privateBalance: privateBalance)
-        try cashCodes.copyCode()
-        try cashCodes.close()
+        try privateBalance.copyCode()
+        try privateBalance.closeCode()
         try SettingsPage(driver: app).openAccounts().choose("Account 2")
         try PortfolioPage(driver: app).openReceive()
-        try cashCodes.redeemCopiedCode()
+        try privateBalance.redeemCopiedCode()
 
-        try cashCodes.expectResult("Code Redeemed")
+        try privateBalance.expectResult("Code Redeemed")
     }
 
     @objc(testCreatingAndCancellingACashCodeReturnsItAndReturnError:)
     func `test Creating and cancelling a Cash Code returns it`() throws {
         let (app, privateBalance) = try openPrivateBalance()
         defer { app.terminate() }
-        let cashCodes = CashCodesPage(driver: app)
 
         try createCode("0.001", in: app, privateBalance: privateBalance)
-        try cashCodes.cancelCode()
+        try privateBalance.cancelCode()
 
-        try cashCodes.expectResult("Code Cancelled")
+        try privateBalance.expectResult("Code Cancelled")
     }
 
     private func createCode(_ amount: String, in app: UITestApp, privateBalance: PrivateBalancePage) throws {
         try privateBalance.startMove("Send Privately")
-        try CashCodesPage(driver: app).startCode()
+        try privateBalance.startCode()
         try PaymentsPage(driver: app).enterAmount(amount)
         try privateBalance.review()
         try privateBalance.approve("Create Cash Code")
