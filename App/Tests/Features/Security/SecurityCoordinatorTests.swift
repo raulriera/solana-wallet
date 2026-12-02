@@ -123,8 +123,7 @@ struct SecurityCoordinatorTests {
         SecurityCoordinator(services: SecurityServices(
             recovery: RecoveryReveal(store: recovery),
             owner: owner,
-            reset: AppReset(storage: storage),
-            pasteboard: NoPasteboard()
+            reset: AppReset(storage: storage)
         ))
     }
 }

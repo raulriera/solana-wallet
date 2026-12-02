@@ -27,6 +27,9 @@ public struct RecoveryPhrase: Sendable, Redacted {
 
     public let words: [String]
 
+    /// The words in order, separated by single spaces.
+    public var text: String { words.joined(separator: " ") }
+
     /// Creates a recovery phrase by validating and normalizing its words.
     ///
     /// - Parameter phrase: The recovery words separated by whitespace.

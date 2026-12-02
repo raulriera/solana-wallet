@@ -3,7 +3,7 @@ import Wallet
 
 /// Shows a wallet's recovery backup, or explains that it isn't on this device.
 struct RecoveryBackupScreen: View {
-    @Environment(\.canDisplayRecovery) private var canDisplayRecovery
+    @Environment(\.canDisplaySensitiveContent) private var canDisplaySensitiveContent
     let display: RecoveryDisplay
     let coordinator: SecurityCoordinator
 
@@ -14,7 +14,8 @@ struct RecoveryBackupScreen: View {
                 Form {
                     Section {
                         RecoveryWords(phrase: backup.phrase)
-                        CopyWordsButton(phrase: backup.phrase, pasteboard: coordinator.pasteboard)
+                        CopyButton(LocalizedStringResource("Copy Words", comment: "Button that copies the recovery words."),
+                                   text: backup.phrase.text, isSensitive: true)
                     } header: {
                         Text("Recovery Words")
                     } footer: {
@@ -24,8 +25,8 @@ struct RecoveryBackupScreen: View {
                     Section {
                         if !backup.passphrase.isEmpty {
                             LabeledContent("BIP-39 Passphrase") {
-                                (canDisplayRecovery ? Text(backup.passphrase, format: .passphrase) : Text("Hidden"))
-                                    .accessibilityLabel(canDisplayRecovery ? Text(backup.passphrase, format: .spokenPassphrase) : Text("Hidden"))
+                                (canDisplaySensitiveContent ? Text(backup.passphrase, format: .passphrase) : Text("Hidden"))
+                                    .accessibilityLabel(canDisplaySensitiveContent ? Text(backup.passphrase, format: .spokenPassphrase) : Text("Hidden"))
                                     .privacySensitive()
                             }
                         }

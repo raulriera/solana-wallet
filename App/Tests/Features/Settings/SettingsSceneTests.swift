@@ -80,8 +80,7 @@ struct SettingsSceneTests {
         SecurityCoordinator(services: SecurityServices(
             recovery: RecoveryReveal(store: SecurityRecoveryStore()),
             owner: TestOwner(),
-            reset: AppReset(storage: ResetStorage()),
-            pasteboard: NoPasteboard()
+            reset: AppReset(storage: ResetStorage())
         ))
     }
 }

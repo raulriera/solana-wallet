@@ -9,7 +9,6 @@ struct OnboardingScene: View {
     @State private var coordinator: any OnboardingCoordinating
     @State private var rpcCoordinator: RPCCoordinator
     @Binding var account: Account?
-    let pasteboard: any RecoveryCopying
 
     /// Creates an onboarding scene.
     ///
@@ -17,13 +16,10 @@ struct OnboardingScene: View {
     ///   - account: The account that the window shows.
     ///   - coordinator: The onboarding coordinator.
     ///   - rpcCoordinator: The RPC provider coordinator.
-    ///   - pasteboard: The pasteboard that copies recovery words.
-    init(account: Binding<Account?>, coordinator: any OnboardingCoordinating, rpcCoordinator: RPCCoordinator,
-         pasteboard: any RecoveryCopying) {
+    init(account: Binding<Account?>, coordinator: any OnboardingCoordinating, rpcCoordinator: RPCCoordinator) {
         _account = account
         self.coordinator = coordinator
         self.rpcCoordinator = rpcCoordinator
-        self.pasteboard = pasteboard
         let walletImport = ImportWalletModel(coordinator: coordinator)
         self.walletImport = walletImport
         walletSetup = WalletSetupModel(coordinator: coordinator, rpcCoordinator: rpcCoordinator)
@@ -47,7 +43,6 @@ struct OnboardingScene: View {
                         case .recovery:
                             RecoveryPhraseScreen(initialPhrase: coordinator.recovery?.phrase,
                                                  isSaved: coordinator.account != nil,
-                                                 pasteboard: pasteboard,
                                                  continueSetup: walletSetup.save)
                         case .importWallet:
                             if let presentationID = walletImport.presentationID {

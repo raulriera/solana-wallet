@@ -6,7 +6,6 @@ struct RecoveryPhraseScreen: View {
     @State private var isConfirmingBackup = false
     @State private var phrase: RecoveryPhrase?
     let isSaved: Bool
-    let pasteboard: any RecoveryCopying
     let continueSetup: () -> Void
 
     /// Creates a recovery phrase screen.
@@ -14,13 +13,10 @@ struct RecoveryPhraseScreen: View {
     /// - Parameters:
     ///   - initialPhrase: The words that the screen shows.
     ///   - isSaved: Whether the wallet is saved.
-    ///   - pasteboard: The pasteboard that copies the words.
     ///   - continueSetup: The action that saves the wallet.
-    init(initialPhrase: RecoveryPhrase?, isSaved: Bool, pasteboard: any RecoveryCopying,
-         continueSetup: @escaping () -> Void) {
+    init(initialPhrase: RecoveryPhrase?, isSaved: Bool, continueSetup: @escaping () -> Void) {
         _phrase = State(initialValue: initialPhrase)
         self.isSaved = isSaved
-        self.pasteboard = pasteboard
         self.continueSetup = continueSetup
     }
 
@@ -37,9 +33,9 @@ struct RecoveryPhraseScreen: View {
             Section {
                 if let phrase {
                     RecoveryWords(phrase: phrase)
+                    CopyButton(LocalizedStringResource("Copy Words", comment: "Button that copies the recovery words."),
+                               text: phrase.text, isSensitive: true)
                 }
-
-                CopyWordsButton(phrase: phrase, pasteboard: pasteboard)
             } header: {
                 Text("Recovery Words")
             } footer: {

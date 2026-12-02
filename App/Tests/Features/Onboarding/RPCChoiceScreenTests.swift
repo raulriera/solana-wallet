@@ -18,8 +18,7 @@ struct RPCChoiceScreenTests {
                                                 wallet: Wallet(), recovery: recovery, accounts: accounts)
         let window = OpenedAccount()
         let scene = OnboardingScene(account: Bindable(window).account, coordinator: coordinator,
-                                    rpcCoordinator: rpcCoordinator,
-                                    pasteboard: NoPasteboard())
+                                    rpcCoordinator: rpcCoordinator)
         let hosted = try HostedWindow(scene.environment(rpcStore))
         defer { hosted.close() }
         try #require(try await hosted.appears())

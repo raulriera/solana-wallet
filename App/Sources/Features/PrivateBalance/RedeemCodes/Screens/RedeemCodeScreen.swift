@@ -40,7 +40,8 @@ struct RedeemCodeScreen: View {
                     FullAddress(text: text)
                     Group {
                         ShareLink(item: text)
-                        CopyButton(text: text)
+                        CopyButton(LocalizedStringResource("Copy", comment: "Button that copies the text beside it."),
+                                   text: text, isSensitive: false)
                     }
                     .lineLimit(1)
                 } header: {

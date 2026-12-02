@@ -17,7 +17,7 @@ struct OnboardingSavedWalletTests {
                                                 accounts: accounts)
         let window = OpenedAccount()
         let scene = OnboardingScene(account: Bindable(window).account, coordinator: coordinator,
-                                    rpcCoordinator: .inMemory(rpcStore), pasteboard: NoPasteboard())
+                                    rpcCoordinator: .inMemory(rpcStore))
         let hosted = try HostedWindow(scene.environment(rpcStore))
         defer { hosted.close() }
         try #require(try await hosted.appears())

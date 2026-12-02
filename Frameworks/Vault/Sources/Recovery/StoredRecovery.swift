@@ -15,7 +15,7 @@ struct StoredRecovery: Codable, Redacted {
     /// - Throws: ``KeychainStoreError/invalidRecovery`` if encoding fails.
     static func encode(_ recovery: Recovery) throws -> Data {
         let stored = StoredRecovery(
-            version: 1, phrase: recovery.phrase.words.joined(separator: " "),
+            version: 1, phrase: recovery.phrase.text,
             passphrase: recovery.passphrase
         )
         do { return try JSONEncoder().encode(stored) }

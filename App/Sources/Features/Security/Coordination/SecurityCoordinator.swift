@@ -18,8 +18,6 @@ final class SecurityCoordinator {
     @ObservationIgnored private var request: Request?
     private let services: SecurityServices
 
-    var pasteboard: any RecoveryCopying { services.pasteboard }
-
     /// A step that waits for authentication or storage.
     private enum Request {
         case showRecovery(Account)

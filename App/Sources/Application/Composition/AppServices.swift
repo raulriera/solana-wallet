@@ -17,7 +17,6 @@ struct AppServices {
     let customRPCConnection: any ProviderConnecting<CustomRPCError>
     let customPriceConnection: any ProviderConnecting<CustomPriceError>
     let artworkColors: any ArtworkColorProviding = ArtworkColors()
-    let recoveryPasteboard: any RecoveryCopying
     let privateBalances: any PrivateBalancing
     let privateBalanceStore: PrivateBalanceStore
     let security: SecurityServices
@@ -107,7 +106,6 @@ struct AppServices {
         let accounts = AccountStore.file(in: .persistentDirectory.appending(path: "Accounts", directoryHint: .isDirectory))
         accountStore = AccountStore(storage: accounts, cleanup: RecoveryCleanup(accounts: accounts, recovery: recovery,
                                                                                 privateBalances: privateBalances))
-        recoveryPasteboard = RecoveryPasteboard()
         security = SecurityServices(
             recovery: RecoveryReveal(store: recovery),
             owner: DeviceOwnerAuthentication(),
@@ -115,8 +113,7 @@ struct AppServices {
                             directories: directories, appearance: appearance.appearance,
                             stores: [contactStore, recentPaymentStore, transactionStore, currencyStore, rpcStore,
                                      priceStore, portfolios, privateBalanceStore],
-                            accounts: accountStore),
-            pasteboard: recoveryPasteboard
+                            accounts: accountStore)
         )
     }
 
