@@ -12,7 +12,7 @@ struct RecoveryPhraseTests {
         let generated = try wallet.recoveryPhrase(wordCount: count)
         let imported = try RecoveryPhrase(vector.phrase)
 
-        #expect(generated.words.joined(separator: " ") == vector.phrase)
+        #expect(generated.text == vector.phrase)
         #expect(imported.words == generated.words)
     }
 

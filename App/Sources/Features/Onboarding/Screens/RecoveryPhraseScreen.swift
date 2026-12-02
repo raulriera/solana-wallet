@@ -3,6 +3,7 @@ import Wallet
 
 /// Shows a new recovery phrase for backup.
 struct RecoveryPhraseScreen: View {
+    @Environment(\.canDisplayRecovery) private var canDisplayRecovery
     @State private var isConfirmingBackup = false
     @State private var phrase: RecoveryPhrase?
     let isSaved: Bool
@@ -37,9 +38,9 @@ struct RecoveryPhraseScreen: View {
             Section {
                 if let phrase {
                     RecoveryWords(phrase: phrase)
+                    CopyButton("Copy Words", text: phrase.text, isSensitive: true)
+                        .disabled(!canDisplayRecovery)
                 }
-
-                CopyWordsButton(phrase: phrase, pasteboard: pasteboard)
             } header: {
                 Text("Recovery Words")
             } footer: {

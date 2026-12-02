@@ -14,7 +14,8 @@ struct RecoveryBackupScreen: View {
                 Form {
                     Section {
                         RecoveryWords(phrase: backup.phrase)
-                        CopyWordsButton(phrase: backup.phrase, pasteboard: coordinator.pasteboard)
+                        CopyButton("Copy Words", text: backup.phrase.text, isSensitive: true)
+                            .disabled(!canDisplayRecovery)
                     } header: {
                         Text("Recovery Words")
                     } footer: {
