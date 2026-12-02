@@ -1,0 +1,9 @@
+{
+  "id" : "1abdeb50-dd7c-45a1-bf78-c326e5375396",
+  "targets" : [
+    {
+      "id" : "317ddd32-15b0-4ce8-85bf-80fd8d674217",
+      "name" : "Pubkey"
+    }
+  ]
+}
