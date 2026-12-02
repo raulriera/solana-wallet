@@ -19,8 +19,7 @@ struct OnboardingIdentityTests {
                                                 recovery: recovery, accounts: accounts)
         let rpcCoordinator = RPCCoordinator.inMemory(rpcStore)
         let original = OnboardingScene(account: .constant(nil), coordinator: coordinator,
-                                       rpcCoordinator: rpcCoordinator,
-                                       pasteboard: NoPasteboard())
+                                       rpcCoordinator: rpcCoordinator)
         let navigation: OnboardingNavigation = try initialState("_navigation", in: original)
         let submission: ImportWalletModel = try initialState("_walletImport", in: original)
         let rendered = AsyncStream<Int>.makeStream()
@@ -45,8 +44,7 @@ struct OnboardingIdentityTests {
                                                     wallet: Wallet(), recovery: recovery, accounts: accounts)
             hosted.host.rootView = OnboardingIdentityRoot(
                 scene: OnboardingScene(account: .constant(nil), coordinator: replacement,
-                                       rpcCoordinator: rpcCoordinator,
-                                       pasteboard: NoPasteboard()),
+                                       rpcCoordinator: rpcCoordinator),
                 generation: 1, rendered: rendered.continuation, rpcStore: rpcStore)
             try #require(await renders.next() == 1)
             gate.resume()
