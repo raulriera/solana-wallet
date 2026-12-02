@@ -1,82 +1,65 @@
 ---
 name: release
-description: Cut a Pubkey release. Tags the latest origin/main as vX.Y.Z, which starts the Xcode Cloud Release workflow, then drafts the GitHub release after the on-device checks. Use only when the user types /release.
+description: Cut a Pubkey release. Tags the latest origin/main as vX.Y.Z, which starts the Xcode Cloud Release workflow, then drafts the GitHub release after the on-device checks. With dry-run, it runs every check but tags, pushes, and drafts nothing. Use only when the user types /release.
 disable-model-invocation: true
-argument-hint: [major|minor|patch]
-allowed-tools: Bash(git *), Bash(perl *), Bash(xcrun *), Bash(pgrep *), Bash(gh release *), Read, Write, Agent
+argument-hint: [major|minor|patch] [dry-run]
+allowed-tools: Bash(git status --porcelain), Bash(git fetch origin main --tags), Bash(git rev-parse HEAD origin/main), Bash(git describe *), Bash(git log *), Bash(git tag -a v*), Bash(git push origin v*), Bash(xcrun simctl list *), Bash(xcrun simctl spawn *), Bash(xcrun xcresulttool *), Bash(pgrep *), Bash(wc -m *), Bash(gh release create v*), Read, Write, Agent
 ---
 
 # Release
 
-A release is an annotated `vX.Y.Z` tag on `origin/main`. Pushing it starts the Xcode Cloud **Release** workflow: `ci_scripts/ci_post_clone.sh` sets `MARKETING_VERSION` from the tag, the archive uploads to App Store Connect, and `ci_scripts/ci_post_xcodebuild.sh` copies the tag message to TestFlight's What to Test. The repository keeps `MARKETING_VERSION = 0.0.0` and never gets a version commit.
+A release is an annotated `vX.Y.Z` tag on `origin/main`. Pushing it starts Xcode Cloud's Release workflow, which takes the version from the tag name and TestFlight's What to Test from the tag message.
+
+With `dry-run` in `$ARGUMENTS`, every step runs through the confirm, and the tag, push, and draft commands are only printed.
 
 ## Pre-flight
 
-- Branch: !`git branch --show-current`
 - Working tree: !`git status --porcelain`
 
 ## Phase 1: Prepare
 
 ### 1. Check the checkout
 
-Stop if the working tree is not empty or the branch is not `main`. Then:
-
 ```bash
-git fetch origin main --tags
-git rev-parse main origin/main
+git fetch origin main --tags && git rev-parse HEAD origin/main && git describe --tags --match 'v[0-9]*' --abbrev=0 HEAD
 ```
 
-Stop if the two commits differ, and ask the user to update `main`. Never pull, reset, or rebase it yourself.
+Stop if the working tree is not empty or the two commits differ, and ask the user to fix it. Never pull, reset, or rebase yourself. In a dry-run, two different commits are a warning, not a stop. The last line is the latest release tag; an error there means no release exists yet.
 
 ### 2. Find the next version
 
-```bash
-git describe --tags --match 'v[0-9]*' --abbrev=0 origin/main
-```
-
-- No tag: the release is `v0.1.0`, whatever the argument.
-- Otherwise, bump the latest tag with `$ARGUMENTS` (default `minor`):
-
-| Argument | Bump | Example |
-|----------|------|---------|
-| `major` | X+1.0.0 | 0.4.1 → 1.0.0 |
-| `minor` (default) | X.Y+1.0 | 0.4.1 → 0.5.0 |
-| `patch` | X.Y.Z+1 | 0.4.1 → 0.4.2 |
-
-Betas stay at 0.x. `major` from 0.x is the 1.0.0 App Store launch.
+- No tag: release `v0.1.0`, skip step 3, and give step 5 the Features section of `README.md`.
+- Otherwise, bump the latest tag by the bump in `$ARGUMENTS` (`major`, `minor` by default, or `patch`) and zero the lower parts: 0.4.1 becomes 1.0.0, 0.5.0, or 0.4.2. Betas stay at 0.x until the 1.0.0 launch.
 
 ### 3. List what ships
 
-Skip this step for the first release. Otherwise:
-
 ```bash
-git log {latest-tag}..origin/main --format='- %s' --no-merges
+git log {latest-tag}..HEAD --format='- %s' --no-merges
 ```
 
 Stop if the list is empty.
 
 ### 4. Run the tests
 
-Use the booted regular iPhone simulator from `xcrun simctl list devices available`, never the iPhone Duo or an iPad. If none or several fit, ask which. Stop if `pgrep -fl 'xcodebuild.*test'` shows another test run.
+Use the booted regular iPhone simulator, as [references/testing.md](../../../references/testing.md) says; if none or several are booted, ask which. Stop if `pgrep -fl 'xcodebuild.*test'` shows another test run. The UI plan needs the setup in [App/Tests/UI/README.md](../../../App/Tests/UI/README.md); stop if `Configuration/Local.xcconfig` is missing.
 
-The UI plan needs `Configuration/Local.xcconfig` with `HELIUS_API_KEY` and `DEVNET_TEST_SEED`, and a funded dev wallet. Stop if the file is missing.
-
-Run each plan once, Unit first. Put the logs and result bundles in your scratchpad directory. Before the UI plan, start this log stream into a scratchpad file, and stop it after the run:
+Before the UI plan, start this log stream into a scratchpad file, and stop it after the run:
 
 ```bash
 xcrun simctl spawn {udid} log stream --style compact --level debug --predicate 'process == "Pubkey" OR subsystem == "com.apple.network" OR subsystem == "com.apple.CFNetwork"'
 ```
 
+Run `Unit` with a 600-second limit, then `UI` with a 1200-second limit, each once, writing to your scratchpad directory:
+
 ```bash
-set -o pipefail; perl -e 'alarm shift; exec @ARGV' 600 xcodebuild test -project Pubkey.xcodeproj -scheme Pubkey -testPlan Unit -parallel-testing-enabled NO -destination 'platform=iOS Simulator,id={udid}' -resultBundlePath {scratchpad}/unit.xcresult 2>&1 | tee {scratchpad}/unit.log | xcsift -f toon -w
-set -o pipefail; perl -e 'alarm shift; exec @ARGV' 1200 xcodebuild test -project Pubkey.xcodeproj -scheme Pubkey -testPlan UI -parallel-testing-enabled NO -destination 'platform=iOS Simulator,id={udid}' -resultBundlePath {scratchpad}/ui.xcresult 2>&1 | tee {scratchpad}/ui.log | xcsift -f toon -w
+rm -rf {scratchpad}/{plan}.xcresult; set -o pipefail; perl -e 'alarm shift; exec @ARGV' {seconds} xcodebuild test -project Pubkey.xcodeproj -scheme Pubkey -testPlan {plan} -parallel-testing-enabled NO -collect-test-diagnostics never -destination 'platform=iOS Simulator,id={udid}' -resultBundlePath {scratchpad}/{plan}.xcresult 2>&1 | tee {scratchpad}/{plan}.log | xcsift -f toon -w
 ```
 
-The Unit plan skips exactly 3 opt-in tests. Any failure, timeout, or other skip stops the release. Report the cause from the log stream and `xcrun xcresulttool get test-results test-details`. Never rerun a failed test. Strip URLs from log lines you print, since they can hold the API key. If `xcodebuild` hangs in `simctl diagnose` after the tests, kill that process.
+Only the opt-in tests that need `BIOMETRIC_TEST_STATE` or `VERIFY_RETAINED_WALLET` may skip. Any failure, timeout, or other skip stops the release: report the cause from the log stream and `xcrun xcresulttool get test-results test-details`, and never rerun. Strip URLs from log lines you print, since they can hold the API key.
 
 ### 5. Write the notes
 
-Use the Agent tool with `model: "haiku"`. Give it the list from step 3, or for the first release the Features section of `README.md`, with this prompt:
+Use the Agent tool with `model: "haiku"`. Give it the list from step 3, or the README Features section, with this prompt:
 
 > Write release notes for testers of Pubkey, a Solana wallet for iPhone and iPad.
 > - First release: a short intro that says what the app does and what to try first.
@@ -86,6 +69,8 @@ Use the Agent tool with `model: "haiku"`. Give it the list from step 3, or for t
 > - If nothing changes for people who use the app, write only: Bug fixes and performance improvements.
 > - At most 4,000 characters. Output only the notes.
 
+Write the notes to a file in your scratchpad directory. If `wc -m < {notes-file}` is over 4,000, ask the agent to shorten them.
+
 ### 6. Confirm
 
 Show this and wait for a yes:
@@ -93,27 +78,27 @@ Show this and wait for a yes:
 ```
 Release v{version}
 Commit: {short-sha} {subject}
-Tests: Unit {count} passed (3 opt-in tests did not run), UI {count} passed
+Tests: Unit {passed} passed, {skipped} opt-in skipped; UI {passed} passed
 
 {notes}
 
 Tag and push v{version}?
 ```
 
-If the user changes the notes, show them again. Without a yes, stop.
+If the user changes the notes or the bump, update the notes file, check its length again, and show this again. Without a yes, stop. In a dry-run, end with `Dry run: nothing is tagged or pushed.` instead of the question, and go on to step 7 without waiting.
 
 ## Phase 2: Push
 
 ### 7. Tag and push
 
-Write the approved notes to a file in your scratchpad directory, then:
+`--cleanup=verbatim` keeps the notes file exactly as approved:
 
 ```bash
-git tag -a v{version} --cleanup=verbatim -F {notes-file} origin/main
+git tag -a v{version} --cleanup=verbatim -F {notes-file} HEAD
 git push origin v{version}
 ```
 
-`--cleanup=verbatim` keeps the notes exactly as approved. The push starts the Release workflow.
+In a dry-run, print these two commands and the Phase 3 command with their real values, run none of them, and stop here.
 
 ## STOP: Dogfood gate
 
@@ -147,10 +132,8 @@ Then tell the user: "Draft saved. Publish it on GitHub when the build is out."
 
 ## Never
 
-- Commit, push, or change `main`, or set `MARKETING_VERSION` in the repository.
-- Tag a commit other than `origin/main`, or tag before the tests pass and the user says yes.
+- Commit anything, or change `main`.
 - Move, delete, or force-push a pushed tag.
-- Commit notes files or a `TestFlight/` folder.
-- Skip the dogfood gate, or draft the GitHub release before the user confirms the checks.
 - Publish the GitHub release.
+- Tag, push, or draft anything in a dry-run.
 - Add AI attribution to the tag, the notes, or the release.

@@ -3,7 +3,5 @@ set -eu
 
 tag="${CI_TAG:?}"
 version="${tag#v}"
-config="$CI_PRIMARY_REPOSITORY_PATH/Configuration/App.xcconfig"
-
-sed -i '' "s/^MARKETING_VERSION = .*/MARKETING_VERSION = $version/" "$config"
-grep -qx "MARKETING_VERSION = $version" "$config"
+printf '%s\n' "$version" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+'
+printf 'MARKETING_VERSION = %s\n' "$version" >> "$CI_PRIMARY_REPOSITORY_PATH/Configuration/App.xcconfig"
