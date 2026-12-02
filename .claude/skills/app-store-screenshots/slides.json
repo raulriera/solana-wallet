@@ -1,0 +1,54 @@
+{
+  "devices": {
+    "iphone": { "size": [1206, 2622] }
+  },
+  "slides": [
+    {
+      "id": "01-keys",
+      "headline": "Your keys stay\non your iPhone.",
+      "subhead": "Not in iCloud. Not in backups.",
+      "layout": "phone",
+      "captures": ["security"],
+      "fade": 0.65
+    },
+    {
+      "id": "02-private-balance",
+      "headline": "Keep your\nbalance private.",
+      "subhead": "Hide amounts from others on the network.",
+      "layout": "phone",
+      "captures": ["private-balance"],
+      "fade": 0.91
+    },
+    {
+      "id": "03-cash-code",
+      "headline": "Send with\na Cash Code.",
+      "subhead": "No address needed.",
+      "layout": "phone",
+      "captures": ["cash-code"]
+    },
+    {
+      "id": "04-themes",
+      "headline": "Make it yours.",
+      "subhead": "Two built-in themes. Or make your own.",
+      "layout": "pair",
+      "captures": ["theme-original", "theme-solana"],
+      "fade": 0.72
+    },
+    {
+      "id": "05-rpc",
+      "headline": "Your RPC.\nYour choice.",
+      "subhead": "Straight to Solana, with no app server.",
+      "layout": "phone",
+      "captures": ["rpc"],
+      "fade": 0.69
+    },
+    {
+      "id": "06-tokens",
+      "headline": "Only the tokens\nyou add.",
+      "subhead": "No airdropped spam.",
+      "layout": "phone",
+      "captures": ["portfolio"],
+      "fade": 0.73
+    }
+  ]
+}

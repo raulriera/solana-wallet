@@ -1,0 +1,84 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; overflow: hidden; }
+  body {
+    position: relative;
+    font-family: -apple-system, "SF Pro Display", system-ui;
+    background:
+      radial-gradient(70% 45% at 50% 78%, rgba(153, 69, 255, .30), rgba(153, 69, 255, 0) 70%),
+      radial-gradient(55% 30% at 78% 100%, rgba(20, 241, 149, .20), rgba(20, 241, 149, 0) 70%),
+      #050507;
+  }
+  .head { position: absolute; left: 0; right: 0; text-align: center; }
+  .headline { color: #fff; font-weight: 700; line-height: 1.02; white-space: pre-line; }
+  .subhead { color: #a1a1aa; font-weight: 500; }
+  .rim {
+    position: absolute;
+    background: linear-gradient(135deg, #8a8a90 0%, #3a3a3e 22%, #1c1c1e 50%, #3a3a3e 78%, #8a8a90 100%);
+    box-shadow: 0 60px 140px rgba(0, 0, 0, .65);
+  }
+  .bezel { background: #050506; }
+  .screen { position: relative; overflow: hidden; }
+  .screen img { display: block; width: 100%; height: 100%; }
+  .island { position: absolute; background: #000; }
+  .fade { position: absolute; left: 0; right: 0; bottom: 0; z-index: 20;
+    background: linear-gradient(180deg, rgba(5, 5, 7, 0) 0%, rgba(5, 5, 7, .85) 55%, rgba(5, 5, 7, 1) 80%); }
+</style>
+</head>
+<body>
+<script>
+  const { width: W, height: H } = window.slide.size;
+  document.body.style.width = W + "px";
+  document.body.style.height = H + "px";
+
+  function element(tag, className, style, parent) {
+    const node = document.createElement(tag);
+    node.className = className;
+    Object.assign(node.style, style);
+    parent.appendChild(node);
+    return node;
+  }
+
+  const rim = 5;
+  function bezelWidth(capture, scale) { return Math.round(capture.width * scale * 0.0197); }
+
+  function device(capture, scale, x, y, rotation, z) {
+    const width = capture.width * scale, height = capture.height * scale;
+    const bezel = bezelWidth(capture, scale);
+    const radius = Math.round(capture.width * scale * 0.1368);
+    const rimNode = element("div", "rim", {
+      left: x + "px", top: y + "px", zIndex: z, padding: rim + "px",
+      borderRadius: radius + bezel + rim + "px", transform: `rotate(${rotation}deg)`
+    }, document.body);
+    const bezelNode = element("div", "bezel", { padding: bezel + "px", borderRadius: radius + bezel + "px" }, rimNode);
+    const screen = element("div", "screen", { width: width + "px", height: height + "px", borderRadius: radius + "px" }, bezelNode);
+    element("img", "", {}, screen).src = capture.url;
+    const islandWidth = capture.width * scale * 0.3134, islandHeight = capture.width * scale * 0.092;
+    element("div", "island", {
+      left: (width - islandWidth) / 2 + "px", top: capture.width * scale * 0.0274 + "px",
+      width: islandWidth + "px", height: islandHeight + "px", borderRadius: islandHeight / 2 + "px"
+    }, screen);
+  }
+
+  const slide = window.slide;
+  const head = element("div", "head", { top: H * 0.0725 + "px", padding: `0 ${W * 0.058}px` }, document.body);
+  element("div", "headline", { fontSize: W * 0.0978 + "px", letterSpacing: W * -0.0029 + "px" }, head).textContent = slide.headline;
+  element("div", "subhead", { fontSize: W * 0.038 + "px", marginTop: W * 0.028 + "px" }, head).textContent = slide.subhead;
+
+  const [first, second] = slide.captures;
+  if (slide.layout === "phone") {
+    const scale = 0.8 * W / first.width;
+    const outer = first.width * scale + 2 * (bezelWidth(first, scale) + rim);
+    device(first, scale, (W - outer) / 2, H * 0.244, 0, 1);
+  } else if (slide.layout === "pair") {
+    const scale = 0.58 * W / first.width;
+    device(first, scale, W * 0.008, H * 0.29, -6, 1);
+    device(second, scale, W * 0.377, H * 0.317, 6, 2);
+  }
+  if (slide.fade != null) element("div", "fade", { top: H * slide.fade + "px" }, document.body);
+</script>
+</body>
+</html>
