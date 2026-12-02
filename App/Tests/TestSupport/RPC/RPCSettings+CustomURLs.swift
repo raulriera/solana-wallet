@@ -1,5 +1,5 @@
 import Foundation
-@testable import widgets
+@testable import Pubkey
 
 extension RPCSettings {
     init(selection: Provider = .solana, customRPCs urls: [URL]) {

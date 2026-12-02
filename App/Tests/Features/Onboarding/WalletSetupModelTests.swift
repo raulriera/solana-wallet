@@ -2,7 +2,7 @@ import Foundation
 import Testing
 import Vault
 import Wallet
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
@@ -192,13 +192,13 @@ struct WalletSetupModelTests {
     @MainActor
     private struct Fixture {
         let recovery: OnboardingRecoveryStore
-        let accounts: StoredValue<[widgets.Account]>
+        let accounts: StoredValue<[Pubkey.Account]>
         let rpcCoordinator: RPCCoordinator
         let coordinator: OnboardingCoordinator
         let setup: WalletSetupModel
 
         init(wallet: any WalletProviding = Wallet(), recoveryGate: Suspension? = nil,
-             accounts: StoredValue<[widgets.Account]> = StoredValue()) {
+             accounts: StoredValue<[Pubkey.Account]> = StoredValue()) {
             recovery = OnboardingRecoveryStore(gate: recoveryGate)
             self.accounts = accounts
             rpcCoordinator = RPCCoordinator.inMemory(.inMemory())

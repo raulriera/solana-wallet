@@ -19,98 +19,98 @@
   "testTargets" : [
     {
       "target" : {
-        "containerPath" : "container:widgets.xcodeproj",
+        "containerPath" : "container:Pubkey.xcodeproj",
         "identifier" : "A70000000000000000000015",
-        "name" : "widgetsTests"
+        "name" : "PubkeyTests"
       }
     },
     {
       "target" : {
-        "containerPath" : "container:widgets.xcodeproj",
+        "containerPath" : "container:Pubkey.xcodeproj",
         "identifier" : "AD0000000000000000000015",
         "name" : "AttestationTests"
       }
     },
     {
       "target" : {
-        "containerPath" : "container:widgets.xcodeproj",
+        "containerPath" : "container:Pubkey.xcodeproj",
         "identifier" : "AE0000000000000000000015",
         "name" : "AlgorithmsTests"
       }
     },
     {
       "target" : {
-        "containerPath" : "container:widgets.xcodeproj",
+        "containerPath" : "container:Pubkey.xcodeproj",
         "identifier" : "A60000000000000000000015",
         "name" : "EncodingTests"
       }
     },
     {
       "target" : {
-        "containerPath" : "container:widgets.xcodeproj",
+        "containerPath" : "container:Pubkey.xcodeproj",
         "identifier" : "A80000000000000000000015",
         "name" : "ModularArithmeticTests"
       }
     },
     {
       "target" : {
-        "containerPath" : "container:widgets.xcodeproj",
+        "containerPath" : "container:Pubkey.xcodeproj",
         "identifier" : "A20000000000000000000015",
         "name" : "PortfolioTests"
       }
     },
     {
       "target" : {
-        "containerPath" : "container:widgets.xcodeproj",
+        "containerPath" : "container:Pubkey.xcodeproj",
         "identifier" : "AB0000000000000000000015",
         "name" : "PrivacyTests"
       }
     },
     {
       "target" : {
-        "containerPath" : "container:widgets.xcodeproj",
+        "containerPath" : "container:Pubkey.xcodeproj",
         "identifier" : "AF0000000000000000000015",
         "name" : "RedactionTests"
       }
     },
     {
       "target" : {
-        "containerPath" : "container:widgets.xcodeproj",
+        "containerPath" : "container:Pubkey.xcodeproj",
         "identifier" : "A10000000000000000000015",
         "name" : "RPCTests"
       }
     },
     {
       "target" : {
-        "containerPath" : "container:widgets.xcodeproj",
+        "containerPath" : "container:Pubkey.xcodeproj",
         "identifier" : "AC0000000000000000000015",
         "name" : "StorageTests"
       }
     },
     {
       "target" : {
-        "containerPath" : "container:widgets.xcodeproj",
+        "containerPath" : "container:Pubkey.xcodeproj",
         "identifier" : "A90000000000000000000015",
         "name" : "ThemesTests"
       }
     },
     {
       "target" : {
-        "containerPath" : "container:widgets.xcodeproj",
+        "containerPath" : "container:Pubkey.xcodeproj",
         "identifier" : "A50000000000000000000015",
         "name" : "TransactionsTests"
       }
     },
     {
       "target" : {
-        "containerPath" : "container:widgets.xcodeproj",
+        "containerPath" : "container:Pubkey.xcodeproj",
         "identifier" : "A40000000000000000000015",
         "name" : "VaultTests"
       }
     },
     {
       "target" : {
-        "containerPath" : "container:widgets.xcodeproj",
+        "containerPath" : "container:Pubkey.xcodeproj",
         "identifier" : "A30000000000000000000015",
         "name" : "WalletTests"
       }

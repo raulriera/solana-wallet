@@ -2,15 +2,15 @@ import Foundation
 import RPC
 import Testing
 import Transactions
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct AccountDeletionModelTests {
     @Test
     func `A deletion removes the account`() async throws {
-        let first = try widgets.Account.fixture(index: 0)
-        let second = try widgets.Account.fixture(index: 1)
+        let first = try Pubkey.Account.fixture(index: 0)
+        let second = try Pubkey.Account.fixture(index: 1)
         let storage = StoredValue([first, second])
         let store = AccountStore.inMemory(storage)
         await store.load()
@@ -27,8 +27,8 @@ struct AccountDeletionModelTests {
 
     @Test
     func `A deletion erases the account's records`() async throws {
-        let first = try widgets.Account.fixture(index: 0)
-        let second = try widgets.Account.fixture(index: 1)
+        let first = try Pubkey.Account.fixture(index: 0)
+        let second = try Pubkey.Account.fixture(index: 1)
         let store = AccountStore.inMemory(StoredValue([first, second]))
         await store.load()
         let pending = StoredValue(Self.records(of: [first, second]))
@@ -44,8 +44,8 @@ struct AccountDeletionModelTests {
 
     @Test
     func `Confirmations while a deletion waits are ignored`() async throws {
-        let first = try widgets.Account.fixture(index: 0)
-        let second = try widgets.Account.fixture(index: 1)
+        let first = try Pubkey.Account.fixture(index: 0)
+        let second = try Pubkey.Account.fixture(index: 1)
         let store = AccountStore.inMemory(StoredValue([first, second]))
         await store.load()
         let model = AccountDeletionModel()
@@ -62,7 +62,7 @@ struct AccountDeletionModelTests {
 
     @Test
     func `A failed deletion explains why and keeps the account and its records`() async throws {
-        let first = try widgets.Account.fixture(index: 0)
+        let first = try Pubkey.Account.fixture(index: 0)
         let store = AccountStore.inMemory(StoredValue([first], failsSaving: true))
         await store.load()
         let pending = StoredValue(Self.records(of: [first]))
@@ -76,7 +76,7 @@ struct AccountDeletionModelTests {
         #expect(await pending.value == Self.records(of: [first]))
     }
 
-    private static func records(of accounts: [widgets.Account]) -> [TransactionRecord] {
+    private static func records(of accounts: [Pubkey.Account]) -> [TransactionRecord] {
         accounts.flatMap { account in
             Network.allCases.map { .fixture(.payment, account: account.id, network: $0) }
         }

@@ -10,7 +10,7 @@ import Vault
 import Wallet
 @testable import Privacy
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 enum PrivateBalanceFixtures {
     static let recoveryID = UUID(uuidString: "2C4B8E7A-3F61-4D0B-9E25-6A7D1C3B5F80")!
@@ -24,7 +24,7 @@ enum PrivateBalanceFixtures {
         SecurityRecoveryStore(records: [recoveryID: try ThrowawayWallet.recovery()])
     }
 
-    static func account(index: UInt32 = 0) async throws -> widgets.Account {
+    static func account(index: UInt32 = 0) async throws -> Pubkey.Account {
         try await ThrowawayWallet.account(index: index, recoveryID: recoveryID)
     }
 
@@ -32,7 +32,7 @@ enum PrivateBalanceFixtures {
         .custom(try #require(URL(string: "https://rpc.example.com")))
     }
 
-    static func keys(for account: widgets.Account) async throws -> PrivateBalanceKeyRecord {
+    static func keys(for account: Pubkey.Account) async throws -> PrivateBalanceKeyRecord {
         let recovery = try ThrowawayWallet.recovery()
         return PrivateBalanceKeyRecord(try await Wallet().privateBalanceKeys(
             using: recovery.phrase, expectedAddress: account.address.value, passphrase: recovery.passphrase,
@@ -50,13 +50,13 @@ enum PrivateBalanceFixtures {
     }
 
     static func preparedDeposit(_ amount: UInt64, of asset: PrivateAsset,
-                                from account: widgets.Account) -> PreparedPrivateTransaction {
+                                from account: Pubkey.Account) -> PreparedPrivateTransaction {
         PreparedPrivateTransaction(instructions: [], account: account, network: .devnet, effect: .deposit(amount, of: asset),
                                    registers: false, authorities: [.account(account)])
     }
 
     @MainActor
-    static func pendingDeposit(of account: widgets.Account, responses: HTTPResponses = HTTPResponses.privateNotes(),
+    static func pendingDeposit(of account: Pubkey.Account, responses: HTTPResponses = HTTPResponses.privateNotes(),
                                transactions: TransactionStore = .unused, clock: ManualClock = ManualClock())
         async throws -> (store: PrivateBalanceStore, notes: StoredValue<PrivateBalances.Notes>) {
         let keys = StoredValue([account.address.value: try await keys(for: account)])
@@ -79,7 +79,7 @@ enum PrivateBalanceFixtures {
     }
 
     @MainActor
-    static func store(holding balance: Balance, of account: widgets.Account,
+    static func store(holding balance: Balance, of account: Pubkey.Account,
                       transactions: TransactionStore = .unused) async throws -> PrivateBalanceStore {
         let record = try await keys(for: account)
         let keys = StoredValue([account.address.value: record])
@@ -98,13 +98,13 @@ enum PrivateBalanceFixtures {
     }
 
     @MainActor
-    static func read(_ account: widgets.Account, in store: PrivateBalanceStore) async throws -> WalletPrivateBalance {
+    static func read(_ account: Pubkey.Account, in store: PrivateBalanceStore) async throws -> WalletPrivateBalance {
         await store.refresh(account, on: .devnet)
         return try #require(store.balance(for: account, on: .devnet))
     }
 
     @MainActor
-    static func status(of account: widgets.Account, in store: PrivateBalanceStore,
+    static func status(of account: Pubkey.Account, in store: PrivateBalanceStore,
                        becomes status: PrivateBalanceStatus) async throws {
         for await read in Observations({ store.balance(for: account, on: .devnet)?.status }) where read == status {
             return

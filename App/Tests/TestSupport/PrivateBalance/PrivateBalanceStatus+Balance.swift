@@ -1,5 +1,5 @@
 import Privacy
-@testable import widgets
+@testable import Pubkey
 
 extension PrivateBalanceStatus {
     static func balance(available: UInt64, pending: UInt64, of asset: PrivateAsset) -> PrivateBalanceStatus {

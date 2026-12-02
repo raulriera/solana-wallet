@@ -32,10 +32,10 @@ struct AppServices {
 
     /// Creates the production services.
     init() {
-        let recoveryService = "com.raulriera.widgets.recovery"
-        let rpcService = "com.raulriera.widgets.rpc"
-        let priceService = "com.raulriera.widgets.price"
-        let privateBalanceService = "com.raulriera.widgets.private-balance"
+        let recoveryService = "com.raulriera.pubkey.recovery"
+        let rpcService = "com.raulriera.pubkey.rpc"
+        let priceService = "com.raulriera.pubkey.price"
+        let privateBalanceService = "com.raulriera.pubkey.private-balance"
         let directories: [URL] = [.persistentDirectory, .ephemeralDirectory]
         #if DEBUG && targetEnvironment(simulator)
         do { try UITestReset.runIfRequested(keychainServices: [recoveryService, rpcService, priceService,

@@ -4,7 +4,7 @@ import Privacy
 import Testing
 import Transactions
 import Wallet
-@testable import widgets
+@testable import Pubkey
 
 struct RedemptionTests {
     @Test(arguments: [

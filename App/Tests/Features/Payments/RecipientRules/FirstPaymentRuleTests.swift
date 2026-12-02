@@ -1,6 +1,6 @@
 import Testing
 import Transactions
-@testable import widgets
+@testable import Pubkey
 
 struct FirstPaymentRuleTests {
     private static let paid = try! Address("6d8tEyrqPqVbEr6Jpuc7BEyYekeMUTyzHEwdmcAYEmtK")

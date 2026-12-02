@@ -5,7 +5,7 @@ import Testing
 import Transactions
 @testable import Portfolio
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
@@ -212,7 +212,7 @@ struct PortfolioStoreTests {
         FileTokenListStore(directory: directory.appendingPathComponent("TokenLists"))
     }
 
-    private static func observe(_ account: widgets.Account, on network: Network, of portfolios: PortfolioStore,
+    private static func observe(_ account: Pubkey.Account, on network: Network, of portfolios: PortfolioStore,
                                 through service: PortfolioChanges) async -> Task<Void, Never> {
         var observed = service.observedOwners.makeAsyncIterator()
         let viewing = Task { await portfolios.observe(account, on: network) }

@@ -6,7 +6,7 @@ import Testing
 import Transactions
 import Vault
 import Wallet
-@testable import widgets
+@testable import Pubkey
 
 struct AuthorityCoordinationTests {
     private static let rateLimit = RPCError.http(statusCode: 429, retryAfter: "3")

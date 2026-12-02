@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import widgets
+@testable import Pubkey
 
 struct PendingRedeemCodeTests {
     private static let created = Date(timeIntervalSince1970: 1_000_000)

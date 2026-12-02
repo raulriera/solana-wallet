@@ -1,6 +1,6 @@
 import Algorithms
 import Testing
-@testable import widgets
+@testable import Pubkey
 
 struct AsyncSequenceChangesTests {
     @Test(arguments: [

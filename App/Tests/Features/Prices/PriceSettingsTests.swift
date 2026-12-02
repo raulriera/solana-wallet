@@ -1,7 +1,7 @@
 import Foundation
 import Storage
 import Testing
-@testable import widgets
+@testable import Pubkey
 
 struct PriceSettingsTests {
     @Test

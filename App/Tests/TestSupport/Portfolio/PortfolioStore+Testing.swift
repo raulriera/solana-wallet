@@ -1,5 +1,5 @@
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 extension PortfolioStore {
     static func serving(_ service: Service) -> PortfolioStore {

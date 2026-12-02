@@ -2,7 +2,7 @@ import Foundation
 import Testing
 import Transactions
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 actor HTTPResponses: HTTPTransport {
     typealias Responder = @Sendable (URLRequest) throws -> String

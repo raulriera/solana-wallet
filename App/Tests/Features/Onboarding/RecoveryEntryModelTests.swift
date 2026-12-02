@@ -1,6 +1,6 @@
 import Testing
 import Wallet
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 struct RecoveryEntryModelTests {

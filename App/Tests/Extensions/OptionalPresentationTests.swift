@@ -1,5 +1,5 @@
 import Testing
-@testable import widgets
+@testable import Pubkey
 
 struct OptionalPresentationTests {
     @Test

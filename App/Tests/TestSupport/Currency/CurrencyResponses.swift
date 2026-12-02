@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 enum CurrencyResponses {
     static let pricePath = "/price/v3"

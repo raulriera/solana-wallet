@@ -3,7 +3,7 @@ import Testing
 import Transactions
 import Wallet
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 @Suite(.serialized)
 struct SubmissionTests {

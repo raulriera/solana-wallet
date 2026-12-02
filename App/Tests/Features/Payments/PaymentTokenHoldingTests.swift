@@ -2,7 +2,7 @@ import Foundation
 import Portfolio
 import Testing
 import Transactions
-@testable import widgets
+@testable import Pubkey
 
 struct PaymentTokenHoldingTests {
     nonisolated private static let dollars = Valuation(pricePerUnit: 2, total: nil, currency: "USD")

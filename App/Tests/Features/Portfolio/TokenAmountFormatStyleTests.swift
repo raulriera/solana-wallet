@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 import Transactions
-@testable import widgets
+@testable import Pubkey
 
 struct TokenAmountFormatStyleTests {
     @Test(arguments: [

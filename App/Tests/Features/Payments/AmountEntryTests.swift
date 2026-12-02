@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import widgets
+@testable import Pubkey
 
 struct AmountEntryTests {
     private static func type(_ keys: [KeypadKey], fractionDigits: Int = 2) -> (entry: AmountEntry, accepted: Bool) {

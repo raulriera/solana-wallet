@@ -1,25 +1,25 @@
 import RPC
 import Testing
-@testable import widgets
+@testable import Pubkey
 
 struct ResetPrivateBalances: PrivateBalancing {
     let storage: ResetStorage
 
-    func enable(_ account: widgets.Account, on network: Network) async throws {
+    func enable(_ account: Pubkey.Account, on network: Network) async throws {
         Issue.record("A reset must not turn on private balances.")
     }
 
-    func refresh(_ account: widgets.Account, on network: Network) async throws -> PrivateBalanceStatus {
+    func refresh(_ account: Pubkey.Account, on network: Network) async throws -> PrivateBalanceStatus {
         Issue.record("A reset must not refresh private balances.")
         return .off(isRegistered: false)
     }
 
-    func savedStatus(of account: widgets.Account, on network: Network) async throws -> PrivateBalanceStatus? {
+    func savedStatus(of account: Pubkey.Account, on network: Network) async throws -> PrivateBalanceStatus? {
         Issue.record("A reset must not read saved private balances.")
         return nil
     }
 
-    func prepare(_ request: PrivateTransactionRequest, from account: widgets.Account, on network: Network) async throws
+    func prepare(_ request: PrivateTransactionRequest, from account: Pubkey.Account, on network: Network) async throws
         -> PreparedPrivateTransaction {
         Issue.record("A reset must not prepare private transactions.")
         throw CancellationError()
@@ -31,12 +31,12 @@ struct ResetPrivateBalances: PrivateBalancing {
         return .off(isRegistered: false)
     }
 
-    func outstandingCodes(of account: widgets.Account, on network: Network) async throws -> [OutstandingRedeemCode] {
+    func outstandingCodes(of account: Pubkey.Account, on network: Network) async throws -> [OutstandingRedeemCode] {
         Issue.record("A reset must not list redeem codes.")
         return []
     }
 
-    func codeChanges(of account: widgets.Account, on network: Network) async throws
+    func codeChanges(of account: Pubkey.Account, on network: Network) async throws
         -> AsyncThrowingStream<UInt64, any Error> {
         Issue.record("A reset must not watch redeem codes.")
         throw CancellationError()

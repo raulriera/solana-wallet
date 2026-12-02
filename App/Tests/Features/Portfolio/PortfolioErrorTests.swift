@@ -4,7 +4,7 @@ import RPC
 import Storage
 import Testing
 @testable import Portfolio
-@testable import widgets
+@testable import Pubkey
 
 struct PortfolioErrorTests {
     @Test(arguments: [

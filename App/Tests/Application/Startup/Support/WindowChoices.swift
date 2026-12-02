@@ -1,6 +1,6 @@
 import Observation
 import RPC
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 @Observable

@@ -1,7 +1,7 @@
 import Privacy
 import Testing
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 actor CodeChangeBalances: PrivateBalancing {
     private let status: PrivateBalanceStatus
@@ -18,31 +18,31 @@ actor CodeChangeBalances: PrivateBalancing {
         self.codeReadError = codeReadError
     }
 
-    func refresh(_ account: widgets.Account, on network: Network) async throws -> PrivateBalanceStatus {
+    func refresh(_ account: Pubkey.Account, on network: Network) async throws -> PrivateBalanceStatus {
         status
     }
 
-    func outstandingCodes(of account: widgets.Account, on network: Network) async throws -> [OutstandingRedeemCode] {
+    func outstandingCodes(of account: Pubkey.Account, on network: Network) async throws -> [OutstandingRedeemCode] {
         codeReadCount += 1
         if let codeReadError { throw codeReadError }
         return codeReads.count > 1 ? codeReads.removeFirst() : codeReads[0]
     }
 
-    func codeChanges(of account: widgets.Account, on network: Network) async throws
+    func codeChanges(of account: Pubkey.Account, on network: Network) async throws
         -> AsyncThrowingStream<UInt64, any Error> {
         changes
     }
 
-    func enable(_ account: widgets.Account, on network: Network) async throws {
+    func enable(_ account: Pubkey.Account, on network: Network) async throws {
         Issue.record("Watching codes must not turn on private balances.")
     }
 
-    func savedStatus(of account: widgets.Account, on network: Network) async throws -> PrivateBalanceStatus? {
+    func savedStatus(of account: Pubkey.Account, on network: Network) async throws -> PrivateBalanceStatus? {
         Issue.record("Watching codes must not read saved private balances.")
         return nil
     }
 
-    func prepare(_ request: PrivateTransactionRequest, from account: widgets.Account, on network: Network) async throws
+    func prepare(_ request: PrivateTransactionRequest, from account: Pubkey.Account, on network: Network) async throws
         -> PreparedPrivateTransaction {
         Issue.record("Watching codes must not prepare private transactions.")
         throw CancellationError()

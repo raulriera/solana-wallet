@@ -1,6 +1,6 @@
 import Observation
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 extension TransactionStore {
     static func inMemory(_ pending: StoredValue<[TransactionRecord]> = StoredValue(),

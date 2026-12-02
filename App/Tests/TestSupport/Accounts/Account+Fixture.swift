@@ -2,12 +2,12 @@ import Encoding
 import Foundation
 import Transactions
 import Wallet
-@testable import widgets
+@testable import Pubkey
 
-extension widgets.Account {
+extension Pubkey.Account {
     static let fixtureRecoveryID = UUID()
 
-    static func fixture(index: UInt8, recoveryID: UUID = fixtureRecoveryID) throws -> widgets.Account {
+    static func fixture(index: UInt8, recoveryID: UUID = fixtureRecoveryID) throws -> Pubkey.Account {
         Account(id: UUID(), recoveryID: recoveryID,
             address: try Address(Base58.encode(Array(repeating: index, count: 32))), path: .solana(account: UInt32(index)))
     }

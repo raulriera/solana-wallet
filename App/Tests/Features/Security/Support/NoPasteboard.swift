@@ -1,5 +1,5 @@
 import Wallet
-@testable import widgets
+@testable import Pubkey
 
 nonisolated struct NoPasteboard: RecoveryCopying {
     let lifetime: Duration = .seconds(60)

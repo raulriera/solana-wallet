@@ -1,5 +1,5 @@
 import Foundation
-@testable import widgets
+@testable import Pubkey
 
 extension RPCCoordinator {
     static func inMemory(_ rpcStore: RPCStore) -> RPCCoordinator {

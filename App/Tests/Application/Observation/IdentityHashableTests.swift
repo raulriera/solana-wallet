@@ -1,5 +1,5 @@
 import Testing
-@testable import widgets
+@testable import Pubkey
 
 struct IdentityHashableTests {
     private final class Box: IdentityHashable {}

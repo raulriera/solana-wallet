@@ -1,6 +1,6 @@
 import Testing
 import Transactions
-@testable import widgets
+@testable import Pubkey
 
 struct ProgramAddressRuleTests {
     @Test(arguments: [

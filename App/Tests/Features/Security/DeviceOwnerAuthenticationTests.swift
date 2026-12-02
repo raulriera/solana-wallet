@@ -2,7 +2,7 @@ import Foundation
 import LocalAuthentication
 import Synchronization
 import Testing
-@testable import widgets
+@testable import Pubkey
 
 @Suite(.timeLimit(.minutes(1)))
 struct DeviceOwnerAuthenticationTests {

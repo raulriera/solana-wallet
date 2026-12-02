@@ -4,7 +4,7 @@ import RPC
 import Storage
 import Testing
 import Wallet
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
@@ -33,9 +33,9 @@ struct ContactsModelTests {
     }
 
     @Test func `The other saved accounts are listed`() async throws {
-        let main = widgets.Account(id: UUID(), recoveryID: ContactsFixtures.wallet, address: ContactsFixtures.sending,
+        let main = Pubkey.Account(id: UUID(), recoveryID: ContactsFixtures.wallet, address: ContactsFixtures.sending,
                                    path: .solana)
-        let savings = widgets.Account(id: UUID(), recoveryID: ContactsFixtures.wallet, address: ContactsFixtures.savings,
+        let savings = Pubkey.Account(id: UUID(), recoveryID: ContactsFixtures.wallet, address: ContactsFixtures.savings,
                                       path: try DerivationPath("m/44'/501'/1'/0'"))
         let addressBook = StoredValue<AddressBook>()
         var tab = ContactsTab(store: ContactsFixtures.store(addressBook), recents: ContactsFixtures.recents(StoredValue()),
@@ -57,7 +57,7 @@ struct ContactsModelTests {
     }
 
     @Test func `A new account in the wallet is listed at once`() async {
-        let added = widgets.Account(id: UUID(), recoveryID: ContactsFixtures.wallet, address: ContactsFixtures.stranger,
+        let added = Pubkey.Account(id: UUID(), recoveryID: ContactsFixtures.wallet, address: ContactsFixtures.stranger,
                                     path: .solana(account: 2), customName: "Travel")
         var tab = await ContactsFixtures.tab()
 

@@ -1,6 +1,6 @@
 import Foundation
 import Themes
-@testable import widgets
+@testable import Pubkey
 
 nonisolated struct CatalogFixture {
     let root: URL

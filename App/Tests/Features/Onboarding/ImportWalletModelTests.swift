@@ -3,7 +3,7 @@ import RPC
 import Testing
 import Vault
 import Wallet
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
@@ -41,7 +41,7 @@ struct ImportWalletModelTests {
     func `Persistence retry keeps the draft identity and skips committed recovery`() async throws {
         let http = HTTPResponses.discovery(fundedOffsets: [1])
         let recovery = OnboardingRecoveryStore()
-        let storage = StoredValue<[widgets.Account]>(failsSaving: true)
+        let storage = StoredValue<[Pubkey.Account]>(failsSaving: true)
         let coordinator = OnboardingCoordinator(discovery: AccountDiscovery(rpc: http.client), wallet: Wallet(), recovery: recovery, accounts: .inMemory(storage))
         let submission = ImportWalletModel(coordinator: coordinator)
         submission.present()
@@ -67,7 +67,7 @@ struct ImportWalletModelTests {
     @Test(arguments: ["trezor", " TREZOR "])
     func `Changed input starts a new import while retaining previously saved recovery`(passphrase: String) async throws {
         let recovery = OnboardingRecoveryStore()
-        let storage = StoredValue<[widgets.Account]>(failsSaving: true)
+        let storage = StoredValue<[Pubkey.Account]>(failsSaving: true)
         let coordinator = OnboardingCoordinator(discovery: AccountDiscovery(rpc: HTTPResponses.discovery().client), wallet: Wallet(), recovery: recovery, accounts: .inMemory(storage))
         let submission = ImportWalletModel(coordinator: coordinator)
         submission.present()

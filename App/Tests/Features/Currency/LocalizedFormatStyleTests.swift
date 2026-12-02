@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import widgets
+@testable import Pubkey
 
 struct LocalizedFormatStyleTests {
     @Test func `A caller that knows only the format style protocol replaces the locale`() {

@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 struct TransactionOutcomeExplorerTests {
     @Test(arguments: [

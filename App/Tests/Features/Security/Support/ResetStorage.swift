@@ -2,7 +2,7 @@ import Foundation
 import RPC
 import Testing
 import Vault
-@testable import widgets
+@testable import Pubkey
 
 actor ResetStorage: RecoveryStoring {
     nonisolated enum Step: String, Sendable, CaseIterable { case recovery, privateBalances, contacts, transactions, currency, key, settings, prices, appearance, accounts }
@@ -33,7 +33,7 @@ actor ResetStorage: RecoveryStoring {
     }
 
     @MainActor var accounts: AccountStore {
-        AccountStore(storage: ResetValue<[widgets.Account]>(storage: self, step: .accounts),
+        AccountStore(storage: ResetValue<[Pubkey.Account]>(storage: self, step: .accounts),
                      cleanup: StartupRecoveryCleanup())
     }
 

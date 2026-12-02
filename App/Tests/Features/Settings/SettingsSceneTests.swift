@@ -4,7 +4,7 @@ import Storage
 import SwiftUI
 import Testing
 import Themes
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 @Suite(.timeLimit(.minutes(1)))

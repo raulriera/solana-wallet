@@ -4,7 +4,7 @@ import Testing
 import Transactions
 import Wallet
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
@@ -66,7 +66,7 @@ struct RedeemCodeProposalTests {
                                                 recovery: SecurityRecoveryStore(readError: CancellationError()),
                                                 responses: HTTPResponses.privateNotes())
 
-        await #expect(throws: widgets.PrivateBalanceError.turnedOff) {
+        await #expect(throws: Pubkey.PrivateBalanceError.turnedOff) {
             try await RedeemCodeProposal(source: .code(try RedeemCode(secret: secret, network: .devnet)),
                                          balances: balances)
                 .prepare(from: account, on: .devnet)

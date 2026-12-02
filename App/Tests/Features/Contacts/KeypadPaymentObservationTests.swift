@@ -4,7 +4,7 @@ import Portfolio
 import RPC
 import Testing
 import Transactions
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
@@ -44,7 +44,7 @@ struct KeypadPaymentObservationTests {
     }
 
     private func withKeypad(
-        _ body: (widgets.Account, PortfolioResponses.Request, ReceivedKeypadPayment) async throws -> Void
+        _ body: (Pubkey.Account, PortfolioResponses.Request, ReceivedKeypadPayment) async throws -> Void
     ) async throws {
         let service = PortfolioResponses()
         let portfolios = PortfolioStore.serving(service)
@@ -63,7 +63,7 @@ struct KeypadPaymentObservationTests {
         await viewing.value
     }
 
-    private func update(_ holdings: [Holding], of account: widgets.Account, revision: UInt64) -> Update {
+    private func update(_ holdings: [Holding], of account: Pubkey.Account, revision: UInt64) -> Update {
         Update(snapshot: Snapshot(owner: account.address.value, network: Self.network, holdings: holdings),
                phase: .ready, revision: revision, snapshotRevision: revision)
     }

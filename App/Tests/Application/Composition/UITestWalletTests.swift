@@ -2,7 +2,7 @@
 import Testing
 import Transactions
 import Wallet
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 @Suite(.timeLimit(.minutes(1)))

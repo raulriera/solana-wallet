@@ -1,13 +1,13 @@
 import Foundation
 import Transactions
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 struct LocalSending {
     let store: TransactionStore
     let pending: StoredValue<[TransactionRecord]>
-    let account: widgets.Account
+    let account: Pubkey.Account
     let recipient: Address
     let sent: HTTPResponses
     let sockets: SocketSequence

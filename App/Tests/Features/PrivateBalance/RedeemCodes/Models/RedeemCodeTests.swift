@@ -3,7 +3,7 @@ import Encoding
 import Foundation
 import RPC
 import Testing
-@testable import widgets
+@testable import Pubkey
 
 struct RedeemCodeTests {
     private static let secret = SymmetricKey(data: Data(1...32))

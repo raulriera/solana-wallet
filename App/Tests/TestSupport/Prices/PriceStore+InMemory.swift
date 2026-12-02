@@ -1,5 +1,5 @@
 import Foundation
-@testable import widgets
+@testable import Pubkey
 
 extension PriceStore {
     static func inMemory(_ storage: StoredValue<PriceSettings> = StoredValue()) -> PriceStore {

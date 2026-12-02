@@ -1,13 +1,13 @@
 import Foundation
 import Testing
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct AccountRenameModelTests {
     @Test
     func `A rename saves the new name`() async throws {
-        let account = try widgets.Account.fixture(index: 0)
+        let account = try Pubkey.Account.fixture(index: 0)
         let storage = StoredValue([account])
         let store = AccountStore.inMemory(storage)
         await store.load()
@@ -25,7 +25,7 @@ struct AccountRenameModelTests {
 
     @Test
     func `Taps while a rename waits are ignored`() async throws {
-        let account = try widgets.Account.fixture(index: 0)
+        let account = try Pubkey.Account.fixture(index: 0)
         let store = AccountStore.inMemory(StoredValue([account]))
         await store.load()
         let model = AccountRenameModel()
@@ -42,7 +42,7 @@ struct AccountRenameModelTests {
 
     @Test
     func `A new rename starts unsaved`() async throws {
-        let account = try widgets.Account.fixture(index: 0)
+        let account = try Pubkey.Account.fixture(index: 0)
         let store = AccountStore.inMemory(StoredValue([account]))
         await store.load()
         let model = AccountRenameModel()
@@ -56,7 +56,7 @@ struct AccountRenameModelTests {
 
     @Test
     func `A failed rename explains why`() async throws {
-        let account = try widgets.Account.fixture(index: 0)
+        let account = try Pubkey.Account.fixture(index: 0)
         let store = AccountStore.inMemory(StoredValue([account], failsSaving: true))
         await store.load()
         let model = AccountRenameModel()

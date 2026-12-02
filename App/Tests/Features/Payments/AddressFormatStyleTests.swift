@@ -1,6 +1,6 @@
 import Testing
 import Transactions
-@testable import widgets
+@testable import Pubkey
 
 struct AddressFormatStyleTests {
     @Test(arguments: [(AddressFormatStyle.shortAddress, "6d8t…EmtK"), (.monogram, "6D")])

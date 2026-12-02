@@ -25,7 +25,7 @@ struct BiometricStorageTests {
     }
 
     private func verifyRoundTrip() async throws {
-        let store = KeychainStore(service: "widgetsTests.biometric-probe")
+        let store = KeychainStore(service: "PubkeyTests.biometric-probe")
         let id = UUID()
         let original = try ThrowawayWallet.recovery(passphrase: "biometric-test")
         do {

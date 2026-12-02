@@ -1,5 +1,5 @@
 import Foundation
-@testable import widgets
+@testable import Pubkey
 
 extension RPCStore {
     static func inMemory(_ settings: StoredValue<RPCSettings> = StoredValue(),

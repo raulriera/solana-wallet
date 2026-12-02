@@ -3,7 +3,7 @@ import Testing
 import Transactions
 import Vault
 import Wallet
-@testable import widgets
+@testable import Pubkey
 
 extension OnboardingCoordinatorTests {
     @Test
@@ -22,7 +22,7 @@ extension OnboardingCoordinatorTests {
     @Test
     func `A wallet saved before completing releases the draft without saving recovery`() async throws {
         let recovery = OnboardingRecoveryStore()
-        let saved = try widgets.Account.fixture(index: 1)
+        let saved = try Pubkey.Account.fixture(index: 1)
         let storage = StoredValue([saved])
         let accounts = AccountStore.inMemory(storage)
         await accounts.load()
@@ -44,7 +44,7 @@ extension OnboardingCoordinatorTests {
         await accounts.load()
         let coordinator = OnboardingCoordinator(discovery: AccountDiscovery(rpc: HTTPResponses.discovery().client), wallet: Wallet(), recovery: OnboardingRecoveryStore(), accounts: accounts)
         #expect(coordinator.savedWalletAccount == nil)
-        let saved = try widgets.Account.fixture(index: 1)
+        let saved = try Pubkey.Account.fixture(index: 1)
 
         try await accounts.add(saved)
 
@@ -67,14 +67,14 @@ extension OnboardingCoordinatorTests {
     func `A wallet saved while recovery saves deletes that recovery and releases the draft`() async throws {
         let gate = Suspension()
         let recovery = OnboardingRecoveryStore(gate: gate)
-        let storage = StoredValue<[widgets.Account]>()
+        let storage = StoredValue<[Pubkey.Account]>()
         let accounts = AccountStore.inMemory(storage)
         await accounts.load()
         let coordinator = OnboardingCoordinator(discovery: AccountDiscovery(rpc: HTTPResponses.discovery().client), wallet: Wallet(), recovery: recovery, accounts: accounts)
         try await coordinator.importRecovery(ThrowawayWallet.words, passphrase: "TREZOR")
         let completion = Task { try await coordinator.complete() }
         await gate.waitUntilStarted()
-        let saved = try widgets.Account.fixture(index: 1)
+        let saved = try Pubkey.Account.fixture(index: 1)
 
         try await accounts.add(saved)
         gate.resume()
@@ -146,7 +146,7 @@ extension OnboardingCoordinatorTests {
     @Test
     func `Failed account saves retry without generating or saving another recovery`() async throws {
         let recovery = OnboardingRecoveryStore()
-        let storage = StoredValue<[widgets.Account]>(failsSaving: true)
+        let storage = StoredValue<[Pubkey.Account]>(failsSaving: true)
         let coordinator = OnboardingCoordinator(discovery: AccountDiscovery(rpc: HTTPResponses.discovery().client), wallet: Wallet(), recovery: recovery, accounts: .inMemory(storage))
         try await coordinator.importRecovery(ThrowawayWallet.words, passphrase: "TREZOR")
         await #expect(throws: OnboardingCoordinatorError.accountStorageFailed) { try await coordinator.complete() }

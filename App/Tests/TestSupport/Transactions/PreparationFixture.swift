@@ -2,7 +2,7 @@ import Foundation
 import RPC
 import Testing
 import Transactions
-@testable import widgets
+@testable import Pubkey
 
 enum PreparationFixture {
     static func configuration() throws -> Configuration {

@@ -3,7 +3,7 @@ import RPC
 import Storage
 import Transactions
 import Wallet
-@testable import widgets
+@testable import Pubkey
 
 // swift-format-ignore: NeverForceUnwrap, NeverUseForceTry
 nonisolated enum ContactsFixtures {
@@ -17,9 +17,9 @@ nonisolated enum ContactsFixtures {
     static let recent = try! Address("44korouVTkSZ4u3SAT4BCg5S2AqJTV7osjVGVkjs3vtV")
 
     static let wallet = UUID(uuidString: "0B6D2F4A-6C1E-4E8B-9A3D-5F7C1B2E8D90")!
-    static let main = widgets.Account(id: UUID(uuidString: "6F1C2B3A-4D5E-4F60-8A7B-9C0D1E2F3A4B")!,
+    static let main = Pubkey.Account(id: UUID(uuidString: "6F1C2B3A-4D5E-4F60-8A7B-9C0D1E2F3A4B")!,
                                       recoveryID: wallet, address: sending, path: .solana, customName: "Main")
-    static let savingsAccount = widgets.Account(id: UUID(uuidString: "1A2B3C4D-5E6F-4071-8293-A4B5C6D7E8F9")!,
+    static let savingsAccount = Pubkey.Account(id: UUID(uuidString: "1A2B3C4D-5E6F-4071-8293-A4B5C6D7E8F9")!,
                                                 recoveryID: wallet, address: savings,
                                                 path: try! DerivationPath("m/44'/501'/1'/0'"), customName: "Savings")
 

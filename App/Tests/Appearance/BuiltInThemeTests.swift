@@ -1,6 +1,6 @@
 import Testing
 import Themes
-@testable import widgets
+@testable import Pubkey
 
 struct BuiltInThemeTests {
     @Test(arguments: [BundledTheme.original, .solana])

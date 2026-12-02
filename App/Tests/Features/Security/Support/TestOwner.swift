@@ -1,4 +1,4 @@
-@testable import widgets
+@testable import Pubkey
 
 actor TestOwner: OwnerAuthenticating {
     private let error: (any Error)?

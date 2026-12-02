@@ -2,7 +2,7 @@ import Foundation
 import RPC
 import Testing
 import Transactions
-@testable import widgets
+@testable import Pubkey
 
 enum ExternalFixture {
     static let signer = "8CW93AFYFKj2rKZRq3YjLesb4XbgtAiq8k2FgfruVZL5"

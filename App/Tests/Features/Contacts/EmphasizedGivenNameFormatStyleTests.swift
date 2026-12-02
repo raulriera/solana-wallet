@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import widgets
+@testable import Pubkey
 
 struct EmphasizedGivenNameFormatStyleTests {
     @Test(arguments: [("Account 2", ["Account"]), ("123", [])])

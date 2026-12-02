@@ -1,7 +1,7 @@
 import Foundation
 import Privacy
 import Testing
-@testable import widgets
+@testable import Pubkey
 
 struct RedeemCodeLedgerTests {
     @Test

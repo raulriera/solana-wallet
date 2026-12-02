@@ -3,7 +3,7 @@ import SwiftUI
 import Synchronization
 import Testing
 import Themes
-@testable import widgets
+@testable import Pubkey
 
 @MainActor @Suite(.timeLimit(.minutes(1)))
 struct PaletteObservationTests {

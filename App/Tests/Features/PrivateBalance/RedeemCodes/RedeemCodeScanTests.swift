@@ -4,7 +4,7 @@ import Testing
 import Transactions
 import Wallet
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 struct RedeemCodeScanTests {
     @Test

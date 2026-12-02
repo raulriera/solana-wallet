@@ -1,5 +1,5 @@
 import Privacy
-@testable import widgets
+@testable import Pubkey
 
 extension PreparedPrivateTransaction.Effect {
     var spend: PrivateSpend? {

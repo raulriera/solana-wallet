@@ -1,5 +1,5 @@
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 extension PrivateBalanceStore {
     static func fixture(_ responses: HTTPResponses, keys: StoredValue<PrivateBalances.Keys> = StoredValue(),

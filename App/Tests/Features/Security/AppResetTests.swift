@@ -3,7 +3,7 @@ import Testing
 import Transactions
 @testable import Portfolio
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 @Suite(.timeLimit(.minutes(1)))

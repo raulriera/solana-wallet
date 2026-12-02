@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 import Wallet
-@testable import widgets
+@testable import Pubkey
 
 struct AccountTests {
     @Test(arguments: [
@@ -12,9 +12,9 @@ struct AccountTests {
         path: String,
         name: String
     ) throws {
-        let account = try widgets.Account.fixture(index: 0)
+        let account = try Pubkey.Account.fixture(index: 0)
 
-        let named = widgets.Account(id: account.id, recoveryID: account.recoveryID, address: account.address,
+        let named = Pubkey.Account(id: account.id, recoveryID: account.recoveryID, address: account.address,
                                     path: try DerivationPath(path))
 
         #expect(named.name == name)
@@ -22,7 +22,7 @@ struct AccountTests {
 
     @Test
     func `A custom name replaces the numbered name`() throws {
-        var account = try widgets.Account.fixture(index: 1)
+        var account = try Pubkey.Account.fixture(index: 1)
 
         account.customName = "Savings"
 

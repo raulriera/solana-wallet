@@ -2,12 +2,12 @@ import Foundation
 import SwiftUI
 import Testing
 import Wallet
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 struct ThrowawayWalletAccounts {
-    let first: widgets.Account
-    let storage: StoredValue<[widgets.Account]>
+    let first: Pubkey.Account
+    let storage: StoredValue<[Pubkey.Account]>
     let store: AccountStore
     let recovery: SecurityRecoveryStore
     let creation: AccountCreation

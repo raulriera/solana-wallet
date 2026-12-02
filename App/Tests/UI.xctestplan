@@ -20,17 +20,17 @@
       }
     ],
     "targetForVariableExpansion" : {
-      "containerPath" : "container:widgets.xcodeproj",
+      "containerPath" : "container:Pubkey.xcodeproj",
       "identifier" : "000000000000000100000000",
-      "name" : "widgets"
+      "name" : "Pubkey"
     }
   },
   "testTargets" : [
     {
       "target" : {
-        "containerPath" : "container:widgets.xcodeproj",
+        "containerPath" : "container:Pubkey.xcodeproj",
         "identifier" : "AA0000000000000000000015",
-        "name" : "widgetsUITests"
+        "name" : "PubkeyUITests"
       }
     }
   ],

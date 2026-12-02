@@ -2,7 +2,7 @@ import Foundation
 import Portfolio
 import Testing
 import Transactions
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 struct PayableTokensHoldingsTests {

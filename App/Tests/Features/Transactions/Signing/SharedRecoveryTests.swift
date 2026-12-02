@@ -5,7 +5,7 @@ import RPC
 import Testing
 import Transactions
 import Wallet
-@testable import widgets
+@testable import Pubkey
 
 struct SharedRecoveryTests {
     @Test

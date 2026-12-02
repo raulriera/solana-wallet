@@ -2,7 +2,7 @@ import Privacy
 import SwiftUI
 import Testing
 import Transactions
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 struct ReviewOpeningTests {

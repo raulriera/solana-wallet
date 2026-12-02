@@ -1,6 +1,6 @@
 import Transactions
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 struct LocalTransactions {
     let coordinator: TransactionCoordinator
