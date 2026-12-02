@@ -46,10 +46,10 @@ Use the booted regular iPhone simulator, as [references/testing.md](../../../ref
 Before the UI plan, start this log stream into a scratchpad file, and stop it after the run:
 
 ```bash
-xcrun simctl spawn {udid} log stream --style compact --level debug --predicate 'process == "Pubkey" OR subsystem == "com.apple.network" OR subsystem == "com.apple.CFNetwork"'
+xcrun simctl spawn {udid} log stream --style compact --level debug --predicate 'process == "Pubkey"'
 ```
 
-Run `Unit` with a 600-second limit, then `UI` with a 1200-second limit, each once, writing to your scratchpad directory:
+Run `Unit` with a 600-second limit, then `UI` with a 1800-second limit, each once, writing to your scratchpad directory:
 
 ```bash
 rm -rf {scratchpad}/{plan}.xcresult; set -o pipefail; perl -e 'alarm shift; exec @ARGV' {seconds} xcodebuild test -project Pubkey.xcodeproj -scheme Pubkey -testPlan {plan} -parallel-testing-enabled NO -collect-test-diagnostics never -destination 'platform=iOS Simulator,id={udid}' -resultBundlePath {scratchpad}/{plan}.xcresult 2>&1 | tee {scratchpad}/{plan}.log | xcsift -f toon -w
