@@ -6,7 +6,9 @@ import UIKit
 struct CopyButton: View {
     private static let confirmationDuration = Duration.seconds(2)
     private static let sensitiveLifetime = Duration.seconds(60)
+    private static let copied = LocalizedStringResource("Copied", comment: "Button title after its text is copied.")
 
+    @Environment(\.canDisplaySensitiveContent) private var canDisplaySensitiveContent
     @State private var copiedUntil: ContinuousClock.Instant?
     private let title: LocalizedStringResource
     private let text: String
@@ -17,7 +19,8 @@ struct CopyButton: View {
     /// - Parameters:
     ///   - title: The title that the button shows while it isn't confirming a copy.
     ///   - text: The text to copy.
-    ///   - isSensitive: Whether the text stays on this device only and leaves the pasteboard after a minute.
+    ///   - isSensitive: Whether the text stays on this device only, leaves the pasteboard after a minute, and can be
+    ///     copied only while sensitive content can show.
     init(_ title: LocalizedStringResource, text: String, isSensitive: Bool) {
         self.title = title
         self.text = text
@@ -27,15 +30,14 @@ struct CopyButton: View {
     var body: some View {
         Button(action: copy) {
             Label {
-                Text(copiedUntil == nil
-                     ? title
-                     : LocalizedStringResource("Copied", comment: "Button title after its text is copied."))
+                Text(copiedUntil == nil ? title : Self.copied)
                     .contentTransition(.opacity)
             } icon: {
                 Image(systemName: copiedUntil == nil ? "document.on.document" : "checkmark")
                     .contentTransition(.symbolEffect(.replace))
             }
         }
+        .disabled(isSensitive && !canDisplaySensitiveContent)
         .sensoryFeedback(.success, trigger: copiedUntil) { _, copiedUntil in copiedUntil != nil }
         .task(id: copiedUntil) { await resetAfterConfirmation() }
     }
@@ -48,8 +50,7 @@ struct CopyButton: View {
             UIPasteboard.general.string = text
         }
         withAnimation { copiedUntil = ContinuousClock.now + Self.confirmationDuration }
-        AccessibilityNotification.Announcement(String(localized: "Copied", comment: "Button title after its text is copied."))
-            .post()
+        AccessibilityNotification.Announcement(String(localized: Self.copied)).post()
     }
 
     /// Waits until the confirmation ends, then resets the button.

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Collects and validates an existing wallet's recovery words for import.
 struct ImportWalletScreen: View {
-    @Environment(\.canDisplayRecovery) private var canDisplayRecovery
+    @Environment(\.canDisplaySensitiveContent) private var canDisplaySensitiveContent
     @State private var input = RecoveryEntryModel()
     @FocusState private var focusedField: RecoveryEntryModel.Field?
     let submission: ImportWalletModel
@@ -47,17 +47,17 @@ struct ImportWalletScreen: View {
         .autocorrectionDisabled()
         .writingToolsBehavior(.disabled)
         .privacySensitive()
-        .opacity(canDisplayRecovery ? 1 : 0)
-        .accessibilityHidden(!canDisplayRecovery)
-        .allowsHitTesting(canDisplayRecovery)
+        .opacity(canDisplaySensitiveContent ? 1 : 0)
+        .accessibilityHidden(!canDisplaySensitiveContent)
+        .allowsHitTesting(canDisplaySensitiveContent)
         .overlay {
-            if !canDisplayRecovery {
+            if !canDisplaySensitiveContent {
                 Text("Recovery input hidden")
                     .foregroundStyle(.secondary)
             }
         }
         .scrollDismissesKeyboard(.interactively)
-        .confirmationAction("Import Wallet", isEnabled: input.hasPhrase && canDisplayRecovery,
+        .confirmationAction("Import Wallet", isEnabled: input.hasPhrase && canDisplaySensitiveContent,
                             isPending: submission.isPending, action: submit)
         .navigationTitle("Import Wallet")
         .toolbarTitleDisplayMode(.inline)
@@ -65,12 +65,12 @@ struct ImportWalletScreen: View {
             let oldField = RecoveryEntryModel.Field(rawValue: oldValue)
             let newField = RecoveryEntryModel.Field(rawValue: newValue)
             if oldField == input.phraseField || oldField == .revealedPhrase,
-               newField?.isPhrase != true, input.hasPhrase, canDisplayRecovery {
+               newField?.isPhrase != true, input.hasPhrase, canDisplaySensitiveContent {
                 input.validate()
             }
         }
-        .onChange(of: canDisplayRecovery) {
-            if !canDisplayRecovery {
+        .onChange(of: canDisplaySensitiveContent) {
+            if !canDisplaySensitiveContent {
                 focusedField = nil
                 input.showsWords = false
                 input.showsPassphrase = false
@@ -84,7 +84,7 @@ struct ImportWalletScreen: View {
 
     /// Submits valid recovery words for import.
     private func submit() {
-        guard canDisplayRecovery else { return }
+        guard canDisplaySensitiveContent else { return }
         focusedField = nil
         guard input.validate() else { return }
         submission.submit(input.phrase, passphrase: input.passphrase)

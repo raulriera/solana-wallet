@@ -22,7 +22,7 @@ enum SeedDerivation {
     /// - Throws: `CancellationError` if cancelled, or ``DerivationError/derivationFailed`` if CommonCrypto fails.
     static func seed(for phrase: RecoveryPhrase, passphrase: String) throws -> [UInt8] {
         try Task.checkCancellation()
-        let password = phrase.words.joined(separator: " ").decomposedStringWithCompatibilityMapping.decomposedStringWithCanonicalMapping
+        let password = phrase.text.decomposedStringWithCompatibilityMapping.decomposedStringWithCanonicalMapping
         let salt = "mnemonic" + passphrase.decomposedStringWithCompatibilityMapping.decomposedStringWithCanonicalMapping
         var seed = [UInt8](repeating: 0, count: seedLength)
         let status = CCKeyDerivationPBKDF(
