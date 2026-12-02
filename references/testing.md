@@ -16,8 +16,8 @@
 
 Pass the existing regular iPhone simulator to every command, such as `-destination 'platform=iOS Simulator,id=<UUID>'`.
 
-- `Unit`, the `widgets` scheme's default plan, runs the app and framework test bundles offline. Run it for every change: `xcodebuild test -scheme widgets -parallel-testing-enabled NO`; parallel clones shut down the shared simulators. Add every new test bundle to it.
-- `UI` runs `widgetsUITests`. Only the user runs it, on request.
+- `Unit`, the `Pubkey` scheme's default plan, runs the app and framework test bundles offline. Run it for every change: `xcodebuild test -scheme Pubkey -parallel-testing-enabled NO`; parallel clones shut down the shared simulators. Add every new test bundle to it.
+- `UI` runs `PubkeyUITests`. Only the user runs it, on request.
 
 ## UI automation
 

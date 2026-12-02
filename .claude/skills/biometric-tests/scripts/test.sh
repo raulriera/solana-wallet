@@ -27,11 +27,11 @@ cd "$repository"
 run=$(mktemp -d "${TMPDIR:-/tmp}/biometric-tests.XXXXXX")
 echo "Biometric test artifacts: $run"
 TEST_RUNNER_BIOMETRIC_TEST_STATE="$state" xcodebuild \
-    -project widgets.xcodeproj -scheme widgets -configuration Debug \
+    -project Pubkey.xcodeproj -scheme Pubkey -configuration Debug \
     -destination "platform=iOS Simulator,id=$simulator" \
     -derivedDataPath "$run/DerivedData" \
     -parallel-testing-enabled NO -collect-test-diagnostics never \
-    -only-testing:widgetsTests/BiometricStorageTests \
+    -only-testing:PubkeyTests/BiometricStorageTests \
     -resultBundlePath "$run/results.xcresult" test > "$run/test.log" 2>&1
 
 tail -n 25 "$run/test.log"
