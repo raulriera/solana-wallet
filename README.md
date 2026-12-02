@@ -31,13 +31,13 @@ Learn more at [raul.xyz/wallet](https://raul.xyz/wallet).
    git clone git@github.com:raulriera/solana-wallet.git
    ```
 
-2. Open `widgets.xcodeproj` in Xcode.
-3. Choose the `widgets` scheme and an iPhone or iPad simulator.
+2. Open `Pubkey.xcodeproj` in Xcode.
+3. Choose the `Pubkey` scheme and an iPhone or iPad simulator.
 4. Press ⌘R.
 
 The app uses Solana's public RPC by default, so it needs no API key. To use Helius or a custom RPC URL, open Settings > RPC.
 
-To run on a device, choose your team and a unique bundle identifier in the `widgets` target's Signing & Capabilities settings.
+To run on a device, choose your team and a unique bundle identifier in the `Pubkey` target's Signing & Capabilities settings.
 
 ## Security
 

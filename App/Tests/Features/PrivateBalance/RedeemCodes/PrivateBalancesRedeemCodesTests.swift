@@ -5,7 +5,7 @@ import Transactions
 import Wallet
 @testable import Privacy
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 @Suite(.timeLimit(.minutes(1)))
 struct PrivateBalancesRedeemCodesTests {
@@ -122,11 +122,11 @@ struct PrivateBalancesRedeemCodesTests {
     }
 
     @Test(arguments: [
-        (PrivateAsset.nativeSOL, senderLamports - 1, widgets.PrivateBalanceError.insufficientBalanceForRedeemFees),
+        (PrivateAsset.nativeSOL, senderLamports - 1, Pubkey.PrivateBalanceError.insufficientBalanceForRedeemFees),
         (.token(.devnetUSDC), 1_000, .unsupportedAsset),
     ])
     func `A code that the private balance can't make fails without a proof or a held index`(
-        asset: PrivateAsset, amount: UInt64, error: widgets.PrivateBalanceError
+        asset: PrivateAsset, amount: UInt64, error: Pubkey.PrivateBalanceError
     ) async throws {
         let sender = try await Self.sender()
         let shielded = try sender.keys.shieldedAccount(for: sender.account.address)
@@ -504,7 +504,7 @@ struct PrivateBalancesRedeemCodesTests {
                                  responses: responses)
     }
 
-    private static func sender() async throws -> (account: widgets.Account, keys: PrivateBalanceKeyRecord,
+    private static func sender() async throws -> (account: Pubkey.Account, keys: PrivateBalanceKeyRecord,
         storedKeys: StoredValue<PrivateBalances.Keys>, notes: StoredValue<PrivateBalances.Notes>, id: String,
         deposit: String, record: String) {
         let account = try await PrivateBalanceFixtures.account(index: 0)
@@ -516,7 +516,7 @@ struct PrivateBalancesRedeemCodesTests {
                 try PrivateBalanceFixtures.registryRecord(publishing: shielded))
     }
 
-    private static func recipient(registered: Bool) async throws -> (account: widgets.Account, shielded: ShieldedAccount,
+    private static func recipient(registered: Bool) async throws -> (account: Pubkey.Account, shielded: ShieldedAccount,
         storedKeys: StoredValue<PrivateBalances.Keys>, notes: StoredValue<PrivateBalances.Notes>, id: String,
         record: String) {
         let account = try await PrivateBalanceFixtures.account(index: 1)

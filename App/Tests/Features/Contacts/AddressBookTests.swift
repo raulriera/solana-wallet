@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import widgets
+@testable import Pubkey
 
 struct AddressBookTests {
     @Test func `Saving replaces a contact with the same identity`() {

@@ -1,6 +1,6 @@
 import Testing
 import Transactions
-@testable import widgets
+@testable import Pubkey
 
 struct RecipientClassifierTests {
     private static let flagged = try! Address("EXKmNaFvM61XU4RHuh8moR67QArXabU4NzW5yyPfyBK9")

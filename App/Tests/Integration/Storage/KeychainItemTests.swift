@@ -157,7 +157,7 @@ struct KeychainItemTests {
     }
 
     private static func isolatedService() -> String {
-        "widgetsTests.keychain-item.\(UUID().uuidString)"
+        "PubkeyTests.keychain-item.\(UUID().uuidString)"
     }
 
     private static func items(for service: String) -> [String: Any] {

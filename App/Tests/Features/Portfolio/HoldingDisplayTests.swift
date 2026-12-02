@@ -2,7 +2,7 @@ import Foundation
 import Portfolio
 import Testing
 import Transactions
-@testable import widgets
+@testable import Pubkey
 
 struct HoldingDisplayTests {
     private static let providerLogo = URL(string: "https://cdn.example.com/logo.png")!

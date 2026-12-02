@@ -1,5 +1,5 @@
 import RPC
-@testable import widgets
+@testable import Pubkey
 
 extension RecentPaymentStore {
     static func inMemory(_ storage: StoredValue<[Network: [RecentPayment]]> = StoredValue()) -> RecentPaymentStore {

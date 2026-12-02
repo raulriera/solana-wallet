@@ -1,4 +1,4 @@
-@testable import widgets
+@testable import Pubkey
 
 extension PricesCoordinator {
     static func inMemory(_ prices: PriceStore = .inMemory()) -> PricesCoordinator {

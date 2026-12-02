@@ -2,7 +2,7 @@ import Foundation
 import Storage
 import Testing
 import Themes
-@testable import widgets
+@testable import Pubkey
 
 @Suite(.timeLimit(.minutes(1)))
 nonisolated struct CatalogTests {

@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 import Transactions
-@testable import widgets
+@testable import Pubkey
 
 struct ContactListsTests {
     @Test func `Contacts sort by name`() {

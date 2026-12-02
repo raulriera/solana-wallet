@@ -3,7 +3,7 @@ import Testing
 import Transactions
 import Wallet
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 struct PaymentProposalTests {
@@ -25,7 +25,7 @@ struct PaymentProposalTests {
             recipient: PaymentRecipient(address: tokens.recipient, name: nil), warnings: [],
             recents: .inMemory())
 
-        let sender = widgets.Account(id: UUID(), recoveryID: UUID(), address: tokens.sender, path: .solana)
+        let sender = Pubkey.Account(id: UUID(), recoveryID: UUID(), address: tokens.sender, path: .solana)
 
         let proposed = try await proposal.simulate((), with: coordinator, from: sender)
 

@@ -1,5 +1,5 @@
 import Foundation
-@testable import widgets
+@testable import Pubkey
 
 nonisolated struct RecoveryFixture {
     let suiteName = "AppearanceRecoveryTests." + UUID().uuidString

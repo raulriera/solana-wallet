@@ -1,7 +1,7 @@
 import Testing
 import UIKit
 import Wallet
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 struct RecoveryPasteboardTests {

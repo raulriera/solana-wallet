@@ -2,7 +2,7 @@ import Foundation
 import RPC
 import Testing
 import Transactions
-@testable import widgets
+@testable import Pubkey
 
 struct PreparationTests {
     private static let latestBlockhash =
@@ -115,7 +115,7 @@ struct PreparationTests {
         let fixture = try PreparationFixture.preparation()
         let transfer = try PreparationFixture.source(fixture).instruction
         let payer = transfer.accounts[0].address
-        let memo = try MemoProgram.memo("widgets tip order", signers: [payer])
+        let memo = try MemoProgram.memo("Pubkey tip order", signers: [payer])
         let requirements = SenderSubmissionProvider(tier: .standard).submissionRequirements
         let tip = try SystemProgram.transfer(from: payer, to: Address(requirements.tipRecipient),
                                              lamports: requirements.tipLamports)

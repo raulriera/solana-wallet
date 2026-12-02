@@ -5,7 +5,7 @@ import Transactions
 import Wallet
 @testable import Privacy
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 @Suite(.timeLimit(.minutes(1)))
 struct PrivateBalancesTests {
@@ -78,7 +78,7 @@ struct PrivateBalancesTests {
     @Test
     func `Enabling an account at another path prompts nothing and throws`() async throws {
         let fixture = try await PrivateBalanceFixtures.account()
-        let account = widgets.Account(id: UUID(), recoveryID: PrivateBalanceFixtures.recoveryID, address: fixture.address,
+        let account = Pubkey.Account(id: UUID(), recoveryID: PrivateBalanceFixtures.recoveryID, address: fixture.address,
                                       path: try DerivationPath("m/44'/501'/0'"))
         let recovery = try PrivateBalanceFixtures.recoveryStore()
         let responses = HTTPResponses.privateNotes()
@@ -1039,7 +1039,7 @@ struct PrivateBalancesTests {
     }
 
     private static func registeredAccount(index: UInt32, amount: UInt64, of asset: PrivateAsset) async throws
-        -> (account: widgets.Account, keys: PrivateBalanceKeyRecord, registry: String, deposit: String) {
+        -> (account: Pubkey.Account, keys: PrivateBalanceKeyRecord, registry: String, deposit: String) {
         let account = try await PrivateBalanceFixtures.account(index: index)
         let keys = try await PrivateBalanceFixtures.keys(for: account)
         let shielded = try keys.shieldedAccount(for: account.address)
@@ -1047,7 +1047,7 @@ struct PrivateBalancesTests {
                 try PrivateBalanceFixtures.deposit(amount, to: shielded, leafIndex: UInt64(index) + 1, of: asset))
     }
 
-    private static func fundedAccount(amount: UInt64, of asset: PrivateAsset) async throws -> (account: widgets.Account,
+    private static func fundedAccount(amount: UInt64, of asset: PrivateAsset) async throws -> (account: Pubkey.Account,
         keys: StoredValue<PrivateBalances.Keys>, notes: StoredValue<PrivateBalances.Notes>, id: String, deposit: String) {
         let registered = try await registeredAccount(index: 0, amount: amount, of: asset)
         let id = PrivateBalances.noteID(of: registered.account, on: .devnet)
@@ -1056,7 +1056,7 @@ struct PrivateBalancesTests {
     }
 
     private static func accountOfManyNotes(of asset: PrivateAsset, accounts: [String: String] = [:]) async throws
-        -> (account: widgets.Account, keys: StoredValue<PrivateBalances.Keys>, notes: StoredValue<PrivateBalances.Notes>,
+        -> (account: Pubkey.Account, keys: StoredValue<PrivateBalances.Keys>, notes: StoredValue<PrivateBalances.Notes>,
             responses: HTTPResponses) {
         try await account(holding: Array(repeating: (amount: 1, tree: 1), count: 41), of: asset, accounts: accounts)
     }
@@ -1064,7 +1064,7 @@ struct PrivateBalancesTests {
     private static func account(holding notes: [(amount: UInt64, tree: UInt16)], of asset: PrivateAsset,
                                 accounts: [String: String] = [:], later: [(amount: UInt64, tree: UInt16)] = [],
                                 readsBeforeLater: Int = 1) async throws
-        -> (account: widgets.Account, keys: StoredValue<PrivateBalances.Keys>, notes: StoredValue<PrivateBalances.Notes>,
+        -> (account: Pubkey.Account, keys: StoredValue<PrivateBalances.Keys>, notes: StoredValue<PrivateBalances.Notes>,
             responses: HTTPResponses) {
         let sender = try await fundedAccount(amount: 1, of: asset)
         let shielded = try await PrivateBalanceFixtures.keys(for: sender.account).shieldedAccount(for: sender.account.address)
@@ -1095,7 +1095,7 @@ struct PrivateBalancesTests {
         return Task.immediate { try await balances.complete(transaction, with: outcome) }
     }
 
-    private static func startRefresh(of account: widgets.Account,
+    private static func startRefresh(of account: Pubkey.Account,
                                      in balances: isolated PrivateBalances) -> Task<PrivateBalanceStatus, any Error> {
         Task.immediate { try await balances.refresh(account, on: .devnet) }
     }

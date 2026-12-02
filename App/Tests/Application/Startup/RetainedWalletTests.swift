@@ -4,7 +4,7 @@ import Testing
 import Transactions
 import Vault
 import Wallet
-@testable import widgets
+@testable import Pubkey
 
 struct RetainedWalletTests {
     @Test(.enabled(if: ProcessInfo.processInfo.environment["VERIFY_RETAINED_WALLET"] == "1"))
@@ -12,7 +12,7 @@ struct RetainedWalletTests {
         let file = AccountStore.file(in: .persistentDirectory.appending(path: "Accounts", directoryHint: .isDirectory))
         let accounts = try await file.load() ?? []
         try #require(!accounts.isEmpty, "This check requires a retained wallet")
-        let store = KeychainStore(service: "com.raulriera.widgets.recovery")
+        let store = KeychainStore(service: "com.raulriera.pubkey.recovery")
         for account in accounts {
             let recovery = try await store.recovery(for: account.recoveryID,
                 reason: "Verify saved wallet after installing an update")

@@ -1,8 +1,8 @@
 import Observation
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 @Observable
 final class OpenedAccount {
-    var account: widgets.Account?
+    var account: Pubkey.Account?
 }

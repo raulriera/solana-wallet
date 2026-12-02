@@ -1,7 +1,7 @@
 #if DEBUG && targetEnvironment(simulator)
 import SwiftUI
 import Testing
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 struct UITestAnimationsTests {

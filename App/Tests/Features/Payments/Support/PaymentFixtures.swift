@@ -1,6 +1,6 @@
 import Foundation
 import Transactions
-@testable import widgets
+@testable import Pubkey
 
 // swift-format-ignore: NeverUseForceTry
 nonisolated enum PaymentFixtures {

@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import widgets
+@testable import Pubkey
 
 struct PrivateBalanceErrorTests {
     @Test(arguments: PrivateBalanceError.allCases)

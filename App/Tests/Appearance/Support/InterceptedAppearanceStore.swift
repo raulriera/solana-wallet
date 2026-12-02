@@ -1,5 +1,5 @@
 import Foundation
-@testable import widgets
+@testable import Pubkey
 
 nonisolated struct InterceptedAppearanceStore: AppearanceStoring {
     typealias LoadHook = @Sendable () async throws -> Void

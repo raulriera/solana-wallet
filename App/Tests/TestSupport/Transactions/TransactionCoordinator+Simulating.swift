@@ -1,6 +1,6 @@
 import Transactions
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 extension TransactionCoordinator {
     static func simulating(with preparer: Preparer, configuration: Configuration,

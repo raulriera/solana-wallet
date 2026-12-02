@@ -1,7 +1,7 @@
 import Foundation
 import RPC
 import Testing
-@testable import widgets
+@testable import Pubkey
 
 struct RPCSettingsTests {
     @Test

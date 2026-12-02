@@ -1,4 +1,4 @@
-@testable import widgets
+@testable import Pubkey
 
 extension CurrencyStore {
     static func inMemory(_ storage: StoredValue<CurrencySettings> = StoredValue(),

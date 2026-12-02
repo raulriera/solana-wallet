@@ -1,6 +1,6 @@
 import SwiftUI
 import Testing
-@testable import widgets
+@testable import Pubkey
 
 struct ArrangementPlanTests {
     private static let spacing: CGFloat = 8

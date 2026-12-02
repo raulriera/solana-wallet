@@ -1,7 +1,7 @@
 import Privacy
 import Transactions
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 extension PrivateAmount {
     static func fixture(_ purpose: Purpose, of asset: PrivateAsset) async throws -> PrivateAmount<Purpose> {

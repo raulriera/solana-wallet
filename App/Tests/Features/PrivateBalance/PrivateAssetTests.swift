@@ -1,7 +1,7 @@
 import Privacy
 import Testing
 
-@testable import widgets
+@testable import Pubkey
 
 struct PrivateAssetTests {
     @Test(arguments: [(PrivateAsset.nativeSOL, UInt64(5_000)), (.token(.devnetUSDC), 0)])

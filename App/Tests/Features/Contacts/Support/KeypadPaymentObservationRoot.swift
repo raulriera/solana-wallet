@@ -1,7 +1,7 @@
 import Observation
 import RPC
 import SwiftUI
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 @Observable
@@ -11,7 +11,7 @@ final class ReceivedKeypadPayment {
 
 struct KeypadPaymentObservationRoot: View {
     let portfolios: PortfolioStore
-    let account: widgets.Account
+    let account: Pubkey.Account
     let network: Network
     let received: ReceivedKeypadPayment
 

@@ -5,7 +5,7 @@ import Testing
 import Transactions
 import Wallet
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 struct TransactionCoordinatingPrivateTransactionTests {
     private static let available: UInt64 = 20_000

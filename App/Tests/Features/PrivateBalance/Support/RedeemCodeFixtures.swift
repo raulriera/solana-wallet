@@ -5,7 +5,7 @@ import Transactions
 import Wallet
 @testable import Privacy
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 enum RedeemCodeFixtures {
     static let rent: UInt64 = 1_330_960
@@ -30,7 +30,7 @@ enum RedeemCodeFixtures {
                          created: Date(timeIntervalSince1970: 0), fundingSignature: "funding")
     }
 
-    static func recordAddress(of account: widgets.Account) throws -> String {
+    static func recordAddress(of account: Pubkey.Account) throws -> String {
         try UserRegistry.record(of: account.address).address.value
     }
 

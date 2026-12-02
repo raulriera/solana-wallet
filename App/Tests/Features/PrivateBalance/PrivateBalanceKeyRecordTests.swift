@@ -5,7 +5,7 @@ import Testing
 import Transactions
 import Vault
 import Wallet
-@testable import widgets
+@testable import Pubkey
 
 struct PrivateBalanceKeyRecordTests {
     @Test

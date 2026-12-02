@@ -1,7 +1,7 @@
 import Privacy
 import Testing
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 @Suite(.timeLimit(.minutes(1)))
 struct PrivateBalanceSettlementTests {

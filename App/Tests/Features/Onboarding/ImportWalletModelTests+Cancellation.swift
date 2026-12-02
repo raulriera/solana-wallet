@@ -2,7 +2,7 @@ import Foundation
 import Testing
 import Vault
 import Wallet
-@testable import widgets
+@testable import Pubkey
 
 extension ImportWalletModelTests {
     @Test

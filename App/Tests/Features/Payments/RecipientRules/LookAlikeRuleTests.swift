@@ -1,6 +1,6 @@
 import Testing
 import Transactions
-@testable import widgets
+@testable import Pubkey
 
 struct LookAlikeRuleTests {
     private static let original = try! Address("6d8tEyrqPqVbEr6Jpuc7BEyYekeMUTyzHEwdmcAYEmtK")

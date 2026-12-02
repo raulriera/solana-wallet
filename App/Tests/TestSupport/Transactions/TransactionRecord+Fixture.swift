@@ -1,6 +1,6 @@
 import Foundation
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 extension TransactionRecord {
     static func fixture(_ kind: Kind, signature: String = "signature", account: UUID,

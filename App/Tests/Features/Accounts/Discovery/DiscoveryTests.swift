@@ -2,7 +2,7 @@ import Foundation
 import RPC
 import Testing
 import Wallet
-@testable import widgets
+@testable import Pubkey
 
 struct DiscoveryTests {
     @Test

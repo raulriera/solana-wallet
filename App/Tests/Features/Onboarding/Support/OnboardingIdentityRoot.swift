@@ -1,5 +1,5 @@
 import SwiftUI
-@testable import widgets
+@testable import Pubkey
 
 struct OnboardingIdentityRoot: View {
     let scene: OnboardingScene

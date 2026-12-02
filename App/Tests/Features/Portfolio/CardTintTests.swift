@@ -1,6 +1,6 @@
 import SwiftUI
 import Testing
-@testable import widgets
+@testable import Pubkey
 
 struct CardTintTests {
     private static let logos = [

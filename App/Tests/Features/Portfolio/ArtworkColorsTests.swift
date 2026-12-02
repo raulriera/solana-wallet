@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import widgets
+@testable import Pubkey
 
 struct ArtworkColorsTests {
     private let url = URL(string: "https://cdn.example.com/logo.png")!

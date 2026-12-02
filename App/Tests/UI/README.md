@@ -1,6 +1,6 @@
 # UI tests
 
-Run the `UI` test plan of the `widgets` scheme on an iOS Simulator with a network connection.
+Run the `UI` test plan of the `Pubkey` scheme on an iOS Simulator with a network connection.
 
 ## Setup
 

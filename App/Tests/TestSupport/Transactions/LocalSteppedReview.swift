@@ -1,7 +1,7 @@
 import Foundation
 import Transactions
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 struct SteppedProposal: TransactionProposal {
@@ -22,12 +22,12 @@ struct SteppedProposal: TransactionProposal {
 
     var refreshInterval: Duration { payment.refreshInterval }
 
-    func prepare(from account: widgets.Account, on network: Network) async throws {
+    func prepare(from account: Pubkey.Account, on network: Network) async throws {
         simulations.prepareCount += 1
         simulations.onPrepare?()
     }
 
-    func simulate(_ preparation: Void, with coordinator: any TransactionCoordinating, from account: widgets.Account)
+    func simulate(_ preparation: Void, with coordinator: any TransactionCoordinating, from account: Pubkey.Account)
         async throws -> ProposedTransaction<Review> {
         defer { simulations.count += 1 }
         if let error = failingSimulations[simulations.count] { throw error }

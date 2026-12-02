@@ -4,7 +4,7 @@ import Testing
 import Transactions
 import Vault
 import Wallet
-@testable import widgets
+@testable import Pubkey
 
 struct StrategyTests {
     @Test(arguments: [
@@ -33,7 +33,7 @@ struct StrategyTests {
                                                computeUnitLimit: 20_000, loadedAccountsDataSizeLimit: 65_536)
 
         let coordinator = try TransactionCoordinator(rpc: rpc,
-            store: KeychainStore(service: "widgetsTests.Strategy"), strategy: strategy, configuration: configuration)
+            store: KeychainStore(service: "PubkeyTests.Strategy"), strategy: strategy, configuration: configuration)
 
         await #expect(throws: PreparerError.priorityFeeTooLow(minimumLamports: minimumFee)) {
             try await coordinator.simulate([transfer], using: Account(id: UUID(), recoveryID: UUID(), address: transfer.accounts[0].address, path: .solana))
@@ -46,7 +46,7 @@ struct StrategyTests {
     func `Sender strategies reject devnet without falling back to the provider`(strategy: TransactionCoordinator.Strategy) throws {
         let rpc = SolanaRPC(network: .devnet)
         #expect(throws: TransactionCoordinatorError.unsupportedNetwork) {
-            try TransactionCoordinator(rpc: rpc, store: KeychainStore(service: "widgetsTests.Strategy"),
+            try TransactionCoordinator(rpc: rpc, store: KeychainStore(service: "PubkeyTests.Strategy"),
                                        strategy: strategy)
         }
     }

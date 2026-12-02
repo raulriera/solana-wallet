@@ -1,5 +1,5 @@
 import Testing
-@testable import widgets
+@testable import Pubkey
 
 struct WalletSectionTests {
     @Test(arguments: [(WalletSection.portfolio, "portfolio"), (.settings, "settings")])

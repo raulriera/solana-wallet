@@ -2,7 +2,7 @@ import Observation
 import SwiftUI
 import Testing
 import Wallet
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
@@ -21,7 +21,7 @@ struct OnboardingSavedWalletTests {
         let hosted = try HostedWindow(scene.environment(rpcStore))
         defer { hosted.close() }
         try #require(try await hosted.appears())
-        let saved = try widgets.Account.fixture(index: 1)
+        let saved = try Pubkey.Account.fixture(index: 1)
 
         try await accounts.add(saved)
 

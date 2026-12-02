@@ -3,7 +3,7 @@ import Observation
 import Synchronization
 import Testing
 import Transactions
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 struct PaymentModelTests {

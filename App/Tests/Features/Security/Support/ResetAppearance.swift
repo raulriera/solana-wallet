@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 import Testing
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 @Observable

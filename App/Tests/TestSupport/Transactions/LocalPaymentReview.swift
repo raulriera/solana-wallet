@@ -2,7 +2,7 @@ import Foundation
 import Testing
 import Transactions
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 struct LocalPaymentReview {
@@ -14,7 +14,7 @@ struct LocalPaymentReview {
     )
 
     let model: TransactionReviewModel<PaymentProposal>
-    let account: widgets.Account
+    let account: Pubkey.Account
     let transactions: TransactionStore
     let recovery: SigningRecoveryStore
     let preparation: HTTPResponses

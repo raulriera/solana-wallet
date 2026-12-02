@@ -1,4 +1,4 @@
-@testable import widgets
+@testable import Pubkey
 
 extension AccountStore {
     static func inMemory(_ storage: StoredValue<[Account]> = StoredValue(),

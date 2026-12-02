@@ -3,7 +3,7 @@ import Privacy
 import Testing
 import Transactions
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 struct LocalBalanceMove {
@@ -21,7 +21,7 @@ struct LocalBalanceMove {
     let preparation: HTTPResponses
     let sockets: SocketSequence
 
-    var account: widgets.Account { move.account }
+    var account: Pubkey.Account { move.account }
 
     static func deposit(
         of asset: PrivateAsset,
@@ -166,7 +166,7 @@ struct LocalBalanceMove {
     private init(
         _ direction: BalanceMoveProposal.Direction,
         of asset: PrivateAsset,
-        from account: widgets.Account,
+        from account: Pubkey.Account,
         spendable: UInt64,
         balances: PrivateBalances,
         simulation: SimulateTransaction.Value,

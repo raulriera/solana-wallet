@@ -1,6 +1,6 @@
 import Testing
 import Transactions
-@testable import widgets
+@testable import Pubkey
 
 struct PaymentRecipientTests {
     @Test(arguments: [("Alice" as String?, "Alice", "6d8t…EmtK"), (nil, "6d8t…EmtK", "")])

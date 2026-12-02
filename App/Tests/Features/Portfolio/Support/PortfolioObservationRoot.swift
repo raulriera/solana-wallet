@@ -1,5 +1,5 @@
 import SwiftUI
-@testable import widgets
+@testable import Pubkey
 
 struct PortfolioObservationRoot: View {
     let portfolios: PortfolioStore

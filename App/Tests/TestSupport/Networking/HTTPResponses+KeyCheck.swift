@@ -1,6 +1,6 @@
 import Foundation
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 extension HTTPResponses {
     nonisolated static let keyCheckAsset = "So11111111111111111111111111111111111111112"

@@ -1,5 +1,5 @@
 import Testing
-@testable import widgets
+@testable import Pubkey
 
 actor StartupRecoveryCleanup {
     private let error: (any Error)?

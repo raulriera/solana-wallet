@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 import Transactions
-@testable import widgets
+@testable import Pubkey
 
 struct MonogramFormatStyleTests {
     @Test(arguments: [("Adam Okon" as String?, "AO"), ("Account 12", "A12"), ("Rent 2024", "R"), (nil, "6D")])

@@ -1,6 +1,6 @@
 import Testing
 import UIKit
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 struct AppDelegateTests {

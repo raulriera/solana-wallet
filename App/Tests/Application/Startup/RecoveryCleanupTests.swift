@@ -3,7 +3,7 @@ import Privacy
 import Storage
 import Testing
 import Vault
-@testable import widgets
+@testable import Pubkey
 
 @Suite(.timeLimit(.minutes(1)))
 struct RecoveryCleanupTests {

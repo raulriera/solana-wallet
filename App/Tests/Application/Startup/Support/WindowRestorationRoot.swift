@@ -1,5 +1,5 @@
 import SwiftUI
-@testable import widgets
+@testable import Pubkey
 
 struct WindowRestorationRoot: View {
     @Bindable var choices: WindowChoices

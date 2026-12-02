@@ -3,7 +3,7 @@ import Foundation
 import RPC
 import Testing
 import Transactions
-@testable import widgets
+@testable import Pubkey
 
 struct ExternalTransactionTests {
     private static let rateLimit = RPCError.http(statusCode: 429, retryAfter: "3")

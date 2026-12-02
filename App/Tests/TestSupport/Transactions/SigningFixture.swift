@@ -4,11 +4,11 @@ import RPC
 import Transactions
 import Vault
 import Wallet
-@testable import widgets
+@testable import Pubkey
 
 struct SigningFixture {
     let recovery: Recovery
-    let account: widgets.Account
+    let account: Pubkey.Account
     let oneTime: OneTimeAccount
     var transfer: Instruction
     let configuration: Configuration

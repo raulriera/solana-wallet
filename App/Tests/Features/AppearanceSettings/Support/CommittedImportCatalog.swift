@@ -1,6 +1,6 @@
 import Foundation
 import Themes
-@testable import widgets
+@testable import Pubkey
 
 nonisolated struct CommittedImportCatalog: ThemeCatalogProviding {
     let base: any ThemeCatalogProviding

@@ -1,7 +1,7 @@
 import Foundation
 import Synchronization
 import Testing
-@testable import widgets
+@testable import Pubkey
 
 struct ClientCacheTests {
     @Test

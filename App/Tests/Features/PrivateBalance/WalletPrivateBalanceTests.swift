@@ -7,7 +7,7 @@ import Testing
 import Transactions
 import Wallet
 @testable import RPC
-@testable import widgets
+@testable import Pubkey
 
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
@@ -377,7 +377,7 @@ struct WalletPrivateBalanceTests {
         #expect(balance.isPollingPaused == isPaused)
     }
 
-    private static func balance(of account: widgets.Account, rpcStore: RPCStore, responses: HTTPResponses,
+    private static func balance(of account: Pubkey.Account, rpcStore: RPCStore, responses: HTTPResponses,
                                 otherResponses: HTTPResponses) async throws -> WalletPrivateBalance {
         let record = try await PrivateBalanceFixtures.keys(for: account)
         let balances = PrivateBalances(recovery: try PrivateBalanceFixtures.recoveryStore(), wallet: Wallet(),
@@ -391,9 +391,9 @@ struct WalletPrivateBalanceTests {
                                     clock: ManualClock())
     }
 
-    private static func otherPathAccount() async throws -> widgets.Account {
+    private static func otherPathAccount() async throws -> Pubkey.Account {
         let fixture = try await PrivateBalanceFixtures.account()
-        return widgets.Account(id: UUID(), recoveryID: PrivateBalanceFixtures.recoveryID, address: fixture.address,
+        return Pubkey.Account(id: UUID(), recoveryID: PrivateBalanceFixtures.recoveryID, address: fixture.address,
                                path: try DerivationPath("m/44'/501'/0'"))
     }
 }
