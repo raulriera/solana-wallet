@@ -79,7 +79,8 @@ nonisolated enum RedeemCodeScan {
         }.flatMap(\.self)
     }
 
-    /// Reads the statuses of checked indices from the notes of their paid one-time accounts.
+    /// Reads the statuses of checked indices from the notes of their paid one-time accounts, with one sync for all of
+    /// them.
     ///
     /// - Parameters:
     ///   - indices: The checked indices.
@@ -94,25 +95,22 @@ nonisolated enum RedeemCodeScan {
     @concurrent
     static func statuses(of indices: [UInt32], funded fundings: [Funding], from keys: PrivateBalanceKeyRecord,
                          rpc: some RPC, indexer: some PrivateNoteProviding) async throws -> [UInt32: Status] {
-        try await withThrowingTaskGroup(of: (UInt32, Status).self) { group in
-            for funding in fundings {
-                group.addTask {
-                    let account = try keys.oneTimeAccount(at: funding.index).shieldedAccount
-                    let state = try await NoteSyncState().syncedToEnd(for: account, rpc: rpc, indexer: indexer)
-                    let status: Status = if state.hasUnconfirmedNotes {
-                        .unconfirmed
-                    } else if let asset = PrivateAsset.spendable(in: state) {
-                        .unspent(asset: asset, amount: state.spendableAmount(of: asset), signature: funding.signature)
-                    } else {
-                        .spent
-                    }
-                    return (funding.index, status)
-                }
+        var statuses = Dictionary(uniqueKeysWithValues: indices.map { ($0, Status.unfunded) })
+        guard !fundings.isEmpty else { return statuses }
+        let accounts = try fundings.map { try keys.oneTimeAccount(at: $0.index).shieldedAccount }
+        let synced = try await NoteSyncState().syncedToEnd(for: accounts, rpc: rpc, indexer: indexer)
+        for (funding, account) in zip(fundings, accounts) {
+            let state = try synced.state(of: account)
+            let status: Status = if state.hasUnconfirmedNotes {
+                .unconfirmed
+            } else if let asset = PrivateAsset.spendable(in: state) {
+                .unspent(asset: asset, amount: state.spendableAmount(of: asset), signature: funding.signature)
+            } else {
+                .spent
             }
-            var statuses = Dictionary(uniqueKeysWithValues: indices.map { ($0, Status.unfunded) })
-            for try await (index, status) in group { statuses[index] = status }
-            return statuses
+            statuses[funding.index] = status
         }
+        return statuses
     }
 
     /// Reads what the indexer reports for the one-time accounts at indices.

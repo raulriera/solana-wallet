@@ -16,6 +16,11 @@ public struct ShieldedAccount: Sendable, Redacted {
         [signingAddress.bytes, Array(viewingKey.publicKey.rawRepresentation)]
     }
 
+    /// The owner hash that the account's UTXOs hold.
+    var owner: Poseidon.Element {
+        OwnerIdentity.ownerHash(signingPublicKey: signingAddress.bytes, nullifierPublicKey: nullifierKey.publicKey)
+    }
+
     /// The account's shielded address.
     public var recipient: Recipient {
         get throws {

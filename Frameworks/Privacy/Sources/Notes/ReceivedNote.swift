@@ -100,7 +100,7 @@ public struct ReceivedNote: Sendable, Equatable, Codable, Redacted {
     /// - Throws: ``SlotCipher/CipherError/cryptorFailed`` if CommonCrypto fails, or a CryptoKit
     ///   error if the key agreement fails.
     static func notes(in transaction: ShieldedTransaction, of account: ShieldedAccount) throws -> [ReceivedNote] {
-        let owner = OwnerIdentity.ownerHash(signingPublicKey: account.signingAddress.bytes, nullifierPublicKey: account.nullifierKey.publicKey)
+        let owner = account.owner
         let utxos = try transaction.isProofless
             ? deposits(in: transaction, owner: owner)
             : confidentialUTXOs(in: transaction, of: account, owner: owner)

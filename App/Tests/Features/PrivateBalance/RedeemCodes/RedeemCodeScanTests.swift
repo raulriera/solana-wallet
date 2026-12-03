@@ -109,6 +109,8 @@ struct RedeemCodeScanTests {
         let funding = RedeemCodeFixtures.signature(ofDepositAt: 3)
         #expect(statuses == [1: .unspent(asset: .nativeSOL, amount: 700, signature: funding), 2: .spent,
                              3: .unfunded])
+        #expect(try await RedeemCodeFixtures.tagCounts(of: responses) == [3, 4])
+        #expect(await responses.requests.count { $0.url?.lastPathComponent == GetShieldedTransactionsByNullifiers.method } == 1)
     }
 
     @Test
