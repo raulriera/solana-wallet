@@ -32,7 +32,11 @@
     return `color(${space} ${r} ${g} ${b} / ${a})`;
   }
 
-  const layers = icon.groups.flatMap(group => group.layers).reverse();
+  const groups = icon.groups.filter(group => !group.hidden);
+  if (groups.some(group => group.position || group.opacity != null)) {
+    throw new Error("creative.html doesn't support moved or faded icon groups.");
+  }
+  const layers = groups.flatMap(group => group.layers).filter(layer => !layer.hidden).reverse();
   const definitions = document.createElementNS(svg, "svg");
   definitions.setAttribute("width", 0);
   definitions.setAttribute("height", 0);
@@ -40,7 +44,8 @@
   definitions.appendChild(gradients);
   document.body.appendChild(definitions);
   const fills = layers.map((layer, index) => {
-    if (layer.fill.solid) return color(layer.fill.solid);
+    if (layer.fill?.solid) return color(layer.fill.solid);
+    if (!layer.fill?.["linear-gradient"]) throw new Error(`creative.html doesn't support the fill of ${layer.name}.`);
     const gradient = document.createElementNS(svg, "linearGradient");
     gradient.id = `fill-${index}`;
     gradient.setAttribute("x2", 0);
@@ -62,12 +67,14 @@
     group.setAttribute("height", size);
     group.style.opacity = opacity;
     layers.forEach((layer, index) => {
-      const { scale, "translation-in-points": [x, y] } = layer.position;
+      const { scale = 1, "translation-in-points": [x, y] = [0, 0] } = layer.position ?? {};
       const node = document.createElementNS(svg, "g");
       node.setAttribute("transform", `translate(${512 + x} ${512 + y}) scale(${scale}) translate(-512 -512)`);
       node.setAttribute("opacity", layer.opacity ?? 1);
-      node.innerHTML = new DOMParser().parseFromString(shapes[layer["image-name"]], "image/svg+xml").documentElement.innerHTML;
-      node.querySelectorAll("path").forEach(path => path.style.fill = fills[index]);
+      const shape = shapes[layer["image-name"]];
+      if (!shape) throw new Error(`creative.html needs ${layer["image-name"]} as an SVG.`);
+      node.innerHTML = new DOMParser().parseFromString(shape, "image/svg+xml").documentElement.innerHTML;
+      node.querySelectorAll("*").forEach(shape => shape.style.fill = fills[index]);
       group.appendChild(node);
     });
     return group;
@@ -108,6 +115,7 @@
     const [phone] = captures;
     frame(phone, W * 0.266 / phone.size[0], W * 0.651, H * 0.055, 0, 1);
   }
+  window.rendered = true;
 </script>
 </body>
 </html>

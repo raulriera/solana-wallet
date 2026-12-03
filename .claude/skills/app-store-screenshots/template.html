@@ -47,6 +47,7 @@
   }
   const fade = landscape ? 0.84 : slide.fade;
   if (fade != null) element("div", "fade", { top: H * fade + "px" }, document.body);
+  window.rendered = true;
 </script>
 </body>
 </html>

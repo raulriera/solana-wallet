@@ -3,7 +3,7 @@
 local_setting() {
     local config value
     config="$(git rev-parse --show-toplevel)/Configuration/Local.xcconfig"
-    value=$(sed -n -E "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*//p" "$config" | head -1)
+    value=$(sed -n -E "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*//p" "$config" | head -1 | sed -E 's#[[:space:]]*//.*$##; s/[[:space:]]+$//')
     if [[ -z $value ]]; then
         echo "Set $1 in $config." >&2
         return 1

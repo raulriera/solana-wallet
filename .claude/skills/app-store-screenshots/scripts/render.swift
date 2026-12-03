@@ -57,6 +57,7 @@ enum RenderError: Error, CustomStringConvertible {
     case usage
     case unknownDevice(String)
     case unreadable(String)
+    case page(String)
     case snapshot(String)
     case video(String)
 
@@ -65,6 +66,7 @@ enum RenderError: Error, CustomStringConvertible {
         case .usage: "Usage: swift render.swift <device | creatives>"
         case .unknownDevice(let name): "slides.json has no device named \(name)."
         case .unreadable(let path): "Couldn't read \(path)."
+        case .page(let name): "The page for \(name) didn't finish drawing. Check it in Web Inspector."
         case .snapshot(let name): "Couldn't save \(name) as a PNG."
         case .video(let name): "Couldn't write the video \(name)."
         }
@@ -81,7 +83,7 @@ enum RenderError: Error, CustomStringConvertible {
     }
 
     func render(_ page: some Encodable, with template: URL, size: CGSize, to file: URL) async throws {
-        try await show(page, with: template, size: size)
+        try await show(page, with: template, size: size, for: file.lastPathComponent)
         let image = try await snapshot(of: file.lastPathComponent, size: size)
         guard let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else {
             throw RenderError.snapshot(file.lastPathComponent)
@@ -94,7 +96,7 @@ enum RenderError: Error, CustomStringConvertible {
     func record(_ page: some Encodable, with template: URL, size: CGSize, to file: URL) async throws {
         let rate = 30
         let frames = 10 * rate
-        try await show(page, with: template, size: size)
+        try await show(page, with: template, size: size, for: file.lastPathComponent)
         try? FileManager.default.removeItem(at: file)
         let writer = try AVAssetWriter(outputURL: file, fileType: .mov)
         let input = AVAssetWriterInput(
@@ -126,17 +128,19 @@ enum RenderError: Error, CustomStringConvertible {
             _ = try await webView.evaluateJavaScript("drift(\(Double(frame) / Double(frames)))")
             let image = try await snapshot(of: file.lastPathComponent, size: size)
             var buffer = try pool.makeMutablePixelBuffer()
-            buffer.accessUnsafeMutableRawPlaneBytes { planes in
-                let context = CGContext(
-                    data: planes[0].bytes.baseAddress,
-                    width: Int(size.width),
-                    height: Int(size.height),
-                    bitsPerComponent: 8,
-                    bytesPerRow: planes[0].properties.bytesPerRow,
-                    space: image.colorSpace ?? CGColorSpaceCreateDeviceRGB(),
-                    bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
-                )
-                context?.draw(image, in: CGRect(origin: .zero, size: size))
+            try buffer.accessUnsafeMutableRawPlaneBytes { planes in
+                guard let space = image.colorSpace,
+                    let context = CGContext(
+                        data: planes[0].bytes.baseAddress,
+                        width: Int(size.width),
+                        height: Int(size.height),
+                        bitsPerComponent: 8,
+                        bytesPerRow: planes[0].properties.bytesPerRow,
+                        space: space,
+                        bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+                    )
+                else { throw RenderError.video(file.lastPathComponent) }
+                context.draw(image, in: CGRect(origin: .zero, size: size))
             }
             let time = CMTime(value: CMTimeValue(frame), timescale: CMTimeScale(rate))
             try await receiver.append(CVReadOnlyPixelBuffer(buffer), with: time)
@@ -147,7 +151,7 @@ enum RenderError: Error, CustomStringConvertible {
         print("Recorded \(file.lastPathComponent)")
     }
 
-    private func show(_ page: some Encodable, with template: URL, size: CGSize) async throws {
+    private func show(_ page: some Encodable, with template: URL, size: CGSize, for name: String) async throws {
         webView.frame = CGRect(origin: .zero, size: size)
         let json = try JSONEncoder().encode(page)
         let script = WKUserScript(
@@ -158,6 +162,8 @@ enum RenderError: Error, CustomStringConvertible {
         webView.configuration.userContentController.removeAllUserScripts()
         webView.configuration.userContentController.addUserScript(script)
         try await load(template)
+        let check = "window.rendered === true && Array.from(document.images).every(image => image.naturalWidth > 0)"
+        guard try await webView.evaluateJavaScript(check) as? Bool == true else { throw RenderError.page(name) }
     }
 
     private func load(_ template: URL) async throws {
@@ -222,7 +228,7 @@ do {
         let assets = try FileManager.default.contentsOfDirectory(
             at: icon.appending(path: "Assets"),
             includingPropertiesForKeys: nil
-        )
+        ).filter { $0.pathExtension == "svg" }
         let shapes = try Dictionary(
             uniqueKeysWithValues: assets.map {
                 ($0.lastPathComponent, try String(contentsOf: $0, encoding: .utf8))
