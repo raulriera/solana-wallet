@@ -98,18 +98,18 @@ public struct NoteSyncState: Sendable, Equatable, Codable, Redacted {
         !unconfirmedNotes.isEmpty
     }
 
-    /// Returns the state with only the notes of one of the accounts that it syncs.
+    /// Returns a state with only the notes of one of the accounts that this state syncs.
     ///
     /// - Parameter account: The account.
-    /// - Returns: The state with the account's notes and unconfirmed notes.
+    /// - Returns: A state with the account's notes, unconfirmed notes, and spends, without a position, pending amounts,
+    ///   or claim reads, so that its next sync starts over.
     /// - Throws: ``ValidationError/amountOverflow`` if the account's total exceeds a 64-bit integer.
     public func state(of account: ShieldedAccount) throws -> NoteSyncState {
-        let owner = account.owner
-        return try NoteSyncState(
-            position: position, notes: notes.filter { $0.utxo.owner == owner },
-            unconfirmedNotes: unconfirmedNotes.filter { $0.utxo.owner == owner }, outputTreeID: outputTreeID,
-            pending: pending, localSpends: localSpends, claimedSpends: claimedSpends, rejectedSpends: rejectedSpends,
-            missingSpendReads: missingSpendReads
+        try NoteSyncState(
+            position: nil, notes: notes.filter { $0.utxo.owner == account.owner },
+            unconfirmedNotes: unconfirmedNotes.filter { $0.utxo.owner == account.owner }, outputTreeID: outputTreeID,
+            pending: [], localSpends: localSpends, claimedSpends: claimedSpends, rejectedSpends: [],
+            missingSpendReads: [:]
         )
     }
 
@@ -328,7 +328,8 @@ public struct NoteSyncState: Sendable, Equatable, Codable, Redacted {
         indexer: some PrivateNoteProviding,
         reads: inout SpendReads
     ) async throws -> (state: NoteSyncState, moreComing: Bool) {
-        let (position, notes, unconfirmedNotes, localSpends, tags) = (position, notes, unconfirmedNotes, localSpends, accounts.flatMap(\.viewTags))
+        let (position, notes, unconfirmedNotes, localSpends) = (position, notes, unconfirmedNotes, localSpends)
+        let tags = accounts.flatMap(\.viewTags)
         let held = notes + unconfirmedNotes
         let (batch, delivered, checked, respent, claims) = try await withThrowingTaskGroup(of: SyncRead.self) { group in
             group.addTask {
@@ -345,9 +346,7 @@ public struct NoteSyncState: Sendable, Equatable, Codable, Redacted {
                 case .tagged(let tagged):
                     var known = Set(held.map(\.nullifier.bigEndianBytes))
                     delivered = try tagged.transactions.flatMap { transaction in
-                        let outputTags = Set(transaction.outputs.map(\.viewTag))
-                        return try accounts.filter { $0.viewTags.contains(where: outputTags.contains) }
-                            .flatMap { try ReceivedNote.notes(in: transaction, of: $0) }
+                        try accounts.flatMap { try ReceivedNote.notes(in: transaction, of: $0) }
                     }
                     .filter { known.insert($0.nullifier.bigEndianBytes).inserted }
                     respent = localSpends.intersection(delivered.map(\.nullifier.bigEndianBytes))

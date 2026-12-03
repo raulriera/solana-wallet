@@ -12,14 +12,10 @@ public struct ShieldedAccount: Sendable, Redacted {
     let viewingKey: Curve25519.KeyAgreement.PrivateKey
 
     /// The account's view tags: its signing address, then the `u`-coordinate of its viewing public key.
-    var viewTags: [[UInt8]] {
-        [signingAddress.bytes, Array(viewingKey.publicKey.rawRepresentation)]
-    }
+    let viewTags: [[UInt8]]
 
     /// The owner hash that the account's UTXOs hold.
-    var owner: Poseidon.Element {
-        OwnerIdentity.ownerHash(signingPublicKey: signingAddress.bytes, nullifierPublicKey: nullifierKey.publicKey)
-    }
+    let owner: Poseidon.Element
 
     /// The account's shielded address.
     public var recipient: Recipient {
@@ -42,5 +38,9 @@ public struct ShieldedAccount: Sendable, Redacted {
         self.signingAddress = signingAddress
         nullifierKey = try NullifierKey(secret: nullifierSecret)
         self.viewingKey = viewingKey
+        viewTags = [signingAddress.bytes, Array(viewingKey.publicKey.rawRepresentation)]
+        owner = OwnerIdentity.ownerHash(
+            signingPublicKey: signingAddress.bytes, nullifierPublicKey: nullifierKey.publicKey
+        )
     }
 }

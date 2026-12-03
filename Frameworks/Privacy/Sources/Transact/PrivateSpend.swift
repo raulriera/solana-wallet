@@ -100,7 +100,7 @@ extension PrivateSpend {
             spending: notes.map(\.utxo), of: asset, sender: account, transfer: parts.transfer,
             withdrawal: parts.withdrawal, outputTreeID: outputTreeID, using: &generator
         )
-        let sender = try account.recipient.owner
+        let sender = account.owner
         let receivedAmount = plan.outputs.filter { $0.owner?.owner == sender }.reduce(0) { $0 + ($1.utxo?.amount ?? 0) }
         self.init(
             openings: parts.openings,
