@@ -6,9 +6,11 @@ description: Capture the app in the simulator and render the App Store screensho
 # App Store screenshots
 
 [slides.json](slides.json) lists each slide: headline, subhead, and the captures it shows.
+It also lists the creatives: the product page header and the search result.
 [template.html](template.html) draws a slide: dark background, headline, device frame, and fade.
-To change words, edit `slides.json` and render again. To add a slide, add it there and add its
-capture step below.
+[creative.html](creative.html) draws a creative from the app icon's keys. Both use
+[frame.js](frame.js) for the device frame. To change words, edit `slides.json` and render again. To
+add a slide, add it there and add its capture step below.
 
 Work in `.claude/screenshots/<device>/` from the repository root. Git ignores it.
 
@@ -79,6 +81,19 @@ swift .claude/skills/app-store-screenshots/scripts/render.swift <device>
 It writes `.claude/screenshots/<device>/output/<slide id>.png` at the device's App Store size, with no
 transparency. `{device}` in a headline becomes the device's name. Landscape slides put each headline on
 one line. Check each slide before you upload it.
+
+## Creatives
+
+The header and the search result use App Store Connect's dedicated sizes. They draw the keys from the
+app icon in `icon`, and the search result shows the iPhone `portfolio` capture, so capture the iPhone
+set first. Render them with
+
+```sh
+swift .claude/skills/app-store-screenshots/scripts/render.swift creatives
+```
+
+It writes `.claude/screenshots/creatives/<id>.png`. Check both in App Store Connect's preview before you
+submit them, since the header's crop changes with the device.
 
 ## Troubleshooting
 

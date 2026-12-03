@@ -1,0 +1,112 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; overflow: hidden; }
+  body {
+    position: relative;
+    font-family: -apple-system, "SF Pro Display", system-ui;
+    background: radial-gradient(50% 60% at 50% 45%, rgba(153, 69, 255, .22), rgba(153, 69, 255, 0) 70%), #0D0C11;
+  }
+  .field { position: absolute; display: grid; place-items: center; transform: rotate(-12deg); }
+  .shade { position: absolute; inset: 0; }
+  .headline { position: absolute; color: #fff; font-weight: 700; letter-spacing: -0.02em; line-height: 1.04; white-space: pre-line; }
+  .features { position: absolute; display: flex; flex-direction: column; }
+  .feature { display: flex; align-items: center; color: #fff; font-weight: 600; letter-spacing: -0.01em; }
+</style>
+<script src="frame.js"></script>
+</head>
+<body>
+<script>
+  const { creative, captures, shapes } = window.page;
+  const icon = JSON.parse(window.page.icon);
+  const [W, H] = creative.size;
+  document.body.style.width = W + "px";
+  document.body.style.height = H + "px";
+
+  const svg = "http://www.w3.org/2000/svg";
+  function color(value) {
+    const [space, channels] = value.split(":");
+    const [r, g, b, a] = channels.split(",");
+    return `color(${space} ${r} ${g} ${b} / ${a})`;
+  }
+
+  const layers = icon.groups.flatMap(group => group.layers).reverse();
+  const definitions = document.createElementNS(svg, "svg");
+  definitions.setAttribute("width", 0);
+  definitions.setAttribute("height", 0);
+  const gradients = document.createElementNS(svg, "defs");
+  definitions.appendChild(gradients);
+  document.body.appendChild(definitions);
+  const fills = layers.map((layer, index) => {
+    if (layer.fill.solid) return color(layer.fill.solid);
+    const gradient = document.createElementNS(svg, "linearGradient");
+    gradient.id = `fill-${index}`;
+    gradient.setAttribute("x2", 0);
+    gradient.setAttribute("y2", 1);
+    layer.fill["linear-gradient"].forEach((stop, offset) => {
+      const node = document.createElementNS(svg, "stop");
+      node.setAttribute("offset", offset);
+      node.style.stopColor = color(stop);
+      gradient.appendChild(node);
+    });
+    gradients.appendChild(gradient);
+    return `url(#${gradient.id})`;
+  });
+
+  function keys(size, opacity) {
+    const group = document.createElementNS(svg, "svg");
+    group.setAttribute("viewBox", "0 0 1024 1024");
+    group.setAttribute("width", size);
+    group.setAttribute("height", size);
+    group.style.opacity = opacity;
+    layers.forEach((layer, index) => {
+      const { scale, "translation-in-points": [x, y] } = layer.position;
+      const node = document.createElementNS(svg, "g");
+      node.setAttribute("transform", `translate(${512 + x} ${512 + y}) scale(${scale}) translate(-512 -512)`);
+      node.setAttribute("opacity", layer.opacity ?? 1);
+      node.innerHTML = new DOMParser().parseFromString(shapes[layer["image-name"]], "image/svg+xml").documentElement.innerHTML;
+      node.querySelectorAll("path").forEach(path => path.style.fill = fills[index]);
+      group.appendChild(node);
+    });
+    return group;
+  }
+
+  function field(opacity) {
+    const tile = W * 0.086, inset = W * 0.08;
+    const columns = Math.ceil((W + 2 * inset) / tile), rows = Math.ceil((H + 2 * inset) / (tile * 0.95));
+    const grid = element("div", "field", {
+      inset: -inset + "px", gridTemplateColumns: `repeat(${columns}, ${tile}px)`, gridAutoRows: tile * 0.95 + "px"
+    }, document.body);
+    for (let i = 0; i < columns * rows; i++) grid.appendChild(keys(W * 0.083, opacity));
+  }
+
+  if (captures.length === 0) {
+    field(0.42);
+    element("div", "shade", {
+      background: "radial-gradient(26% 40% at 50% 50%, rgba(13, 12, 17, .92) 0%, rgba(13, 12, 17, .72) 55%, rgba(13, 12, 17, .25) 100%)"
+    }, document.body);
+    element("div", "headline", {
+      inset: 0, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: W * 0.039 + "px"
+    }, document.body).textContent = creative.headline;
+  } else {
+    field(0.26);
+    element("div", "shade", {
+      background: "linear-gradient(90deg, rgba(13, 12, 17, .92) 0%, rgba(13, 12, 17, .78) 50%, rgba(13, 12, 17, .4) 100%)"
+    }, document.body);
+    element("div", "headline", { left: W * 0.068 + "px", top: H * 0.117 + "px", fontSize: W * 0.065 + "px" }, document.body)
+      .textContent = creative.headline;
+    const list = element("div", "features", { left: W * 0.068 + "px", top: H * 0.4 + "px", gap: W * 0.0115 + "px" }, document.body);
+    for (const feature of creative.features) {
+      const row = element("div", "feature", { fontSize: W * 0.027 + "px", gap: W * 0.0104 + "px" }, list);
+      row.innerHTML = `<svg width="${W * 0.0224}" height="${W * 0.0224}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#14F195"/>`
+        + `<path d="M7 12.4l3.2 3.1L17 8.8" fill="none" stroke="#0D0C11" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      element("span", "", {}, row).textContent = feature;
+    }
+    const [phone] = captures;
+    frame(phone, W * 0.266 / phone.size[0], W * 0.651, H * 0.055, 0, 1);
+  }
+</script>
+</body>
+</html>

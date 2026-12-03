@@ -15,18 +15,10 @@
   .head { position: absolute; left: 0; right: 0; text-align: center; }
   .headline { color: #fff; font-weight: 700; line-height: 1.02; white-space: pre-line; }
   .subhead { color: #a1a1aa; font-weight: 500; }
-  .rim {
-    position: absolute;
-    background: linear-gradient(135deg, #8a8a90 0%, #3a3a3e 22%, #1c1c1e 50%, #3a3a3e 78%, #8a8a90 100%);
-    box-shadow: 0 60px 140px rgba(0, 0, 0, .65);
-  }
-  .bezel { background: #050506; }
-  .screen { position: relative; overflow: hidden; }
-  .screen img { display: block; width: 100%; height: 100%; }
-  .island { position: absolute; background: #000; }
   .fade { position: absolute; left: 0; right: 0; bottom: 0; z-index: 20;
     background: linear-gradient(180deg, rgba(5, 5, 7, 0) 0%, rgba(5, 5, 7, .85) 55%, rgba(5, 5, 7, 1) 80%); }
 </style>
+<script src="frame.js"></script>
 </head>
 <body>
 <script>
@@ -36,39 +28,6 @@
   const landscape = W > H;
   document.body.style.width = W + "px";
   document.body.style.height = H + "px";
-
-  function element(tag, className, style, parent) {
-    const node = document.createElement(tag);
-    node.className = className;
-    Object.assign(node.style, style);
-    parent.appendChild(node);
-    return node;
-  }
-
-  const rim = 5;
-  function shortSide(capture, scale) { return Math.min(...capture.size) * scale; }
-  function bezelWidth(capture, scale) { return Math.round(shortSide(capture, scale) * 0.0197); }
-  function outerWidth(capture, scale) { return capture.size[0] * scale + 2 * (bezelWidth(capture, scale) + rim); }
-
-  function frame(capture, scale, x, y, rotation, z) {
-    const width = capture.size[0] * scale, height = capture.size[1] * scale;
-    const bezel = bezelWidth(capture, scale);
-    const radius = Math.round(shortSide(capture, scale) * (landscape ? 0.045 : 0.1368));
-    const rimNode = element("div", "rim", {
-      left: x + "px", top: y + "px", zIndex: z, padding: rim + "px",
-      borderRadius: radius + bezel + rim + "px", transform: `rotate(${rotation}deg)`
-    }, document.body);
-    const bezelNode = element("div", "bezel", { padding: bezel + "px", borderRadius: radius + bezel + "px" }, rimNode);
-    const screen = element("div", "screen", { width: width + "px", height: height + "px", borderRadius: radius + "px" }, bezelNode);
-    element("img", "", {}, screen).src = capture.url;
-    if (!landscape) {
-      const islandWidth = width * 0.3134, islandHeight = width * 0.092;
-      element("div", "island", {
-        left: (width - islandWidth) / 2 + "px", top: width * 0.0274 + "px",
-        width: islandWidth + "px", height: islandHeight + "px", borderRadius: islandHeight / 2 + "px"
-      }, screen);
-    }
-  }
 
   const head = element("div", "head", { top: H * (landscape ? 0.055 : 0.0725) + "px", padding: `0 ${W * 0.058}px` }, document.body);
   const named = slide.headline.replaceAll("{device}", device.name);

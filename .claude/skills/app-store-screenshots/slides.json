@@ -46,5 +46,22 @@
       "captures": ["portfolio"],
       "fade": 0.73
     }
+  ],
+  "icon": "App/Sources/Resources/AppIcon.icon",
+  "creatives": [
+    {
+      "id": "header",
+      "size": [3840, 1646],
+      "headline": "Your keys.\nYour network.",
+      "features": [],
+      "captures": []
+    },
+    {
+      "id": "search-results",
+      "size": [3840, 2560],
+      "headline": "Your keys stay\non your iPhone.",
+      "features": ["Keep your balance private", "Send with a Cash Code", "Your RPC, your choice", "Only the tokens you add"],
+      "captures": ["iphone/captures/portfolio.png"]
+    }
   ]
 }
