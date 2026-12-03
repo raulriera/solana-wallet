@@ -1,11 +1,13 @@
 {
   "devices": {
-    "iphone": { "size": [1206, 2622] }
+    "iphone": { "name": "iPhone", "size": [1206, 2622] },
+    "ipad": { "name": "iPad", "size": [2752, 2064] },
+    "duo": { "name": "iPhone", "size": [2853, 2007] }
   },
   "slides": [
     {
       "id": "01-keys",
-      "headline": "Your keys stay\non your iPhone.",
+      "headline": "Your keys stay\non your {device}.",
       "subhead": "Not in iCloud. Not in backups.",
       "layout": "phone",
       "captures": ["security"],

@@ -6,7 +6,10 @@ import AppKit
 import WebKit
 
 struct Manifest: Decodable {
-    struct Device: Decodable { let size: [Double] }
+    struct Device: Decodable {
+        let name: String
+        let size: [Double]
+    }
     struct Slide: Decodable {
         let id: String
         let headline: String
@@ -25,6 +28,7 @@ struct Payload: Encodable {
     struct Capture: Encodable { let url: String, width: Double, height: Double }
 
     let size: Size
+    let device: String
     let headline: String
     let subhead: String
     let layout: String
@@ -85,6 +89,7 @@ enum RenderError: Error, CustomStringConvertible {
             }
             let payload = Payload(
                 size: .init(width: size.width, height: size.height),
+                device: device.name,
                 headline: slide.headline,
                 subhead: slide.subhead,
                 layout: slide.layout,

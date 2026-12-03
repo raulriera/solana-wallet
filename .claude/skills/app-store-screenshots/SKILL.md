@@ -15,15 +15,28 @@ Work in `.claude/screenshots/<device>/` from the repository root. Git ignores it
 ## Rules
 
 - Never tap Review, Send, or Confirm. The dev wallet opens on mainnet.
-- Never show, print, paste, or copy the Helius key or the recovery phrase. Only
-  [scripts/type-key.py](scripts/type-key.py) types the key.
+- Never show or print the Helius key or the recovery phrase. Only
+  [scripts/pasteboard.sh](scripts/pasteboard.sh) handles the key, and the phrase never goes on the
+  pasteboard.
 - Don't use a simulator that another session is testing on: check `pgrep -fl "xcodebuild test"`.
+
+## Devices
+
+Each device in `slides.json` is a set, captured on its own simulator. Find the simulators with
+`xcrun simctl list devices available`.
+
+| Device | Simulator | Orientation |
+| --- | --- | --- |
+| `iphone` | The regular iPhone, 1206 × 2622. | Portrait. |
+| `ipad` | The 13-inch iPad, 2752 × 2064. | Landscape: the simulator tool's `rotate` with `left`. |
+| `duo` | The iPhone Duo's inner display, 2853 × 2007. | Open and landscape: the simulator tool's `set_posture` with `open`. |
+
+On the Duo, pass the inner display to every screenshot: `xcrun simctl io <UDID> screenshot` without
+`--display` lists the displays; use the one that is 2007 × 2853.
 
 ## Capture
 
-1. Find the simulators with `xcrun simctl list devices available`. For `iphone`, use the regular
-   iPhone whose screenshots are 1206 × 2622.
-2. Build and install the Debug app:
+1. Build and install the Debug app:
 
    ```sh
    xcodebuild -project Pubkey.xcodeproj -scheme Pubkey -configuration Debug \
@@ -31,9 +44,10 @@ Work in `.claude/screenshots/<device>/` from the repository root. Git ignores it
    xcrun simctl install <UDID> .claude/screenshots/build/Build/Products/Debug-iphonesimulator/Pubkey.app
    ```
 
-3. Run `bash .claude/skills/app-store-screenshots/scripts/prepare-simulator.sh <UDID>`. It sets dark
-   mode and a 9:41 status bar, and restarts the app with only the dev wallet.
-4. Open each screen and save it with
+2. Run `bash .claude/skills/app-store-screenshots/scripts/prepare-simulator.sh <UDID>`. It sets dark
+   mode and a 9:41 status bar, and restarts the app with only the dev wallet. Then set the device's
+   orientation.
+3. Open each screen and save it with
    `xcrun simctl io <UDID> screenshot .claude/screenshots/<device>/captures/<capture>.png`:
 
    | Capture | Screen |
@@ -42,11 +56,14 @@ Work in `.claude/screenshots/<device>/` from the repository root. Git ignores it
    | `theme-solana` | Select Solana on the same screen. Keep Solana for the other captures. |
    | `security` | Settings › Security & Privacy. |
    | `rpc` | Settings › RPC, with Solana selected. |
-   | `portfolio` | First choose RPC › Helius, focus the key field, show the on-screen keyboard, and run `python3 -I .claude/skills/app-store-screenshots/scripts/type-key.py <UDID>`. Confirm, then hide the keyboard. Then Portfolio › Add Token: save the Mac clipboard, put `FoXyMu5xwXre7zEoSvzViRk3nGawHUp9kUh97y2NDhcq` on both `pbcopy` and `xcrun simctl pbcopy <UDID>` (the simulator syncs with the Mac), wait until `xcrun simctl pbpaste <UDID>` returns it, tap Paste, and restore the Mac clipboard. Check the preview says Famous Fox Federation, and confirm. Capture the Portfolio. |
+   | `portfolio` | First choose RPC › Helius, run `pasteboard.sh <UDID> key`, tap Paste, run `pasteboard.sh <UDID> restore`, and confirm. Then Portfolio › Add Token: run `pasteboard.sh <UDID> FoXyMu5xwXre7zEoSvzViRk3nGawHUp9kUh97y2NDhcq`, tap Paste, run `pasteboard.sh <UDID> restore`, check the preview says Famous Fox Federation, and confirm. Capture the Portfolio. |
    | `private-balance` | Portfolio › SOL › Turn On Private Balance. It only reads the recovery phrase and saves keys on the device. Scroll until the Private Balance section shows. |
    | `cash-code` | Send Privately › Send with a Cash Code › type 0.001. Then go back. |
 
-5. Restore the simulator:
+   Run `pasteboard.sh` as `bash .claude/skills/app-store-screenshots/scripts/pasteboard.sh`. On the
+   iPad and Duo, select FOXY before the `portfolio` capture, so its details fill the other column.
+
+4. Restore the simulator: put the iPad back in portrait and the Duo back to `closed`, then run
 
    ```sh
    xcrun simctl status_bar <UDID> clear
@@ -60,12 +77,13 @@ swift .claude/skills/app-store-screenshots/scripts/render.swift <device> .claude
 ```
 
 It writes `.claude/screenshots/<device>/output/<slide id>.png` at the device's App Store size, with no
-transparency. Check each slide before you upload it.
+transparency. `{device}` in a headline becomes the device's name. Landscape slides put each headline on
+one line. Check each slide before you upload it.
 
 ## Troubleshooting
 
-- AXe needs a Developer folder with SimulatorKit in PrivateFrameworks. `type-key.py` makes one in
-  `~/Library/Caches/app-store-screenshots/`.
-- If AXe taps stop reaching the app, shut down and boot the simulator.
+- A tap that lands before a sheet finishes opening does nothing: take a screenshot before the next tap.
+- If a screen keeps the old orientation's layout after a rotation, relaunch the app with
+  `xcrun simctl launch --terminate-running-process <UDID> com.raulriera.pubkey`.
 - A Face ID prompt: match it with
   `xcrun simctl spawn <UDID> notifyutil -p com.apple.BiometricKit_Sim.pearl.match`.
