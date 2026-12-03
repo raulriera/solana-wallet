@@ -5,7 +5,7 @@ description: Capture the app in the simulator and render the App Store screensho
 
 # App Store screenshots
 
-[slides.json](slides.json) lists each slide: headline, subhead, layout, and the captures it shows.
+[slides.json](slides.json) lists each slide: headline, subhead, and the captures it shows.
 [template.html](template.html) draws a slide: dark background, headline, device frame, and fade.
 To change words, edit `slides.json` and render again. To add a slide, add it there and add its
 capture step below.
@@ -18,35 +18,35 @@ Work in `.claude/screenshots/<device>/` from the repository root. Git ignores it
 - Never show or print the Helius key or the recovery phrase. Only
   [scripts/pasteboard.sh](scripts/pasteboard.sh) handles the key, and the phrase never goes on the
   pasteboard.
-- Don't use a simulator that another session is testing on: check `pgrep -fl "xcodebuild test"`.
+- Don't use a simulator that another session is testing on: check `pgrep -fl 'xcodebuild.*test'`.
 
 ## Devices
 
-Each device in `slides.json` is a set, captured on its own simulator. Find the simulators with
-`xcrun simctl list devices available`.
+Each device in `slides.json` is a set at its App Store size, captured on its own simulator. Find the
+simulators with `xcrun simctl list devices available`. Set up and restore use the simulator tool.
 
-| Device | Simulator | Orientation |
-| --- | --- | --- |
-| `iphone` | The regular iPhone, 1206 × 2622. | Portrait. |
-| `ipad` | The 13-inch iPad, 2752 × 2064. | Landscape: the simulator tool's `rotate` with `left`. |
-| `duo` | The iPhone Duo's inner display, 2853 × 2007. | Open and landscape: the simulator tool's `set_posture` with `open`. |
+| Device | Simulator | Set up | Restore |
+| --- | --- | --- | --- |
+| `iphone` | The regular iPhone. | Nothing: it stays in portrait. | Nothing. |
+| `ipad` | The 13-inch iPad. | `rotate` with `left`. | `rotate` with `right`. |
+| `duo` | The iPhone Duo. | `set_posture` with `open`. | `set_posture` with `closed`. |
 
 On the Duo, pass the inner display to every screenshot: `xcrun simctl io <UDID> screenshot` without
 `--display` lists the displays; use the one that is 2007 × 2853.
 
 ## Capture
 
-1. Build and install the Debug app:
+1. Build the Debug app once, and install it on each simulator you capture:
 
    ```sh
-   xcodebuild -project Pubkey.xcodeproj -scheme Pubkey -configuration Debug \
-     -destination "id=<UDID>" -derivedDataPath .claude/screenshots/build build
-   xcrun simctl install <UDID> .claude/screenshots/build/Build/Products/Debug-iphonesimulator/Pubkey.app
+   set -o pipefail; xcodebuild -project Pubkey.xcodeproj -scheme Pubkey -configuration Debug -destination 'generic/platform=iOS Simulator' build 2>&1 | xcsift -f toon -w
+   app=$(xcodebuild -project Pubkey.xcodeproj -scheme Pubkey -configuration Debug -destination 'generic/platform=iOS Simulator' -showBuildSettings | sed -n 's/^ *BUILT_PRODUCTS_DIR = //p')/Pubkey.app
+   xcrun simctl install <UDID> "$app"
    ```
 
 2. Run `bash .claude/skills/app-store-screenshots/scripts/prepare-simulator.sh <UDID>`. It sets dark
-   mode and a 9:41 status bar, and restarts the app with only the dev wallet. Then set the device's
-   orientation.
+   mode and a 9:41 status bar, and restarts the app with only the dev wallet. Then do the device's set
+   up from the table.
 3. Open each screen and save it with
    `xcrun simctl io <UDID> screenshot .claude/screenshots/<device>/captures/<capture>.png`:
 
@@ -63,7 +63,7 @@ On the Duo, pass the inner display to every screenshot: `xcrun simctl io <UDID> 
    Run `pasteboard.sh` as `bash .claude/skills/app-store-screenshots/scripts/pasteboard.sh`. On the
    iPad and Duo, select FOXY before the `portfolio` capture, so its details fill the other column.
 
-4. Restore the simulator: put the iPad back in portrait and the Duo back to `closed`, then run
+4. Restore the simulator: do the device's restore from the table, then run
 
    ```sh
    xcrun simctl status_bar <UDID> clear
@@ -73,7 +73,7 @@ On the Duo, pass the inner display to every screenshot: `xcrun simctl io <UDID> 
 ## Render
 
 ```sh
-swift .claude/skills/app-store-screenshots/scripts/render.swift <device> .claude/screenshots
+swift .claude/skills/app-store-screenshots/scripts/render.swift <device>
 ```
 
 It writes `.claude/screenshots/<device>/output/<slide id>.png` at the device's App Store size, with no
@@ -85,5 +85,4 @@ one line. Check each slide before you upload it.
 - A tap that lands before a sheet finishes opening does nothing: take a screenshot before the next tap.
 - If a screen keeps the old orientation's layout after a rotation, relaunch the app with
   `xcrun simctl launch --terminate-running-process <UDID> com.raulriera.pubkey`.
-- A Face ID prompt: match it with
-  `xcrun simctl spawn <UDID> notifyutil -p com.apple.BiometricKit_Sim.pearl.match`.
+- A Face ID prompt: match it with `xcrun devicectl device simulate biometrics --device <UDID> --success`.

@@ -1,38 +1,29 @@
 #!/bin/bash
 # Puts text on the simulator's pasteboard for the app's Paste button, and restores the Mac clipboard after.
+# The simulator syncs its pasteboard with the Mac, so the script writes both.
 # Usage: pasteboard.sh <UDID> key      puts HELIUS_API_KEY from Configuration/Local.xcconfig, without printing it
 #        pasteboard.sh <UDID> <text>   puts the text
-#        pasteboard.sh <UDID> restore  clears the simulator pasteboard and restores the Mac clipboard
-# The simulator syncs its pasteboard with the Mac, so both get the value.
+#        pasteboard.sh <UDID> restore  puts the Mac clipboard back on both pasteboards
 set -euo pipefail
+source "$(dirname "$0")/local-config.sh"
 
 simulator=${1:?Pass the simulator UDID}
 value=${2:?Pass key, the text, or restore}
 saved="$HOME/Library/Caches/app-store-screenshots/clipboard"
-placed="$saved.placed"
-mkdir -p "$(dirname "$saved")"
 
 if [[ $value == restore ]]; then
-    printf '' | xcrun simctl pbcopy "$simulator"
-    if [[ -f $placed && $(pbpaste) == "$(cat "$placed")" ]]; then
-        pbcopy < "$saved"
-    fi
-    rm -f "$saved" "$placed"
+    pbcopy < "$saved"
+    xcrun simctl pbcopy "$simulator" < "$saved"
+    rm "$saved"
     echo "Restored the clipboard."
     exit 0
 fi
 
 if [[ $value == key ]]; then
-    config="$(git rev-parse --show-toplevel)/Configuration/Local.xcconfig"
-    value=$(sed -n -E 's/^[[:space:]]*HELIUS_API_KEY[[:space:]]*=[[:space:]]*//p' "$config" | head -1)
-    if [[ -z $value ]]; then
-        echo "Set HELIUS_API_KEY in $config." >&2
-        exit 1
-    fi
+    value=$(local_setting HELIUS_API_KEY)
 fi
-
-[[ -f $placed ]] || pbpaste > "$saved"
-printf %s "$value" > "$placed"
+mkdir -p "$(dirname "$saved")"
+[[ -f $saved ]] || pbpaste > "$saved"
 printf %s "$value" | pbcopy
 printf %s "$value" | xcrun simctl pbcopy "$simulator"
 for _ in {1..20}; do

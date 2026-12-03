@@ -30,8 +30,8 @@
 </head>
 <body>
 <script>
-  const slide = window.slide;
-  const { width: W, height: H } = slide.size;
+  const { device, slide, captures } = window.page;
+  const [W, H] = device.size;
   const M = Math.min(W, H);
   const landscape = W > H;
   document.body.style.width = W + "px";
@@ -46,15 +46,14 @@
   }
 
   const rim = 5;
-  function shortSide(capture, scale) { return Math.min(capture.width, capture.height) * scale; }
+  function shortSide(capture, scale) { return Math.min(...capture.size) * scale; }
   function bezelWidth(capture, scale) { return Math.round(shortSide(capture, scale) * 0.0197); }
-  function outerWidth(capture, scale) { return capture.width * scale + 2 * (bezelWidth(capture, scale) + rim); }
+  function outerWidth(capture, scale) { return capture.size[0] * scale + 2 * (bezelWidth(capture, scale) + rim); }
 
-  function device(capture, scale, x, y, rotation, z) {
-    const width = capture.width * scale, height = capture.height * scale;
-    const portrait = capture.height > capture.width;
+  function frame(capture, scale, x, y, rotation, z) {
+    const width = capture.size[0] * scale, height = capture.size[1] * scale;
     const bezel = bezelWidth(capture, scale);
-    const radius = Math.round(shortSide(capture, scale) * (portrait ? 0.1368 : 0.045));
+    const radius = Math.round(shortSide(capture, scale) * (landscape ? 0.045 : 0.1368));
     const rimNode = element("div", "rim", {
       left: x + "px", top: y + "px", zIndex: z, padding: rim + "px",
       borderRadius: radius + bezel + rim + "px", transform: `rotate(${rotation}deg)`
@@ -62,7 +61,7 @@
     const bezelNode = element("div", "bezel", { padding: bezel + "px", borderRadius: radius + bezel + "px" }, rimNode);
     const screen = element("div", "screen", { width: width + "px", height: height + "px", borderRadius: radius + "px" }, bezelNode);
     element("img", "", {}, screen).src = capture.url;
-    if (portrait) {
+    if (!landscape) {
       const islandWidth = width * 0.3134, islandHeight = width * 0.092;
       element("div", "island", {
         left: (width - islandWidth) / 2 + "px", top: width * 0.0274 + "px",
@@ -72,22 +71,20 @@
   }
 
   const head = element("div", "head", { top: H * (landscape ? 0.055 : 0.0725) + "px", padding: `0 ${W * 0.058}px` }, document.body);
-  const named = slide.headline.replaceAll("{device}", slide.device);
+  const named = slide.headline.replaceAll("{device}", device.name);
   const headline = landscape ? named.replaceAll("\n", " ") : named;
   const headlineSize = M * (landscape ? 0.085 : 0.0978);
   element("div", "headline", { fontSize: headlineSize + "px", letterSpacing: M * -0.0029 + "px" }, head).textContent = headline;
   element("div", "subhead", { fontSize: M * 0.038 + "px", marginTop: M * 0.028 + "px" }, head).textContent = slide.subhead;
 
-  const [first, second] = slide.captures;
-  const deviceWidth = landscape ? 0.8 : 0.8;
-  const deviceTop = landscape ? 0.3 : 0.244;
-  if (slide.layout === "phone") {
-    const scale = deviceWidth * W / first.width;
-    device(first, scale, (W - outerWidth(first, scale)) / 2, H * deviceTop, 0, 1);
-  } else if (slide.layout === "pair") {
-    const scale = (landscape ? 0.54 : 0.58) * W / first.width;
-    device(first, scale, W * (landscape ? 0.05 : 0.008), H * (landscape ? 0.31 : 0.29), -6, 1);
-    device(second, scale, W * (landscape ? 0.41 : 0.377), H * (landscape ? 0.37 : 0.317), 6, 2);
+  const [first, second] = captures;
+  if (second) {
+    const scale = (landscape ? 0.54 : 0.58) * W / first.size[0];
+    frame(first, scale, W * (landscape ? 0.05 : 0.008), H * (landscape ? 0.31 : 0.29), -6, 1);
+    frame(second, scale, W * (landscape ? 0.41 : 0.377), H * (landscape ? 0.37 : 0.317), 6, 2);
+  } else {
+    const scale = 0.8 * W / first.size[0];
+    frame(first, scale, (W - outerWidth(first, scale)) / 2, H * (landscape ? 0.3 : 0.244), 0, 1);
   }
   const fade = landscape ? 0.84 : slide.fade;
   if (fade != null) element("div", "fade", { top: H * fade + "px" }, document.body);
