@@ -73,25 +73,26 @@
     return group;
   }
 
-  function field(opacity) {
-    const tile = W * 0.086, inset = W * 0.08;
-    const columns = Math.ceil((W + 2 * inset) / tile), rows = Math.ceil((H + 2 * inset) / (tile * 0.95));
+  function field(tile, opacity) {
+    const inset = W * 0.08;
+    const columns = Math.ceil((W + 2 * inset) / tile) + 1, rows = Math.ceil((H + 2 * inset) / (tile * 0.95));
     const grid = element("div", "field", {
       inset: -inset + "px", gridTemplateColumns: `repeat(${columns}, ${tile}px)`, gridAutoRows: tile * 0.95 + "px"
     }, document.body);
-    for (let i = 0; i < columns * rows; i++) grid.appendChild(keys(W * 0.083, opacity));
+    for (let i = 0; i < columns * rows; i++) grid.appendChild(keys(tile * 0.965, opacity));
+    window.drift = progress => grid.style.transform = `rotate(-12deg) translateX(${-progress * tile}px)`;
   }
 
   if (captures.length === 0) {
-    field(0.42);
+    field(W * 0.15, 0.42);
     element("div", "shade", {
-      background: "radial-gradient(26% 40% at 50% 50%, rgba(13, 12, 17, .92) 0%, rgba(13, 12, 17, .72) 55%, rgba(13, 12, 17, .25) 100%)"
+      background: "radial-gradient(34% 52% at 50% 50%, rgba(13, 12, 17, .92) 0%, rgba(13, 12, 17, .72) 55%, rgba(13, 12, 17, .25) 100%)"
     }, document.body);
     element("div", "headline", {
-      inset: 0, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: W * 0.039 + "px"
+      inset: 0, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: W * 0.066 + "px"
     }, document.body).textContent = creative.headline;
   } else {
-    field(0.26);
+    field(W * 0.086, 0.26);
     element("div", "shade", {
       background: "linear-gradient(90deg, rgba(13, 12, 17, .92) 0%, rgba(13, 12, 17, .78) 50%, rgba(13, 12, 17, .4) 100%)"
     }, document.body);

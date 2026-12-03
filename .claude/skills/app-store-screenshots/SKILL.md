@@ -92,8 +92,9 @@ set first. Render them with
 swift .claude/skills/app-store-screenshots/scripts/render.swift creatives
 ```
 
-It writes `.claude/screenshots/creatives/<id>.png`. Check both in App Store Connect's preview before you
-submit them, since the header's crop changes with the device.
+It writes `.claude/screenshots/creatives/<id>.png`, and for each creative with `video` set, a 10-second
+`<id>.mov` loop in which the field of keys drifts. The video takes about two minutes. Check each file in
+App Store Connect's preview before you submit it, since the header's crop changes with the device.
 
 ## Troubleshooting
 

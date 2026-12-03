@@ -54,14 +54,16 @@
       "size": [3840, 1646],
       "headline": "Your keys.\nYour network.",
       "features": [],
-      "captures": []
+      "captures": [],
+      "video": true
     },
     {
       "id": "search-results",
       "size": [3840, 2560],
       "headline": "Your keys stay\non your iPhone.",
       "features": ["Keep your balance private", "Send with a Cash Code", "Your RPC, your choice", "Only the tokens you add"],
-      "captures": ["iphone/captures/portfolio.png"]
+      "captures": ["iphone/captures/portfolio.png"],
+      "video": false
     }
   ]
 }
