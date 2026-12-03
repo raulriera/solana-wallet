@@ -1,0 +1,53 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; overflow: hidden; }
+  body {
+    position: relative;
+    font-family: -apple-system, "SF Pro Display", system-ui;
+    background:
+      radial-gradient(70% 45% at 50% 78%, rgba(153, 69, 255, .30), rgba(153, 69, 255, 0) 70%),
+      radial-gradient(55% 30% at 78% 100%, rgba(20, 241, 149, .20), rgba(20, 241, 149, 0) 70%),
+      #050507;
+  }
+  .head { position: absolute; left: 0; right: 0; text-align: center; }
+  .headline { color: #fff; font-weight: 700; line-height: 1.02; white-space: pre-line; }
+  .subhead { color: #a1a1aa; font-weight: 500; }
+  .fade { position: absolute; left: 0; right: 0; bottom: 0; z-index: 20;
+    background: linear-gradient(180deg, rgba(5, 5, 7, 0) 0%, rgba(5, 5, 7, .85) 55%, rgba(5, 5, 7, 1) 80%); }
+</style>
+<script src="frame.js"></script>
+</head>
+<body>
+<script>
+  const { device, slide, captures } = window.page;
+  const [W, H] = device.size;
+  const M = Math.min(W, H);
+  const landscape = W > H;
+  document.body.style.width = W + "px";
+  document.body.style.height = H + "px";
+
+  const head = element("div", "head", { top: H * (landscape ? 0.055 : 0.0725) + "px", padding: `0 ${W * 0.058}px` }, document.body);
+  const named = slide.headline.replaceAll("{device}", device.name);
+  const headline = landscape ? named.replaceAll("\n", " ") : named;
+  const headlineSize = M * (landscape ? 0.085 : 0.0978);
+  element("div", "headline", { fontSize: headlineSize + "px", letterSpacing: M * -0.0029 + "px" }, head).textContent = headline;
+  element("div", "subhead", { fontSize: M * 0.038 + "px", marginTop: M * 0.028 + "px" }, head).textContent = slide.subhead;
+
+  const [first, second] = captures;
+  if (second) {
+    const scale = (landscape ? 0.54 : 0.58) * W / first.size[0];
+    frame(first, scale, W * (landscape ? 0.05 : 0.008), H * (landscape ? 0.31 : 0.29), -6, 1);
+    frame(second, scale, W * (landscape ? 0.41 : 0.377), H * (landscape ? 0.37 : 0.317), 6, 2);
+  } else {
+    const scale = 0.8 * W / first.size[0];
+    frame(first, scale, (W - outerWidth(first, scale)) / 2, H * (landscape ? 0.3 : 0.244), 0, 1);
+  }
+  const fade = landscape ? 0.84 : slide.fade;
+  if (fade != null) element("div", "fade", { top: H * fade + "px" }, document.body);
+  window.rendered = true;
+</script>
+</body>
+</html>
