@@ -119,12 +119,12 @@ final class WalletPrivateBalance {
         await read.value
     }
 
-    /// Reads the balance again unless private balances are off or unavailable, or polling is paused.
+    /// Reads the balance again when it shows a balance or no status yet, unless polling is paused.
     func poll() async {
         switch status {
-        case .off?, .unavailable?:
+        case .off?, .unavailable?, .unregistered?:
             return
-        case .unregistered?, .balance?, nil:
+        case .balance?, nil:
             guard !isPollingPaused else { return }
             if followUpReadsLeft > 0 { followUpReadsLeft -= 1 }
             await refresh()

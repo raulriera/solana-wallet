@@ -66,14 +66,17 @@ struct WalletPrivateBalanceTests {
         #expect(!balance.isStale)
     }
 
-    @Test
-    func `A failed first read without saved notes polls until a read succeeds`() async throws {
+    @Test(arguments: [(500, false), (401, true)])
+    func `A poll after a failed first read reads again unless the failure paused polling`(
+        status: Int,
+        isPaused: Bool
+    ) async throws {
         let account = try await PrivateBalanceFixtures.account()
+        let responses = HTTPResponses.privateNotes(registry: [PrivateBalanceFixtures.unregistered])
         let rpcStore = RPCStore.inMemory(selection: .helius, key: "failing-key")
         let balance = try await Self.balance(
-            of: account, rpcStore: rpcStore,
-            responses: HTTPResponses.privateNotes(registry: [PrivateBalanceFixtures.unregistered]),
-            otherResponses: HTTPResponses.privateNotes(error: .http(statusCode: 500, retryAfter: nil))
+            of: account, rpcStore: rpcStore, responses: responses,
+            otherResponses: HTTPResponses.privateNotes(error: .http(statusCode: status, retryAfter: nil))
         )
         await balance.refresh()
         let failedStatus = balance.status
@@ -81,11 +84,15 @@ struct WalletPrivateBalanceTests {
 
         try await rpcStore.save(key: "fixture-key")
         await balance.poll()
+        let pollSentNothing = await responses.requests.isEmpty
+        await balance.refresh()
 
         #expect(failedStatus == nil)
         #expect(wasStale)
+        #expect(pollSentNothing == isPaused)
         #expect(balance.status == .unregistered)
         #expect(!balance.isStale)
+        #expect(!balance.isPollingPaused)
     }
 
     @Test(arguments: [
@@ -213,15 +220,14 @@ struct WalletPrivateBalanceTests {
     @Test
     func `An observed balance is read again after each interval`() async throws {
         let account = try await PrivateBalanceFixtures.account()
-        let record = try await PrivateBalanceFixtures.keys(for: account)
-        let registry = try PrivateBalanceFixtures.registry(publishing: record.shieldedAccount(for: account.address))
-        let responses = HTTPResponses.privateNotes(registry: [PrivateBalanceFixtures.unregistered, registry])
         let clock = ManualClock()
         var waits = clock.waits.makeAsyncIterator()
-        let store = try PrivateBalanceStore.fixture(responses, keys: StoredValue([account.address.value: record]),
-                                                    clock: clock)
+        let (store, notes) = try await PrivateBalanceFixtures.pendingDeposit(of: account, clock: clock)
         let viewing = Task { await store.observe(account, on: .devnet) }
         defer { viewing.cancel() }
+        try await PrivateBalanceFixtures.status(of: account, in: store,
+                                                becomes: .balance(available: 0, pending: 1_000_000, of: .nativeSOL))
+        try await notes.save([PrivateBalances.noteID(of: account, on: .devnet): NoteSyncState()])
 
         #expect(try await clock.advanceToNextWait(&waits) == .seconds(30))
 
@@ -323,43 +329,19 @@ struct WalletPrivateBalanceTests {
         #expect(!balance.isFollowingUp)
     }
 
-    @Test
-    func `Polls read nothing while private balances are off`() async throws {
+    @Test(arguments: [false, true])
+    func `Polls read nothing while private balances are off or unregistered`(hasKeys: Bool) async throws {
         let account = try await PrivateBalanceFixtures.account()
+        let record = try await PrivateBalanceFixtures.keys(for: account)
         let responses = HTTPResponses.privateNotes(registry: [PrivateBalanceFixtures.unregistered])
-        let store = try PrivateBalanceStore.fixture(responses)
+        let store = try PrivateBalanceStore.fixture(responses,
+                                                    keys: StoredValue(hasKeys ? [account.address.value: record] : [:]))
         let balance = try await PrivateBalanceFixtures.read(account, in: store)
         let readRequests = await responses.requests.count
 
         await balance.poll()
 
         #expect(await responses.requests.count == readRequests)
-    }
-
-    @Test
-    func `Paused polling waits for a refresh that succeeds`() async throws {
-        let account = try await PrivateBalanceFixtures.account()
-        let responses = HTTPResponses.privateNotes(registry: [PrivateBalanceFixtures.unregistered])
-        let rpcStore = RPCStore.inMemory(selection: .helius, key: "fixture-key")
-        let balance = try await Self.balance(
-            of: account, rpcStore: rpcStore, responses: responses,
-            otherResponses: HTTPResponses.privateNotes(error: .http(statusCode: 401, retryAfter: nil))
-        )
-        await balance.refresh()
-
-        try await rpcStore.save(key: "rejected-key")
-        await balance.poll()
-        let isPaused = balance.isPollingPaused
-        try await rpcStore.save(key: "fixture-key")
-        let pausedRequests = await responses.requests.count
-        await balance.poll()
-        let pausedPollRequests = await responses.requests.count - pausedRequests
-        await balance.refresh()
-
-        #expect(isPaused)
-        #expect(pausedPollRequests == 0)
-        #expect(!balance.isPollingPaused)
-        #expect(balance.status == .unregistered)
     }
 
     @Test(arguments: [(503, false), (429, true)])
