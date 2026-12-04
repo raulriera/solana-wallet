@@ -162,7 +162,7 @@ extension PrivateBalances {
                             client: Client) async throws -> PreparedPrivateTransaction {
         let shielded = try keys.shieldedAccount(for: account.address)
         let code = try oneTime.shieldedAccount
-        async let codeNotes = NoteSyncState().syncedToEnd(for: code, rpc: client, indexer: client)
+        async let codeNotes = NoteSyncState().syncedToEnd(for: [code], rpc: client, indexer: client)
         async let synced = sharedSync(of: account, on: network)
         async let balances = Self.lamports(of: [code.signingAddress], using: client)
         let (state, outcome, lamports) = try await (codeNotes, synced, balances)

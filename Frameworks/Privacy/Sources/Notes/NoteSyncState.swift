@@ -4,8 +4,8 @@ public import RPC
 public import Redaction
 import Transactions
 
-/// An account's unspent notes, the received notes it hasn't confirmed yet, its pending amounts, and where its next read
-/// of the indexer resumes.
+/// The unspent notes of one or more accounts, the received notes they haven't confirmed yet, their pending amounts, and
+/// where their next read of the indexer resumes.
 public struct NoteSyncState: Sendable, Equatable, Codable, Redacted {
     /// An error in a state's amounts.
     public enum ValidationError: Error, Equatable {
@@ -98,7 +98,22 @@ public struct NoteSyncState: Sendable, Equatable, Codable, Redacted {
         !unconfirmedNotes.isEmpty
     }
 
-    /// Creates the state of an account that hasn't synced.
+    /// Returns a state with only the notes of one of the accounts that this state syncs.
+    ///
+    /// - Parameter account: The account.
+    /// - Returns: A state with the account's notes and unconfirmed notes, the spends of every account that this state
+    ///   syncs, and no position, pending amounts, or claim reads, so that its next sync starts over.
+    /// - Throws: ``ValidationError/amountOverflow`` if the account's total exceeds a 64-bit integer.
+    public func state(of account: ShieldedAccount) throws -> NoteSyncState {
+        try NoteSyncState(
+            position: nil, notes: notes.filter { $0.utxo.owner == account.owner },
+            unconfirmedNotes: unconfirmedNotes.filter { $0.utxo.owner == account.owner }, outputTreeID: outputTreeID,
+            pending: [], localSpends: localSpends, claimedSpends: claimedSpends, rejectedSpends: [],
+            missingSpendReads: [:]
+        )
+    }
+
+    /// Creates a state that hasn't synced.
     public init() {
         position = nil
         notes = []
@@ -239,15 +254,15 @@ public struct NoteSyncState: Sendable, Equatable, Codable, Redacted {
             ? pending : pending + [PendingAmount(signature: signature, asset: asset, amount: amount)]
     }
 
-    /// Reads one batch of the account's new notes and spends from the indexer, checks the received notes against their
+    /// Reads one batch of the accounts' new notes and spends from the indexer, checks the received notes against their
     /// trees' on-chain roots and up to eight claimed spends of counted notes against their finalized transactions, and
     /// returns the next state.
     ///
     /// - Parameters:
-    ///   - account: The account of this state.
-    ///   - rpc: The client of the account's network, which reads the trees' accounts and the claimed spends'
+    ///   - accounts: The accounts of this state, whose view tags one read asks for at once.
+    ///   - rpc: The client of the accounts' network, which reads the trees' accounts and the claimed spends'
     ///     transactions.
-    ///   - indexer: The indexer of the account's network, which reads the notes, their spends, and their Merkle proofs.
+    ///   - indexer: The indexer of the accounts' network, which reads the notes, their spends, and their Merkle proofs.
     /// - Returns: The state with the unspent notes, the notes whose roots aren't on chain yet, and the position of the
     ///   next read.
     /// - Throws: ``ValidationError/amountOverflow`` if the total exceeds a 64-bit integer, a
@@ -259,30 +274,30 @@ public struct NoteSyncState: Sendable, Equatable, Codable, Redacted {
     ///   transport, response, or cancellation error.
     @concurrent
     public func synced(
-        for account: ShieldedAccount,
+        for accounts: [ShieldedAccount],
         rpc: some RPC,
         indexer: some PrivateNoteProviding
     ) async throws -> NoteSyncState {
         var reads = SpendReads()
-        return try await syncedBatch(for: account, rpc: rpc, indexer: indexer, reads: &reads).state
+        return try await syncedBatch(for: accounts, rpc: rpc, indexer: indexer, reads: &reads).state
     }
 
-    /// Reads batches of the account's new notes and spends from the indexer until no more come, checking the received
+    /// Reads batches of the accounts' new notes and spends from the indexer until no more come, checking the received
     /// notes against their trees' on-chain roots and up to eight claimed spends of counted notes against their
     /// finalized transactions, and returns the final state.
     ///
     /// - Parameters:
-    ///   - account: The account of this state.
-    ///   - rpc: The client of the account's network, which reads the trees' accounts and the claimed spends'
+    ///   - accounts: The accounts of this state, whose view tags each read asks for at once.
+    ///   - rpc: The client of the accounts' network, which reads the trees' accounts and the claimed spends'
     ///     transactions.
-    ///   - indexer: The indexer of the account's network, which reads the notes, their spends, and their Merkle proofs.
+    ///   - indexer: The indexer of the accounts' network, which reads the notes, their spends, and their Merkle proofs.
     /// - Returns: The state with the unspent notes, the notes whose roots aren't on chain yet, and the position of the
     ///   next read.
     /// - Throws: An error as ``synced(for:rpc:indexer:)`` describes, or
     ///   ``RPC/RPCError/InvalidResponse/endlessStream`` if more come after 128 batches.
     @concurrent
     public func syncedToEnd(
-        for account: ShieldedAccount,
+        for accounts: [ShieldedAccount],
         rpc: some RPC,
         indexer: some PrivateNoteProviding
     ) async throws -> NoteSyncState {
@@ -290,30 +305,31 @@ public struct NoteSyncState: Sendable, Equatable, Codable, Redacted {
         var reads = SpendReads()
         for _ in 0..<Self.maximumBatchCount {
             try Task.checkCancellation()
-            let (next, moreComing) = try await state.syncedBatch(for: account, rpc: rpc, indexer: indexer, reads: &reads)
+            let (next, moreComing) = try await state.syncedBatch(for: accounts, rpc: rpc, indexer: indexer, reads: &reads)
             guard moreComing else { return next }
             state = next
         }
         throw RPCError.invalidResponse(.endlessStream)
     }
 
-    /// Reads one batch of the account's new notes and spends from the indexer, checks the received notes against
+    /// Reads one batch of the accounts' new notes and spends from the indexer, checks the received notes against
     /// their trees' on-chain roots, and confirms claimed spends of counted notes with their transactions.
     ///
     /// - Parameters:
-    ///   - account: The account of this state.
-    ///   - rpc: The client of the account's network.
-    ///   - indexer: The indexer of the account's network.
+    ///   - accounts: The accounts of this state.
+    ///   - rpc: The client of the accounts' network.
+    ///   - indexer: The indexer of the accounts' network.
     ///   - reads: The claimed spends that the sync already read, which this adds to.
     /// - Returns: The next state, and whether the indexer holds more after its position.
     /// - Throws: An error as ``synced(for:rpc:indexer:)`` describes.
     private func syncedBatch(
-        for account: ShieldedAccount,
+        for accounts: [ShieldedAccount],
         rpc: some RPC,
         indexer: some PrivateNoteProviding,
         reads: inout SpendReads
     ) async throws -> (state: NoteSyncState, moreComing: Bool) {
-        let (position, notes, unconfirmedNotes, localSpends, tags) = (position, notes, unconfirmedNotes, localSpends, account.viewTags)
+        let (position, notes, unconfirmedNotes, localSpends) = (position, notes, unconfirmedNotes, localSpends)
+        let tags = accounts.flatMap(\.viewTags)
         let held = notes + unconfirmedNotes
         let (batch, delivered, checked, respent, claims) = try await withThrowingTaskGroup(of: SyncRead.self) { group in
             group.addTask {
@@ -329,8 +345,10 @@ public struct NoteSyncState: Sendable, Equatable, Codable, Redacted {
                 switch read {
                 case .tagged(let tagged):
                     var known = Set(held.map(\.nullifier.bigEndianBytes))
-                    delivered = try tagged.transactions.flatMap { try ReceivedNote.notes(in: $0, of: account) }
-                        .filter { known.insert($0.nullifier.bigEndianBytes).inserted }
+                    delivered = try tagged.transactions.flatMap { transaction in
+                        try accounts.flatMap { try ReceivedNote.notes(in: transaction, of: $0) }
+                    }
+                    .filter { known.insert($0.nullifier.bigEndianBytes).inserted }
                     respent = localSpends.intersection(delivered.map(\.nullifier.bigEndianBytes))
                     claims += tagged.transactions
                     let claimed = Set(claims.flatMap(\.nullifiers))

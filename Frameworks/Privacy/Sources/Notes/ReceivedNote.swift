@@ -96,14 +96,14 @@ public struct ReceivedNote: Sendable, Equatable, Codable, Redacted {
     /// - Parameters:
     ///   - transaction: The shielded transaction.
     ///   - account: The account that receives the notes.
-    /// - Returns: The account's notes, in output order.
+    /// - Returns: The account's notes, in output order, or none if no output carries one of the account's view tags.
     /// - Throws: ``SlotCipher/CipherError/cryptorFailed`` if CommonCrypto fails, or a CryptoKit
     ///   error if the key agreement fails.
     static func notes(in transaction: ShieldedTransaction, of account: ShieldedAccount) throws -> [ReceivedNote] {
-        let owner = OwnerIdentity.ownerHash(signingPublicKey: account.signingAddress.bytes, nullifierPublicKey: account.nullifierKey.publicKey)
+        guard transaction.outputs.contains(where: { account.viewTags.contains($0.viewTag) }) else { return [] }
         let utxos = try transaction.isProofless
-            ? deposits(in: transaction, owner: owner)
-            : confidentialUTXOs(in: transaction, of: account, owner: owner)
+            ? deposits(in: transaction, owner: account.owner)
+            : confidentialUTXOs(in: transaction, of: account)
         return utxos.map { output, utxo in
             ReceivedNote(
                 utxo: utxo, leafIndex: output.leafIndex, signature: transaction.signature, slot: transaction.slot,
@@ -117,26 +117,24 @@ public struct ReceivedNote: Sendable, Equatable, Codable, Redacted {
     /// - Parameters:
     ///   - transaction: A confidential transaction.
     ///   - account: The account that receives the outputs.
-    ///   - owner: The account's owner hash.
     /// - Returns: Each output that the account received, with its UTXO.
     /// - Throws: ``SlotCipher/CipherError/cryptorFailed`` if CommonCrypto fails.
     private static func confidentialUTXOs(
         in transaction: ShieldedTransaction,
-        of account: ShieldedAccount,
-        owner: Poseidon.Element
+        of account: ShieldedAccount
     ) throws -> [(ShieldedOutput, UTXO)] {
         guard let viewingKeyBytes = transaction.transactionViewingKey, let salt = transaction.salt,
               let transactionViewingPublicKey = try? Curve25519.KeyAgreement.PublicKey(taggedRepresentation: viewingKeyBytes) else {
             return []
         }
-        let viewTags = account.viewTags
         return try transaction.outputs.enumerated().compactMap { index, output in
-            guard viewTags.contains(output.viewTag),
+            guard account.viewTags.contains(output.viewTag),
                   let payload = try? ConfidentialOutput(decoding: output.payload),
                   let utxoHash = Poseidon.Element(bigEndianBytes: output.utxoHash),
                   let utxo = try payload.receive(
-                      viewingKey: account.viewingKey, owner: owner, transactionViewingPublicKey: transactionViewingPublicKey,
-                      salt: salt, slot: UInt32(index), treeID: output.treeID, utxoHash: utxoHash
+                      viewingKey: account.viewingKey, owner: account.owner,
+                      transactionViewingPublicKey: transactionViewingPublicKey, salt: salt, slot: UInt32(index),
+                      treeID: output.treeID, utxoHash: utxoHash
                   ) else { return nil }
             return (output, utxo)
         }
