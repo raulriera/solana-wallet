@@ -28,8 +28,6 @@ struct RedeemCodeProposal: TransactionProposal {
     let source: Source
     let balances: any PrivateBalancing
 
-    var refreshInterval: Duration { .seconds(30) }
-
     /// A redeem of a code that someone sent needs no approval: the code's own key signs and pays for it. It needs
     /// approval when it also turns private balances on, which the account signs.
     func needsApproval(of review: Review?) -> Bool {

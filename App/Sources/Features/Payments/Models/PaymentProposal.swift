@@ -29,8 +29,6 @@ struct PaymentProposal: TransactionProposal {
     /// The store that keeps the recipient once the payment succeeds.
     let recents: RecentPaymentStore
 
-    var refreshInterval: Duration { .seconds(10) }
-
     func simulate(_ preparation: Void, with coordinator: any TransactionCoordinating, from account: Account)
         async throws -> ProposedTransaction<Review> {
         let simulation = try await coordinator.transfer(sent.amount, of: asset, using: account, to: recipient.address)

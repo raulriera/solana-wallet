@@ -20,8 +20,6 @@ struct SteppedProposal: TransactionProposal {
     let failingSimulations: [Int: any Swift.Error]
     let simulations = Simulations()
 
-    var refreshInterval: Duration { payment.refreshInterval }
-
     func prepare(from account: Pubkey.Account, on network: Network) async throws {
         simulations.prepareCount += 1
         simulations.onPrepare?()

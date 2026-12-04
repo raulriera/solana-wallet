@@ -79,8 +79,6 @@ struct BalanceMoveProposal: TransactionProposal {
     /// The move's title, such as Make USDC Private.
     var title: LocalizedStringResource { direction.title(of: asset.displaySymbol) }
 
-    var refreshInterval: Duration { .seconds(30) }
-
     func prepare(from account: Account, on network: Network) async throws -> PreparedPrivateTransaction {
         let request: PrivateTransactionRequest =
             switch direction {

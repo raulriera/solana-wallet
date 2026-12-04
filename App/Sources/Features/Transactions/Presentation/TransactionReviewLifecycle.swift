@@ -12,7 +12,7 @@ private struct TransactionReviewLifecycle<Proposal: TransactionProposal>: ViewMo
         content
             .task(id: attempt) { await review.run(attempt) }
             .task {
-                while (try? await Task.sleep(for: review.proposal.refreshInterval)) != nil {
+                while (try? await Task.sleep(for: .seconds(30))) != nil {
                     await review.refreshReview()
                 }
             }
