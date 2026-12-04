@@ -7,7 +7,6 @@ import Transactions
 /// Shows one token's balance and, when known, its value, price, and 24-hour change.
 struct TokenDetailScreen: View {
     @Environment(PrivateBalanceStore.self) private var privateBalances
-    @Environment(\.refresh) private var refresh
     let holding: Holding
     let account: Account
     let network: Network
@@ -86,7 +85,8 @@ struct TokenDetailScreen: View {
                     privateAsset: privateAsset,
                     publicBalance: publicBalance,
                     isStale: isPrivateBalanceStale,
-                    refresh: refresh
+                    refresh: PrivateBalanceRefreshAction(privateBalances: privateBalances, account: account,
+                                                         network: network)
                 )
             }
 

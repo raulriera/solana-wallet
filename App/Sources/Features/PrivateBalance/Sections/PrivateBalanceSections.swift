@@ -16,8 +16,7 @@ struct PrivateBalanceSections: View {
     let publicBalance: TokenAmount
     /// Whether the last read failed.
     let isStale: Bool
-    /// The action that reads the balance again, or `nil` where nothing can.
-    let refresh: RefreshAction?
+    let refresh: PrivateBalanceRefreshAction
 
     var body: some View {
         switch status {

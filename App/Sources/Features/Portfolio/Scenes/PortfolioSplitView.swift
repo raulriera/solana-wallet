@@ -1,5 +1,4 @@
 import Portfolio
-import Privacy
 import RPC
 import SwiftUI
 import Transactions
@@ -73,7 +72,6 @@ struct PortfolioSplitView: View {
                                               privateBalance: privateBalance)
                                 .privateBalanceLifecycle()
                                 .animation(.default, value: portfolio?.snapshotRevision)
-                                .refreshable { await refreshDetail(of: holding) }
                         }
                         .id(holding.id)
                     } else {
@@ -111,16 +109,6 @@ struct PortfolioSplitView: View {
     /// Reads the wallet again.
     private func refresh() async {
         await portfolios.refresh(account, on: network)
-    }
-
-    /// Reads a token's details again, with the private balance for a token that private balances hold.
-    ///
-    /// - Parameter holding: The token whose details to read.
-    private func refreshDetail(of holding: Holding) async {
-        guard PrivateAsset(holding.id) != nil else { return await refresh() }
-        async let privateRefresh: Void = privateBalances.refresh(account, on: network)
-        await refresh()
-        await privateRefresh
     }
 
     /// Loads the portfolio again.
