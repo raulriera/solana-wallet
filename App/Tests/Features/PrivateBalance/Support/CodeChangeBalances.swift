@@ -7,7 +7,7 @@ actor CodeChangeBalances: PrivateBalancing {
     private let status: PrivateBalanceStatus
     private var codeReads: [[OutstandingRedeemCode]]
     private let changes: AsyncThrowingStream<UInt64, any Error>
-    private let codeReadError: (any Error)?
+    private var codeReadError: (any Error)?
     private(set) var codeReadCount = 0
 
     init(status: PrivateBalanceStatus, codeReads: [[OutstandingRedeemCode]],
@@ -16,6 +16,10 @@ actor CodeChangeBalances: PrivateBalancing {
         self.codeReads = codeReads
         self.changes = changes
         self.codeReadError = codeReadError
+    }
+
+    func failCodeReads(with error: any Error) {
+        codeReadError = error
     }
 
     func refresh(_ account: Pubkey.Account, on network: Network) async throws -> PrivateBalanceStatus {

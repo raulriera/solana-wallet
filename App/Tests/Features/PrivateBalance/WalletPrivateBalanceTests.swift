@@ -302,33 +302,41 @@ struct WalletPrivateBalanceTests {
         #expect(balance.status == .balance(available: 0, pending: 0, of: .nativeSOL))
     }
 
+    @Test(arguments: [(nil, 1), (503, 2)] as [(Int?, Int)])
+    func `A poll reads the open codes only until their first read succeeds`(
+        failure: Int?,
+        codeReadCount: Int
+    ) async throws {
+        let account = try await PrivateBalanceFixtures.account()
+        let balances = CodeChangeBalances(
+            status: .balance(available: 0, pending: 0, of: .nativeSOL), codeReads: [[]],
+            changes: AsyncThrowingStream { $0.finish() },
+            codeReadError: failure.map { RPCError.http(statusCode: $0, retryAfter: nil) }
+        )
+        let balance = WalletPrivateBalance(account: account, network: .devnet, balances: balances,
+                                           transactions: .unused, clock: ManualClock())
+        await balance.refresh()
+
+        await balance.poll()
+
+        #expect(await balances.codeReadCount == codeReadCount)
+    }
+
     @Test
-    func `A poll doesn't read the open codes again`() async throws {
+    func `A poll reads the open codes again after a later read of them failed`() async throws {
         let account = try await PrivateBalanceFixtures.account()
         let balances = CodeChangeBalances(status: .balance(available: 0, pending: 0, of: .nativeSOL), codeReads: [[]],
                                           changes: AsyncThrowingStream { $0.finish() })
         let balance = WalletPrivateBalance(account: account, network: .devnet, balances: balances,
                                            transactions: .unused, clock: ManualClock())
         await balance.refresh()
-
-        await balance.poll()
-
-        #expect(await balances.codeReadCount == 1)
-    }
-
-    @Test
-    func `A poll reads the open codes again after their first read failed`() async throws {
-        let account = try await PrivateBalanceFixtures.account()
-        let balances = CodeChangeBalances(status: .balance(available: 0, pending: 0, of: .nativeSOL), codeReads: [[]],
-                                          changes: AsyncThrowingStream { $0.finish() },
-                                          codeReadError: RPCError.http(statusCode: 503, retryAfter: nil))
-        let balance = WalletPrivateBalance(account: account, network: .devnet, balances: balances,
-                                           transactions: .unused, clock: ManualClock())
+        await balances.failCodeReads(with: RPCError.http(statusCode: 503, retryAfter: nil))
         await balance.refresh()
 
         await balance.poll()
 
-        #expect(await balances.codeReadCount == 2)
+        #expect(balance.codes == [])
+        #expect(await balances.codeReadCount == 3)
     }
 
     @Test(arguments: [TransactionRecord.Kind.privateDeposit, .privatePayment])

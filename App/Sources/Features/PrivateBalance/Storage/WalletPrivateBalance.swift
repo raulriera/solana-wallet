@@ -113,7 +113,7 @@ final class WalletPrivateBalance {
 
     /// Reads the balance again when it shows a balance or no status yet, unless polling is paused.
     ///
-    /// The poll reads the open codes only until their first successful read.
+    /// The poll reads the open codes only while they're unread or the last read failed.
     func poll() async {
         switch status {
         case .off?, .unavailable?, .unregistered?:
@@ -121,7 +121,7 @@ final class WalletPrivateBalance {
         case .balance?, nil:
             guard !isPollingPaused else { return }
             if followUpReadsLeft > 0 { followUpReadsLeft -= 1 }
-            await refresh(readingCodes: codes == nil)
+            await refresh(readingCodes: codes == nil || isStale)
         }
     }
 
