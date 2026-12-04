@@ -302,6 +302,35 @@ struct WalletPrivateBalanceTests {
         #expect(balance.status == .balance(available: 0, pending: 0, of: .nativeSOL))
     }
 
+    @Test
+    func `A poll doesn't read the open codes again`() async throws {
+        let account = try await PrivateBalanceFixtures.account()
+        let balances = CodeChangeBalances(status: .balance(available: 0, pending: 0, of: .nativeSOL), codeReads: [[]],
+                                          changes: AsyncThrowingStream { $0.finish() })
+        let balance = WalletPrivateBalance(account: account, network: .devnet, balances: balances,
+                                           transactions: .unused, clock: ManualClock())
+        await balance.refresh()
+
+        await balance.poll()
+
+        #expect(await balances.codeReadCount == 1)
+    }
+
+    @Test
+    func `A poll reads the open codes again after their first read failed`() async throws {
+        let account = try await PrivateBalanceFixtures.account()
+        let balances = CodeChangeBalances(status: .balance(available: 0, pending: 0, of: .nativeSOL), codeReads: [[]],
+                                          changes: AsyncThrowingStream { $0.finish() },
+                                          codeReadError: RPCError.http(statusCode: 503, retryAfter: nil))
+        let balance = WalletPrivateBalance(account: account, network: .devnet, balances: balances,
+                                           transactions: .unused, clock: ManualClock())
+        await balance.refresh()
+
+        await balance.poll()
+
+        #expect(await balances.codeReadCount == 2)
+    }
+
     @Test(arguments: [TransactionRecord.Kind.privateDeposit, .privatePayment])
     func `Pending SOL after a settled private move is read again quickly`(kind: TransactionRecord.Kind) async throws {
         let account = try await PrivateBalanceFixtures.account()

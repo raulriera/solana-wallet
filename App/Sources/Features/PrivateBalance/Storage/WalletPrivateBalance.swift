@@ -106,20 +106,14 @@ final class WalletPrivateBalance {
         startWatchingCodes()
     }
 
-    /// Reads the balance again, or waits for the read that's running.
+    /// Reads the balance and the open codes again, or waits for the read that's running.
     func refresh() async {
-        guard account.path.hasPrivateBalanceKeys else { return }
-        if let reading { return await reading.value }
-        let read = Task {
-            await self.read()
-            guard !Task.isCancelled else { return }
-            reading = nil
-        }
-        reading = read
-        await read.value
+        await refresh(readingCodes: true)
     }
 
     /// Reads the balance again when it shows a balance or no status yet, unless polling is paused.
+    ///
+    /// The poll reads the open codes only until their first successful read.
     func poll() async {
         switch status {
         case .off?, .unavailable?, .unregistered?:
@@ -127,7 +121,7 @@ final class WalletPrivateBalance {
         case .balance?, nil:
             guard !isPollingPaused else { return }
             if followUpReadsLeft > 0 { followUpReadsLeft -= 1 }
-            await refresh()
+            await refresh(readingCodes: codes == nil)
         }
     }
 
@@ -164,6 +158,21 @@ final class WalletPrivateBalance {
         isStale = false
     }
 
+    /// Reads the balance again, or waits for the read that's running.
+    ///
+    /// - Parameter readingCodes: Whether the read may also read the open codes.
+    private func refresh(readingCodes: Bool) async {
+        guard account.path.hasPrivateBalanceKeys else { return }
+        if let reading { return await reading.value }
+        let read = Task {
+            await self.read(readingCodes: readingCodes)
+            guard !Task.isCancelled else { return }
+            reading = nil
+        }
+        reading = read
+        await read.value
+    }
+
     private var key: TransactionRecord.Key {
         TransactionRecord.Key(account: account.id, network: network)
     }
@@ -196,7 +205,7 @@ final class WalletPrivateBalance {
     /// Restarts the watch that reads the open codes again after one of their one-time accounts changes, while the
     /// balance has observers.
     ///
-    /// The watch ends when its subscription fails, and the poll loop still reads the codes.
+    /// The watch ends when its subscription fails, and the codes are next read with the balance.
     private func startWatchingCodes() {
         codeChanges?.cancel()
         codeChanges = nil
@@ -239,14 +248,16 @@ final class WalletPrivateBalance {
 
     /// Reads the balance once, and marks it stale when the read fails.
     ///
-    /// The read also reads the open codes, except when it follows up on pending assets, unless it's the first read
-    /// after a move that created or redeemed a code. A failed read of the codes counts as a failed read.
-    private func read() async {
+    /// The read also reads the open codes when asked, except when it follows up on pending assets, unless it's the
+    /// first read after a move that created or redeemed a code. A failed read of the codes counts as a failed read.
+    ///
+    /// - Parameter readingCodes: Whether the read may also read the open codes.
+    private func read(readingCodes: Bool) async {
         let lastMove = lastSettledMove
         let settled = lastMove?.settled
         let started = Date.now
-        let readsCodes = !isFollowingUp
-            || hasSettled(since: lastReadStarted, settled) && [.codeCreation, .codeRedemption].contains(lastMove?.kind)
+        let readsCodes = readingCodes && (!isFollowingUp
+            || hasSettled(since: lastReadStarted, settled) && [.codeCreation, .codeRedemption].contains(lastMove?.kind))
         do {
             let status = try await balances.refresh(account, on: network)
             guard !Task.isCancelled else { return }
