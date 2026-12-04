@@ -11,7 +11,7 @@ final class TransactionReviewModel<Proposal: TransactionProposal>: Identifiable 
     nonisolated enum Work: Hashable, Sendable {
         /// Prepares and simulates the transaction for review.
         case review
-        /// Signs and sends the reviewed transaction.
+        /// Simulates the reviewed transaction again, then signs and sends it.
         case send
     }
 
@@ -65,10 +65,10 @@ final class TransactionReviewModel<Proposal: TransactionProposal>: Identifiable 
         return outcome
     }
 
-    /// Whether the transaction is being signed and sent, or waits to settle.
+    /// Whether the approved transaction is being simulated again, signed, and sent, or waits to settle.
     var isSending: Bool { attempt?.work == .send || (record != nil && outcome == nil) }
 
-    /// Whether the transaction is being signed and sent, or was sent.
+    /// Whether the approved transaction is being simulated again, signed, and sent, or was sent.
     var isSent: Bool { isSending || outcome != nil }
 
     /// Whether the person approves the review before its transaction is sent, as every transaction that the account
@@ -184,9 +184,9 @@ final class TransactionReviewModel<Proposal: TransactionProposal>: Identifiable 
     private func send() async {
         do {
             let proposed = try await simulate()
-            let isApproved = proposed.review == review || !proposal.needsApproval(of: proposed.review)
+            let isUnchanged = proposed.review == review
             show(proposed)
-            guard isApproved else { return }
+            guard isUnchanged || !needsApproval else { return }
             if proposed.isPreliminary {
                 let sent = try await coordinator.withSharedAuthentication { coordinator in
                     try await self.sendInSteps(startingWith: proposed, using: coordinator)
@@ -198,7 +198,7 @@ final class TransactionReviewModel<Proposal: TransactionProposal>: Identifiable 
                                                      settling: proposed.settling)
             }
         } catch is CancellationError {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, !isProposed else { return }
             await prepare()
         } catch {
             isProposed = false

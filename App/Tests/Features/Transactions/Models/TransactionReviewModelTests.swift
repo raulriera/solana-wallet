@@ -480,7 +480,7 @@ struct TransactionReviewModelTests {
     }
 
     @Test
-    func `A cancelled authentication keeps reviewing with a new simulation`() async throws {
+    func `A cancelled authentication keeps the new simulation for approval`() async throws {
         let store = SigningRecoveryStore(recovery: try SigningFixture().recovery, error: CancellationError())
         let payment = try LocalPaymentReview(store: store)
         let model = payment.model
@@ -494,7 +494,24 @@ struct TransactionReviewModelTests {
         #expect(model.outcome == nil)
         #expect(model.canApprove)
         #expect(await store.reads.count == 1)
-        #expect(try await payment.preparation.simulations() == 3)
+        #expect(try await payment.preparation.simulations() == 2)
+    }
+
+    @Test
+    func `A cancellation after a preliminary transaction landed reviews the rest of the send`() async throws {
+        let review = try LocalSteppedReview(followingTransactions: [1, 1, 0],
+                                            failingSimulations: [2: CancellationError()],
+                                            statuses: [.status(.finalized)])
+        let model = review.model
+        try await model.runReview()
+
+        model.approve()
+        await model.run(model.attempt)
+
+        #expect(model.review == LocalPaymentReview.costs)
+        #expect(model.canApprove)
+        #expect(await review.sent.requests.count == 1)
+        await review.sockets.waitUntilClosed()
     }
 
     @Test
@@ -516,32 +533,21 @@ struct TransactionReviewModelTests {
         #expect(try await payment.preparation.simulations() == 3)
     }
 
-    @Test
-    func `Approving simulates the transaction again before it sends it`() async throws {
-        let payment = try LocalPaymentReview(statuses: [.status(.finalized)])
-        try await payment.model.runReview()
-
-        _ = try await payment.model.runApproval()
-
-        #expect(try await payment.preparation.simulations() == 2)
-        await payment.sockets.waitUntilClosed()
-    }
-
-    @Test(arguments: [true, false])
-    func `Approving changed costs shows them, and sends them only when they need no approval`(needsApproval: Bool)
-        async throws {
+    @Test(arguments: [(true, true, 0), (false, false, 1)])
+    func `Approving changed costs shows them, and sends them only when they need no approval`(
+        needsApproval: Bool, canApprove: Bool, sendCount: Int
+    ) async throws {
         let review = try LocalSteppedReview(followingTransactions: [1, 0], statuses: [.status(.finalized)],
                                             needsApproval: needsApproval)
         let model = review.model
         try await model.runReview()
-        let reviewed = try #require(model.review)
 
         model.approve()
         await model.run(model.attempt)
 
-        #expect(try #require(model.review).networkFee * 2 == reviewed.networkFee)
-        #expect(model.canApprove == needsApproval)
-        #expect(await review.sent.requests.count == (needsApproval ? 0 : 1))
+        #expect(model.review == LocalPaymentReview.costs)
+        #expect(model.canApprove == canApprove)
+        #expect(await review.sent.requests.count == sendCount)
         await review.sockets.waitUntilClosed()
     }
 }
