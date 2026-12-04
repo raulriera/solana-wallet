@@ -97,9 +97,6 @@ struct TokenDetailScreen: View {
         .animation(.default, value: privateStatus)
         .animation(.default, value: codeCount)
         .animation(.default, value: isPrivateBalanceStale)
-        .task(id: holding.id) {
-            if privateAsset != nil { await privateBalances.refresh(account, on: network) }
-        }
         .monospacedDigit()
         .navigationDestination(for: RedeemCodeRoute.self) { route in
             switch route {
