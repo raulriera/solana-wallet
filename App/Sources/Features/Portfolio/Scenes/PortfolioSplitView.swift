@@ -106,13 +106,15 @@ struct PortfolioSplitView: View {
         providerSetup = ProviderSetupModel(connection: connection)
     }
 
-    /// Reads the wallet again.
+    /// Reads the account's portfolio and private balance again.
     private func refresh() async {
+        async let privateRefresh: Void = privateBalances.refresh(account, on: network)
         await portfolios.refresh(account, on: network)
+        await privateRefresh
     }
 
     /// Loads the portfolio again.
     private func retry() {
-        Task { await refresh() }
+        Task { await portfolios.refresh(account, on: network) }
     }
 }
