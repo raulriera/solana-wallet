@@ -38,10 +38,6 @@ final class TransactionReviewModel<Proposal: TransactionProposal>: Identifiable 
     /// The attempt that's waiting or running, or `nil` for none.
     private(set) var attempt: Attempt?
     @ObservationIgnored private var preparation: Proposal.Preparation?
-    /// The simulation that the person approves; each refresh replaces it.
-    @ObservationIgnored private var proposed: ProposedTransaction<Proposal.Review>? {
-        didSet { isProposed = proposed != nil }
-    }
     /// Whether a simulation waits for approval.
     private var isProposed = false
     /// Whether a send with preliminary transactions ends before its next transaction.
@@ -111,7 +107,7 @@ final class TransactionReviewModel<Proposal: TransactionProposal>: Identifiable 
         start(.review)
     }
 
-    /// Starts signing and sending the reviewed transaction, unless it can't be approved.
+    /// Starts simulating the reviewed transaction again and sending it, unless it can't be approved.
     func approve() {
         guard canApprove else { return }
         start(.send)
@@ -139,22 +135,6 @@ final class TransactionReviewModel<Proposal: TransactionProposal>: Identifiable 
         }
     }
 
-    /// Simulates the reviewed transaction again, unless a step is waiting or running or it was sent.
-    ///
-    /// An error shows, and the preparation stays for the next refresh.
-    func refreshReview() async {
-        guard canApprove, let preparation else { return }
-        do {
-            let proposed = try await proposal.simulate(preparation, with: coordinator, from: account)
-            guard canApprove else { return }
-            show(proposed)
-        } catch is CancellationError {
-        } catch {
-            guard canApprove, !Task.isCancelled else { return }
-            show(error, otherwise: .preparationFailed, keepingPreparation: true)
-        }
-    }
-
     /// Stops a running send with preliminary transactions before it sends its next transaction: the send ends when
     /// the transaction that was sent settles, or when the next transaction is prepared.
     ///
@@ -175,7 +155,7 @@ final class TransactionReviewModel<Proposal: TransactionProposal>: Identifiable 
 
     /// Prepares the transaction, unless a preparation is kept, simulates it, and shows its review.
     private func prepare() async {
-        proposed = nil
+        isProposed = false
         do {
             show(try await simulate())
         } catch is CancellationError {
@@ -195,14 +175,18 @@ final class TransactionReviewModel<Proposal: TransactionProposal>: Identifiable 
         return prepared
     }
 
-    /// Signs and sends the reviewed transaction and keeps its record, after any preliminary transactions.
+    /// Simulates the reviewed transaction again and shows its review; when that review is unchanged or needs no
+    /// approval, it signs and sends the transaction and keeps its record, after any preliminary transactions.
     ///
     /// An error of the proposal, such as a next transaction that the account can't pay for, shows as itself; any other
     /// error shows as the proposal's not-finished error once one of the send's transactions landed, and as its not-sent
     /// error before.
     private func send() async {
-        guard let proposed else { return }
         do {
+            let proposed = try await simulate()
+            let isApproved = proposed.review == review || !proposal.needsApproval(of: proposed.review)
+            show(proposed)
+            guard isApproved else { return }
             if proposed.isPreliminary {
                 let sent = try await coordinator.withSharedAuthentication { coordinator in
                     try await self.sendInSteps(startingWith: proposed, using: coordinator)
@@ -217,7 +201,7 @@ final class TransactionReviewModel<Proposal: TransactionProposal>: Identifiable 
             guard !Task.isCancelled else { return }
             await prepare()
         } catch {
-            self.proposed = nil
+            isProposed = false
             show(error, otherwise: sendError)
         }
     }
@@ -249,7 +233,7 @@ final class TransactionReviewModel<Proposal: TransactionProposal>: Identifiable 
         while true {
             let sent = try await transactions.send(proposed.simulation, as: proposed.kind, from: account,
                                                    settling: proposed.settling, using: coordinator)
-            self.proposed = nil
+            isProposed = false
             let settled = try await outcome(of: sent)
             if settled.status != .dropped { hasLanded = true }
             switch settled.status {
@@ -321,24 +305,22 @@ final class TransactionReviewModel<Proposal: TransactionProposal>: Identifiable 
         }
     }
 
-    /// Keeps a simulation for approval and shows its review.
+    /// Shows a simulation's review for approval.
     ///
     /// - Parameter proposed: The simulation and its review.
     private func show(_ proposed: ProposedTransaction<Proposal.Review>) {
-        self.proposed = proposed
+        isProposed = true
         if review != proposed.review { review = proposed.review }
     }
 
-    /// Shows an error as the proposal's error itself or a fallback, and forgets the preparation unless it's kept, the
-    /// error can clear by itself, or the send ended before its next transaction.
+    /// Shows an error as the proposal's error itself or a fallback, and forgets the preparation unless the error can
+    /// clear by itself or the send ended before its next transaction.
     ///
     /// - Parameters:
-    ///   - error: The error that ended a review, a refresh, or a send.
+    ///   - error: The error that ended a review or a send.
     ///   - fallback: The error to show when the error isn't the proposal's.
-    ///   - keepingPreparation: Whether the next review simulates the same preparation whatever the error.
-    private func show(_ error: any Swift.Error, otherwise fallback: Proposal.Error, keepingPreparation: Bool = false) {
+    private func show(_ error: any Swift.Error, otherwise fallback: Proposal.Error) {
         switch error {
-        case _ where keepingPreparation: break
         case Error.endedBeforeNextTransaction: break
         case let error as RPCError where error.isRecoverable: break
         default: preparation = nil

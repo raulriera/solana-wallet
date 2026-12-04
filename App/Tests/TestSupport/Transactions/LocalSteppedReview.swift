@@ -18,6 +18,7 @@ struct SteppedProposal: TransactionProposal {
     let payment: PaymentProposal
     let followingTransactions: [Int]
     let failingSimulations: [Int: any Swift.Error]
+    let needsApproval: Bool
     let simulations = Simulations()
 
     func prepare(from account: Pubkey.Account, on network: Network) async throws {
@@ -36,6 +37,8 @@ struct SteppedProposal: TransactionProposal {
         return ProposedTransaction(simulation: proposed.simulation, review: review, kind: proposed.kind,
                                    settling: proposed.settling, followingTransactions: following)
     }
+
+    func needsApproval(of review: Review?) -> Bool { needsApproval }
 }
 
 @MainActor
@@ -49,7 +52,7 @@ struct LocalSteppedReview {
 
     init(followingTransactions: [Int], failingSimulations: [Int: any Swift.Error] = [:],
          statuses: [GetSignatureStatuses.Response], height: UInt64 = 500,
-         sockets: SocketSequence = SocketSequence()) throws {
+         sockets: SocketSequence = SocketSequence(), needsApproval: Bool = true) throws {
         let payment = try LocalPaymentReview(statuses: statuses, height: height, sockets: sockets)
         recovery = payment.recovery
         transactions = payment.transactions
@@ -57,7 +60,7 @@ struct LocalSteppedReview {
         self.sockets = payment.sockets
         model = try TransactionReviewModel(
             SteppedProposal(payment: payment.model.proposal, followingTransactions: followingTransactions,
-                            failingSimulations: failingSimulations),
+                            failingSimulations: failingSimulations, needsApproval: needsApproval),
             from: payment.account, on: .devnet, transactions: transactions, clock: clock
         )
     }

@@ -104,7 +104,7 @@ struct TransactionReviewModelTests {
 
     @Test
     func `A preliminary transaction is sent before the proposal's own with one authentication`() async throws {
-        let review = try LocalSteppedReview(followingTransactions: [1, 0], statuses: [.status(.finalized)])
+        let review = try LocalSteppedReview(followingTransactions: [1, 1, 0], statuses: [.status(.finalized)])
         let model = review.model
         try await model.runReview()
 
@@ -161,13 +161,13 @@ struct TransactionReviewModelTests {
     }
 
     @Test(arguments: [
-        ([1: Self.slotError], [Duration.seconds(2)], 3),
-        ([1: Self.slotError, 2: Self.slotError], [Duration.seconds(2), .seconds(4)], 4),
+        ([2: Self.slotError], [Duration.seconds(2)], 4),
+        ([2: Self.slotError, 3: Self.slotError], [Duration.seconds(2), .seconds(4)], 5),
     ])
     func `An error that can clear retries the next simulation after doubling waits without another preparation`(
         failingSimulations: [Int: RPCError], expectedWaits: [Duration], simulationCount: Int
     ) async throws {
-        let review = try LocalSteppedReview(followingTransactions: [1, 0], failingSimulations: failingSimulations,
+        let review = try LocalSteppedReview(followingTransactions: [1, 1, 0], failingSimulations: failingSimulations,
                                             statuses: [.status(.finalized)])
         let model = review.model
         try await model.runReview()
@@ -189,8 +189,8 @@ struct TransactionReviewModelTests {
     func `Retrying a send whose next simulation kept failing with an error that can clear keeps its preparation`()
         async throws {
         let review = try LocalSteppedReview(
-            followingTransactions: [1, 0],
-            failingSimulations: [1: Self.slotError, 2: Self.slotError, 3: Self.slotError],
+            followingTransactions: [1, 1, 0],
+            failingSimulations: [2: Self.slotError, 3: Self.slotError, 4: Self.slotError],
             statuses: [.status(.finalized)]
         )
         let model = review.model
@@ -213,7 +213,7 @@ struct TransactionReviewModelTests {
     @Test
     func `Cancelling a send while it waits to retry its next transaction ends it without another simulation`()
         async throws {
-        let review = try LocalSteppedReview(followingTransactions: [1, 0], failingSimulations: [1: Self.slotError],
+        let review = try LocalSteppedReview(followingTransactions: [1, 1, 0], failingSimulations: [2: Self.slotError],
                                             statuses: [.status(.finalized)])
         let model = review.model
         try await model.runReview()
@@ -227,14 +227,14 @@ struct TransactionReviewModelTests {
 
         #expect(model.record == nil)
         #expect(model.attempt == nil)
-        #expect(model.proposal.simulations.count == 2)
+        #expect(model.proposal.simulations.count == 3)
         #expect(await review.sent.requests.count == 1)
         await review.sockets.waitUntilClosed()
     }
 
     @Test(arguments: [
         ([Int: SendError](), SendError.notSent, 3),
-        ([1: .preparationFailed], .preparationFailed, 1),
+        ([2: .preparationFailed], .preparationFailed, 1),
     ])
     func `A dropped preliminary transaction is sent again only with its preparation`(
         failingSimulations: [Int: SendError], error: SendError, sendCount: Int
@@ -255,10 +255,10 @@ struct TransactionReviewModelTests {
     }
 
     @Test(arguments: [
-        ([1, 0], GetSignatureStatuses.Response.status(.finalized, error: .instructionError(0, custom: 1)),
+        ([1, 1, 0], GetSignatureStatuses.Response.status(.finalized, error: .instructionError(0, custom: 1)),
          UInt64(500), false, SendError.notFinished, 1),
-        ([1, 0], .status(.finalized), 500, true, .notFinished, 1),
-        ([1, 1, 0], .status(.finalized), 500, false, .notFinished, 1),
+        ([1, 1, 0], .status(.finalized), 500, true, .notFinished, 1),
+        ([1, 1, 1, 0], .status(.finalized), 500, false, .notFinished, 1),
         ([1], .status(nil), 600, false, .notSent, 3),
     ])
     func `A send that ends after one of its transactions landed isn't finished, and before that isn't sent`(
@@ -285,7 +285,7 @@ struct TransactionReviewModelTests {
         async throws {
         let refusal = Self.rateLimit
         let sockets = SocketSequence { $0 == 0 ? SocketSequence.failing(with: refusal) : SocketSequence.watch() }
-        let review = try LocalSteppedReview(followingTransactions: [1, 0], statuses: [.status(.finalized)],
+        let review = try LocalSteppedReview(followingTransactions: [1, 1, 0], statuses: [.status(.finalized)],
                                             sockets: sockets)
         let model = review.model
         try await model.runReview()
@@ -310,7 +310,7 @@ struct TransactionReviewModelTests {
 
     @Test
     func `Two preliminary transactions that succeed are followed by the proposal's own`() async throws {
-        let review = try LocalSteppedReview(followingTransactions: [2, 1, 0], statuses: [.status(.finalized)])
+        let review = try LocalSteppedReview(followingTransactions: [2, 2, 1, 0], statuses: [.status(.finalized)])
         let model = review.model
         try await model.runReview()
 
@@ -324,7 +324,7 @@ struct TransactionReviewModelTests {
 
     @Test
     func `A sent proposal's review is the review of its own transaction, not of a preliminary one`() async throws {
-        let review = try LocalSteppedReview(followingTransactions: [1, 0], statuses: [.status(.finalized)])
+        let review = try LocalSteppedReview(followingTransactions: [1, 1, 0], statuses: [.status(.finalized)])
         let model = review.model
         try await model.runReview()
         let approved = try #require(model.review)
@@ -339,7 +339,7 @@ struct TransactionReviewModelTests {
 
     @Test
     func `The proposal's own transaction that drops after a preliminary one is sent again`() async throws {
-        let review = try LocalSteppedReview(followingTransactions: [1, 0],
+        let review = try LocalSteppedReview(followingTransactions: [1, 1, 0],
                                             statuses: [.status(.finalized), .status(nil), .status(.finalized)],
                                             height: 600)
         let model = review.model
@@ -356,7 +356,7 @@ struct TransactionReviewModelTests {
     @Test
     func `Cancelling a send while a preliminary transaction waits for its outcome ends it with nothing to approve`()
         async throws {
-        let review = try LocalSteppedReview(followingTransactions: [1, 0], statuses: [.status(nil)])
+        let review = try LocalSteppedReview(followingTransactions: [1, 1, 0], statuses: [.status(nil)])
         let model = review.model
         try await model.runReview()
         var openings = review.sockets.openings.makeAsyncIterator()
@@ -375,8 +375,8 @@ struct TransactionReviewModelTests {
 
     @Test
     func `A send whose next transaction the proposal rejects shows the proposal's error`() async throws {
-        let review = try LocalSteppedReview(followingTransactions: [1, 0],
-                                            failingSimulations: [1: SendError.notEnoughSOL],
+        let review = try LocalSteppedReview(followingTransactions: [1, 1, 0],
+                                            failingSimulations: [2: SendError.notEnoughSOL],
                                             statuses: [.status(.finalized)])
         let model = review.model
         try await model.runReview()
@@ -392,7 +392,7 @@ struct TransactionReviewModelTests {
 
     @Test
     func `Trying again after a send ends beyond the approved transactions keeps the next preparation`() async throws {
-        let review = try LocalSteppedReview(followingTransactions: [1, 1, 0], statuses: [.status(.finalized)])
+        let review = try LocalSteppedReview(followingTransactions: [1, 1, 1, 0], statuses: [.status(.finalized)])
         let model = review.model
         try await model.runReview()
         model.approve()
@@ -409,7 +409,7 @@ struct TransactionReviewModelTests {
 
     @Test
     func `Stopping a send while it prepares its next transaction ends it before that transaction`() async throws {
-        let review = try LocalSteppedReview(followingTransactions: [1, 0], statuses: [.status(.finalized)])
+        let review = try LocalSteppedReview(followingTransactions: [1, 1, 0], statuses: [.status(.finalized)])
         let model = review.model
         try await model.runReview()
         model.proposal.simulations.onPrepare = { [weak model] in model?.stopSending() }
@@ -425,8 +425,8 @@ struct TransactionReviewModelTests {
     }
 
     @Test(arguments: [
-        ([Int: SendError](), 1, 2),
-        ([1: .preparationFailed], 2, 3),
+        ([Int: SendError](), 1, 3),
+        ([2: .preparationFailed], 2, 4),
     ])
     func `Trying a dropped transaction again reviews it anew, preparing only a preparation the proposal rejects`(
         failingSimulations: [Int: SendError], prepareCount: Int, simulationCount: Int
@@ -494,7 +494,7 @@ struct TransactionReviewModelTests {
         #expect(model.outcome == nil)
         #expect(model.canApprove)
         #expect(await store.reads.count == 1)
-        #expect(try await payment.preparation.simulations() == 2)
+        #expect(try await payment.preparation.simulations() == 3)
     }
 
     @Test
@@ -513,46 +513,35 @@ struct TransactionReviewModelTests {
         await model.run(model.attempt)
 
         #expect(model.canApprove)
-        #expect(try await payment.preparation.simulations() == 2)
+        #expect(try await payment.preparation.simulations() == 3)
     }
 
     @Test
-    func `Refreshing a review simulates it again`() async throws {
-        let payment = try LocalPaymentReview()
-        let model = payment.model
+    func `Approving simulates the transaction again before it sends it`() async throws {
+        let payment = try LocalPaymentReview(statuses: [.status(.finalized)])
         try await payment.model.runReview()
 
-        await model.refreshReview()
+        _ = try await payment.model.runApproval()
 
-        #expect(model.review == LocalPaymentReview.costs)
-        #expect(model.canApprove)
         #expect(try await payment.preparation.simulations() == 2)
+        await payment.sockets.waitUntilClosed()
     }
 
-    @Test
-    func `A refresh error keeps later refreshes simulating the review`() async throws {
-        let review = try LocalSteppedReview(followingTransactions: [0], failingSimulations: [1: Self.invalidParams],
-                                            statuses: [])
+    @Test(arguments: [true, false])
+    func `Approving changed costs shows them, and sends them only when they need no approval`(needsApproval: Bool)
+        async throws {
+        let review = try LocalSteppedReview(followingTransactions: [1, 0], statuses: [.status(.finalized)],
+                                            needsApproval: needsApproval)
         let model = review.model
         try await model.runReview()
-        await model.refreshReview()
-        try #require(model.error == .preparationFailed)
+        let reviewed = try #require(model.review)
 
-        await model.refreshReview()
-
-        #expect(model.canApprove)
-        #expect(model.proposal.simulations.count == 3)
-    }
-
-    @Test
-    func `Refreshing skips a review that's being sent`() async throws {
-        let payment = try LocalPaymentReview()
-        let model = payment.model
-        try await payment.model.runReview()
         model.approve()
+        await model.run(model.attempt)
 
-        await model.refreshReview()
-
-        #expect(try await payment.preparation.simulations() == 1)
+        #expect(try #require(model.review).networkFee * 2 == reviewed.networkFee)
+        #expect(model.canApprove == needsApproval)
+        #expect(await review.sent.requests.count == (needsApproval ? 0 : 1))
+        await review.sockets.waitUntilClosed()
     }
 }
