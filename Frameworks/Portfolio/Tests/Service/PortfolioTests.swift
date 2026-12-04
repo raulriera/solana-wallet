@@ -443,7 +443,7 @@ struct PortfolioTests {
     }
 
     @Test(.timeLimit(.minutes(1)))
-    func `Only tokens without a logo are looked up again`() async throws {
+    func `A token without a logo is looked up once`() async throws {
         let fixture = Fixture()
         defer { fixture.removeFiles() }
         let http = AccountResponses(logos: { mints in
@@ -457,7 +457,23 @@ struct PortfolioTests {
 
         #expect(first.holdings.map(\.imageURL) == [nil, usdcLogo, nil])
         #expect(second.holdings.map(\.imageURL) == [nil, usdcLogo, nil])
-        #expect(await http.logoRequests == [[usdcMint, usdtMint], [usdtMint]])
+        #expect(await http.logoRequests == [[usdcMint, usdtMint]])
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `A provider change looks up a token without a logo again`() async throws {
+        let fixture = Fixture()
+        defer { fixture.removeFiles() }
+        let http = AccountResponses(logos: { mints in
+            mints.contains(usdcMint) ? [usdcMint: "https://cdn.example.com/usdc.png"] : [:]
+        }) { _ in Ledger() }
+        let service = fixture.portfolio(rpc: http.heliusClient)
+        _ = try await reload(service)
+
+        try await service.providerDidChange()
+        _ = try await reload(service)
+
+        #expect(await http.logoRequests == [[usdcMint, usdtMint], [usdcMint, usdtMint]])
     }
 
     @Test(.timeLimit(.minutes(1)))
