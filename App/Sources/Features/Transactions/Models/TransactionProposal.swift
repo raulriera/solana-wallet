@@ -10,9 +10,6 @@ protocol TransactionProposal: SendableMetatype {
     /// The errors that the review presents.
     associatedtype Error: TransactionReviewError
 
-    /// How often an open review simulates the transaction again.
-    var refreshInterval: Duration { get }
-
     /// Prepares what every simulation of the next transaction uses.
     ///
     /// - Parameters:

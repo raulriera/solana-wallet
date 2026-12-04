@@ -21,8 +21,6 @@ struct NewRedeemCodeProposal: TransactionProposal {
     let asset: PrivateAsset
     let balances: any PrivateBalancing
 
-    var refreshInterval: Duration { .seconds(30) }
-
     func prepare(from account: Account, on network: Network) async throws -> PreparedPrivateTransaction {
         try await balances.prepare(.createCode(amount, of: asset), from: account, on: network)
     }
