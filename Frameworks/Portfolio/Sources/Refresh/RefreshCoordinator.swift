@@ -8,7 +8,7 @@ actor RefreshCoordinator {
     private let tokenLists: TokenListCoordinator
     private let store: any SnapshotStoring
     private let pricer: SnapshotPricer?
-    private let logos: LogoReader
+    private var logos: LogoReader
     private var flights: [CacheKey: Flight] = [:]
     private var revision: UInt64 = 0
     private var snapshotRevisions: [CacheKey: UInt64] = [:]
@@ -149,11 +149,12 @@ actor RefreshCoordinator {
         snapshotRevisions.removeValue(forKey: key)
     }
 
-    /// Ends every refresh and removes logos from the network's saved snapshots.
+    /// Ends every refresh, removes logos from the network's saved snapshots, and forgets which tokens have none.
     ///
     /// - Throws: A file-system error.
     func providerDidChange() throws {
         for key in flights.keys { endRefresh(for: key) }
+        logos = LogoReader(provider: logos.provider)
         revision += 1
         for snapshot in try store.snapshots() where snapshot.network == source.network {
             let key = CacheKey(owner: snapshot.owner, network: snapshot.network)
