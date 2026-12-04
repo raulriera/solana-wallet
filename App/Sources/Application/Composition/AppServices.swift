@@ -74,9 +74,10 @@ struct AppServices {
             .europeanCentralBank: EuropeanCentralBankExchangeRateProvider(),
             .coinbase: CoinbaseExchangeRateProvider(),
         ]
-        let currencyStore = CurrencyStore(directory: .persistentDirectory.appending(path: "Currency",
-                                                                                    directoryHint: .isDirectory),
-                                          rates: rates)
+        let currencyStore = CurrencyStore(
+            directory: .persistentDirectory.appending(path: "Currency", directoryHint: .isDirectory),
+            rates: rates.mapValues { CachingExchangeRateProvider(provider: $0, lifetime: .seconds(3_600)) }
+        )
         self.currencyStore = currencyStore
         let priceStore = PriceStore(service: priceService)
         self.priceStore = priceStore
