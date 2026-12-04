@@ -108,9 +108,9 @@ struct PortfolioSplitView: View {
 
     /// Reads the account's portfolio and private balance again.
     private func refresh() async {
+        async let portfolioRefresh: Void = portfolios.refresh(account, on: network)
         async let privateRefresh: Void = privateBalances.refresh(account, on: network)
-        await portfolios.refresh(account, on: network)
-        await privateRefresh
+        _ = await (portfolioRefresh, privateRefresh)
     }
 
     /// Loads the portfolio again.
