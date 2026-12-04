@@ -101,8 +101,8 @@ public struct NoteSyncState: Sendable, Equatable, Codable, Redacted {
     /// Returns a state with only the notes of one of the accounts that this state syncs.
     ///
     /// - Parameter account: The account.
-    /// - Returns: A state with the account's notes, unconfirmed notes, and spends, without a position, pending amounts,
-    ///   or claim reads, so that its next sync starts over.
+    /// - Returns: A state with the account's notes and unconfirmed notes, the spends of every account that this state
+    ///   syncs, and no position, pending amounts, or claim reads, so that its next sync starts over.
     /// - Throws: ``ValidationError/amountOverflow`` if the account's total exceeds a 64-bit integer.
     public func state(of account: ShieldedAccount) throws -> NoteSyncState {
         try NoteSyncState(
