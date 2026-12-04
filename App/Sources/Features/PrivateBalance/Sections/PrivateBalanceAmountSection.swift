@@ -11,8 +11,7 @@ struct PrivateBalanceAmountSection: View {
     let asset: Asset
     /// Whether the last read failed.
     let isStale: Bool
-    /// The action that reads the balance again, or `nil` where nothing can.
-    let refresh: RefreshAction?
+    let refresh: PrivateBalanceRefreshAction
 
     var body: some View {
         Section {
@@ -33,7 +32,7 @@ struct PrivateBalanceAmountSection: View {
                 Button {
                     Task {
                         isRefreshing = true
-                        await refresh?()
+                        await refresh()
                         isRefreshing = false
                     }
                 } label: {
