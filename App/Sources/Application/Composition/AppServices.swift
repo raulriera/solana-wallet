@@ -71,8 +71,9 @@ struct AppServices {
         rpcConnection = HeliusConnection(rpcStore: rpcStore)
         customRPCConnection = CustomRPCConnection(rpcStore: rpcStore)
         let rates: [CurrencySettings.RateSource: any ExchangeRateProviding] = [
-            .europeanCentralBank: EuropeanCentralBankExchangeRateProvider(),
-            .coinbase: CoinbaseExchangeRateProvider(),
+            .europeanCentralBank: CachingExchangeRateProvider(provider: EuropeanCentralBankExchangeRateProvider(),
+                                                              lifetime: .seconds(3_600)),
+            .coinbase: CachingExchangeRateProvider(provider: CoinbaseExchangeRateProvider(), lifetime: .seconds(3_600)),
         ]
         let currencyStore = CurrencyStore(directory: .persistentDirectory.appending(path: "Currency",
                                                                                     directoryHint: .isDirectory),
