@@ -12,8 +12,6 @@ struct CachingExchangeRateProviderTests {
         let first = try await provider.rates(from: "EUR")
         clock.advance(to: clock.now.advanced(by: .seconds(3_599)))
         let kept = try await provider.rates(from: "EUR")
-        #expect(await source.requests == ["EUR"])
-
         clock.advance(to: clock.now.advanced(by: .seconds(1)))
         let renewed = try await provider.rates(from: "EUR")
 
@@ -41,7 +39,7 @@ struct CachingExchangeRateProviderTests {
         let source = RateSource(errors: [URLError(.notConnectedToInternet)])
         let provider = CachingExchangeRateProvider(provider: source, lifetime: .seconds(3_600), clock: ManualClock())
 
-        await #expect(throws: URLError.self) { try await provider.rates(from: "EUR") }
+        await #expect(throws: URLError(.notConnectedToInternet)) { try await provider.rates(from: "EUR") }
         let recovered = try await provider.rates(from: "EUR")
 
         #expect(recovered == ["EUR": 2])

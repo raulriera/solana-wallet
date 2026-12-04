@@ -12,17 +12,8 @@ public actor CachingExchangeRateProvider<C: Clock>: ExchangeRateProviding where 
     /// - Parameters:
     ///   - provider: The provider of the rates to keep.
     ///   - lifetime: How long each currency's rates are kept.
-    public init(provider: any ExchangeRateProviding, lifetime: Duration) where C == ContinuousClock {
-        self.init(provider: provider, lifetime: lifetime, clock: ContinuousClock())
-    }
-
-    /// Creates a provider that keeps another provider's rates, with an injected clock.
-    ///
-    /// - Parameters:
-    ///   - provider: The provider of the rates to keep.
-    ///   - lifetime: How long each currency's rates are kept.
     ///   - clock: The clock that measures the lifetime.
-    init(provider: any ExchangeRateProviding, lifetime: Duration, clock: C) {
+    public init(provider: any ExchangeRateProviding, lifetime: Duration, clock: C = ContinuousClock()) {
         self.provider = provider
         self.lifetime = lifetime
         self.clock = clock
