@@ -2,13 +2,20 @@ import Observation
 import SwiftUI
 import Themes
 
-/// A theme's colors as SwiftUI colors.
+/// A theme's light and dark colors as SwiftUI colors that follow the color scheme and lift layers in dark elevated
+/// content, such as sheets and popovers.
 nonisolated struct RenderedPalette: Equatable {
-    private let palette: Palette
+    /// The original appearance's colors.
+    static let original = RenderedPalette(OriginalAppearance.tokens.colors)
+
+    /// The roles that dark elevated content lifts.
+    private static let layers: Set<Palette.Role> = [.background, .surface, .separator, .sidebar]
+
+    private let colors: Colors
+    private let rendered: [Palette.Role: SwiftUI.Color]
 
     var background: SwiftUI.Color { self[.background] }
     var surface: SwiftUI.Color { self[.surface] }
-    var separator: SwiftUI.Color { self[.separator] }
     var primary: SwiftUI.Color { self[.primary] }
     var onPrimary: SwiftUI.Color { self[.onPrimary] }
     var secondary: SwiftUI.Color { self[.secondary] }
@@ -16,31 +23,65 @@ nonisolated struct RenderedPalette: Equatable {
     var destructive: SwiftUI.Color { self[.destructive] }
     var onDestructive: SwiftUI.Color { self[.onDestructive] }
     var border: SwiftUI.Color { self[.border] }
-    /// The sidebar's color, or `nil` for the system sidebar.
-    var sidebar: SwiftUI.Color? { palette[.sidebar] == .system(.clear) ? nil : self[.sidebar] }
 
-    /// Creates SwiftUI colors from a theme palette.
+    /// Creates SwiftUI colors from a theme's light and dark palettes.
     ///
-    /// - Parameter palette: The theme palette.
-    init(_ palette: Palette) {
-        self.palette = palette
+    /// - Parameter colors: The theme's light and dark palettes.
+    init(_ colors: Colors) {
+        self.colors = colors
+        rendered = Dictionary(
+            uniqueKeysWithValues: Palette.Role.allCases.map { role in
+                let color = UIColor { traits in
+                    let dark = traits.userInterfaceStyle == .dark
+                    let elevated = dark && traits.userInterfaceLevel == .elevated && Self.layers.contains(role)
+                    let palette = dark ? colors.dark : colors.light
+                    return palette[role].uiColor(elevated: elevated).resolvedColor(with: traits)
+                }
+                return (role, SwiftUI.Color(uiColor: color))
+            }
+        )
+    }
+
+    /// Returns whether two palettes have the same light and dark colors.
+    ///
+    /// Rendered colors aren't compared: each wraps its own UIKit color provider, which never equals another, so
+    /// palettes made from the same colors would otherwise differ.
+    ///
+    /// - Parameters:
+    ///   - lhs: A palette to compare.
+    ///   - rhs: Another palette to compare.
+    /// - Returns: `true` when both palettes come from the same colors.
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.colors == rhs.colors
     }
 
     /// The SwiftUI color for a role.
     subscript(role: Palette.Role) -> SwiftUI.Color {
-        SwiftUI.Color(palette[role])
+        // swift-format-ignore: NeverForceUnwrap
+        rendered[role]!
+    }
+
+    /// Returns the sidebar's color for an appearance.
+    ///
+    /// - Parameter scheme: The light or dark appearance.
+    /// - Returns: The sidebar's color, or `nil` for the system sidebar.
+    func sidebar(scheme: ColorScheme) -> SwiftUI.Color? {
+        (scheme == .dark ? colors.dark : colors.light)[.sidebar] == .system(.clear) ? nil : self[.sidebar]
     }
 }
 
-nonisolated private extension SwiftUI.Color {
-    /// Creates a SwiftUI color from a theme color.
+nonisolated private extension Themes.Color {
+    /// Returns the UIKit color for this theme color.
     ///
-    /// - Parameter color: The theme color.
-    init(_ color: Themes.Color) {
-        self = switch color {
-        case .system(let name): SwiftUI.Color(uiColor: name.uiColor)
+    /// - Parameter elevated: Whether the color is a dark elevated layer, which lifts an sRGB color toward white.
+    /// - Returns: The UIKit color.
+    func uiColor(elevated: Bool) -> UIColor {
+        switch self {
+        case .system(let name): return name.uiColor
         case .srgb(let red, let green, let blue):
-            SwiftUI.Color(.sRGB, red: Double(red) / 255, green: Double(green) / 255, blue: Double(blue) / 255)
+            let lift: CGFloat = elevated ? 0.08 : 0
+            func channel(_ value: UInt8) -> CGFloat { CGFloat(value) / 255 * (1 - lift) + lift }
+            return UIColor(red: channel(red), green: channel(green), blue: channel(blue), alpha: 1)
         }
     }
 }
@@ -95,17 +136,8 @@ nonisolated private extension Themes.Color.System {
 
 /// A window's theme, ready to render.
 @MainActor @Observable final class RenderedAppearance {
-    private(set) var light = RenderedPalette(OriginalAppearance.tokens.colors.light)
-    private(set) var dark = RenderedPalette(OriginalAppearance.tokens.colors.dark)
+    private(set) var palette = RenderedPalette.original
     private(set) var fontDesign = Font.Design(OriginalAppearance.tokens.fontDesign)
-
-    /// Returns the colors for an appearance.
-    ///
-    /// - Parameter scheme: The light or dark appearance.
-    /// - Returns: The colors for that appearance.
-    func palette(scheme: ColorScheme) -> RenderedPalette {
-        scheme == .dark ? dark : light
-    }
 
     /// Loads a theme, falling back to the original appearance on failure.
     ///
@@ -131,12 +163,11 @@ nonisolated private extension Themes.Color.System {
         }
     }
 
-    /// Sets the light and dark palettes and the font design from resolved tokens.
+    /// Sets the palette and the font design from resolved tokens.
     ///
     /// - Parameter tokens: The resolved theme tokens.
     private func apply(_ tokens: Tokens) {
-        light = RenderedPalette(tokens.colors.light)
-        dark = RenderedPalette(tokens.colors.dark)
+        palette = RenderedPalette(tokens.colors)
         fontDesign = Font.Design(tokens.fontDesign)
     }
 }

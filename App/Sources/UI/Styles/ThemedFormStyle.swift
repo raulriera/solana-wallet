@@ -8,12 +8,13 @@ struct ThemedFormStyle: FormStyle {
         Form {
             configuration.content
                 .listRowBackground(palette.surface)
-                .listRowSeparatorTint(palette.separator)
+                .listRowSeparatorTint(PaletteTrait.separator)
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .readableContentWidth()
         .background(palette.background)
+        .environment(\.paletteTrait, palette)
     }
 }
 

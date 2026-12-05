@@ -3,9 +3,10 @@ import SwiftUI
 /// Gives a split view's sidebar column the app's shared width, an inline title, and the theme's sidebar color.
 private struct SidebarColumn: ViewModifier {
     @Environment(\.palette) private var palette
+    @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
-        let sidebar = palette.sidebar
+        let sidebar = palette.sidebar(scheme: colorScheme)
         content
             .navigationSplitViewColumnWidth(min: 320, ideal: 360)
             .toolbarTitleDisplayMode(.inline)

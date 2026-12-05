@@ -3,20 +3,18 @@ import SwiftUI
 /// Loads a window's theme and applies it and the token layout to the window's views.
 private struct WindowAppearance: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.colorScheme) private var colorScheme
     @State private var rendered = RenderedAppearance()
     @State private var error: ThemeError?
     let services: AppearanceServices
 
-    private var palette: RenderedPalette { rendered.palette(scheme: colorScheme) }
     private var selectedTheme: ThemeEntry? { services.appearance.snapshot?.theme }
 
     func body(content: Content) -> some View {
         content
             .alert(error: $error)
-            .environment(\.palette, palette)
+            .environment(\.palette, rendered.palette)
             .environment(\.cardStyle.layout, services.appearance.preferences.tokenLayout)
-            .tint(palette.primary)
+            .tint(rendered.palette.primary)
             .fontDesign(rendered.fontDesign)
             .formStyle(.themed)
             .task(id: scenePhase) {

@@ -18,11 +18,11 @@ struct AppearanceRenderingTests {
         let rendered = RenderedAppearance()
         try await rendered.load(entry, catalog: catalog)
         fixture.remove()
-        let environment = EnvironmentValues()
-        #expect(rendered.palette(scheme: .light).primary.resolve(in: environment).red == 1)
-        #expect(rendered.palette(scheme: .light).primary.resolve(in: environment).green == 0)
-        #expect(rendered.palette(scheme: .dark).primary.resolve(in: environment).green == 1)
-        #expect(rendered.palette(scheme: .dark).primary.resolve(in: environment).red == 0)
+        var environment = EnvironmentValues()
+        environment.colorScheme = .light
+        #expect(rendered.palette.primary.resolve(in: environment).description == "#FF0000FF")
+        environment.colorScheme = .dark
+        #expect(rendered.palette.primary.resolve(in: environment).description == "#00FF00FF")
     }
 
     @Test(arguments: [("default", Font.Design.default), ("rounded", .rounded), ("serif", .serif), ("monospaced", .monospaced)])
@@ -60,19 +60,57 @@ struct AppearanceRenderingTests {
         let entry = try await catalog.install(PackService().read(from: source))
         let rendered = RenderedAppearance()
         try await rendered.load(entry, catalog: catalog)
-        #expect(rendered.palette(scheme: .light).primary != RenderedPalette(OriginalAppearance.palette).primary)
+        #expect(rendered.palette != .original)
         #expect(rendered.fontDesign == .serif)
         try await catalog.remove(entry)
         await #expect(throws: ThemeCatalogError.changed) {
             try await rendered.load(entry, catalog: catalog)
         }
-        #expect(rendered.palette(scheme: .light).primary == RenderedPalette(OriginalAppearance.palette).primary)
+        #expect(rendered.palette == .original)
         #expect(rendered.fontDesign == .default)
     }
 
-    @Test(arguments: [(Themes.Color.system(.clear), false), (.srgb(red: 18, green: 18, blue: 18), true)])
-    func `Only a clear sidebar color keeps the system sidebar`(color: Themes.Color, replacesSidebar: Bool) {
-        let palette = RenderedPalette(Palette { $0 == .sidebar ? color : .system(.label) })
-        #expect((palette.sidebar != nil) == replacesSidebar)
+    @Test func `The trait separator resolves from the palette in the environment`() {
+        let palette = Palette { _ in .srgb(red: 0x12, green: 0x34, blue: 0x56) }
+        var environment = EnvironmentValues()
+        environment.paletteTrait = RenderedPalette(Colors(light: palette, dark: palette))
+        #expect(PaletteTrait.separator.resolve(in: environment).description == "#123456FF")
+    }
+
+    @Test(arguments: [(ColorScheme.light, true), (.dark, false)])
+    func `Only a clear sidebar color keeps the system sidebar`(scheme: ColorScheme, replacesSidebar: Bool) {
+        let light = Palette { $0 == .sidebar ? .srgb(red: 18, green: 18, blue: 18) : .system(.label) }
+        let palette = RenderedPalette(Colors(light: light, dark: OriginalAppearance.palette))
+        #expect((palette.sidebar(scheme: scheme) != nil) == replacesSidebar)
+    }
+
+    @Test(
+        arguments: [
+            (Palette.Role.background, UIUserInterfaceStyle.dark, UIUserInterfaceLevel.base, "#0D0C11FF"),
+            (.background, .dark, .elevated, "#201F24FF"),
+            (.background, .light, .elevated, "#0D0C11FF"),
+            (.surface, .dark, .elevated, "#1C1C1EFF"),
+            (.primary, .dark, .elevated, "#9945FFFF"),
+        ]
+    )
+    func `Dark sheets lift sRGB layer colors`(
+        role: Palette.Role,
+        style: UIUserInterfaceStyle,
+        level: UIUserInterfaceLevel,
+        expected: String
+    ) {
+        let palette = Palette {
+            switch $0 {
+            case .background: .srgb(red: 0x0D, green: 0x0C, blue: 0x11)
+            case .surface: .system(.systemGroupedBackground)
+            default: .srgb(red: 0x99, green: 0x45, blue: 0xFF)
+            }
+        }
+        let traits = UITraitCollection {
+            $0.userInterfaceStyle = style
+            $0.userInterfaceLevel = level
+        }
+        let resolved = UIColor(RenderedPalette(Colors(light: palette, dark: palette))[role]).resolvedColor(with: traits)
+        #expect(SwiftUI.Color(uiColor: resolved).resolve(in: EnvironmentValues()).description == expected)
     }
 }
