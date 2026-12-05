@@ -13,5 +13,6 @@ struct PortfolioScene: View {
         PortfolioSplitView(account: account, network: network, connection: connection, removal: removal,
                            privateBalance: privateBalance)
             .tokenRemovalLifecycle()
+            .observation(of: account, on: network, in: PrivateBalanceStore.self)
     }
 }

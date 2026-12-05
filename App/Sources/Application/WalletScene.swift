@@ -45,7 +45,6 @@ struct WalletScene: View {
         }
         .tabViewStyle(.tabBarOnly)
         .observation(of: account, on: network, in: PortfolioStore.self)
-        .observation(of: account, on: network, in: PrivateBalanceStore.self)
         .onDisappear { settings.cancel() }
     }
 }
