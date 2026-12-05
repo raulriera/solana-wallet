@@ -2,7 +2,6 @@ import SwiftUI
 
 /// Lists the rate source's currencies to choose from.
 struct CurrencyListScreen: View {
-    @Environment(\.palette) private var palette
     /// The currency choice, or `nil` until it's read.
     let settings: CurrencySettings?
     let choice: CurrencySettingsModel
@@ -20,6 +19,8 @@ struct CurrencyListScreen: View {
                 } actions: {
                     Button("Try Again") { list.retryLoading() }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .themedBackground()
             } else if list.currencies != nil {
                 Form {
                     if list.search.isEmpty {
@@ -53,11 +54,11 @@ struct CurrencyListScreen: View {
                 }
             } else {
                 ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .themedBackground()
             }
         }
         .navigationTitle("Currency")
         .toolbarTitleDisplayMode(.inline)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(palette.background)
     }
 }

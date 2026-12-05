@@ -5,7 +5,6 @@ import Transactions
 
 /// Presents an account's portfolio on a network in a split view: its tokens and their details, or why they can't load.
 struct PortfolioSplitView: View {
-    @Environment(\.palette) private var palette
     @Environment(\.cardStyle) private var cardStyle
     @Environment(PortfolioStore.self) private var portfolios
     @Environment(PrivateBalanceStore.self) private var privateBalances
@@ -28,12 +27,12 @@ struct PortfolioSplitView: View {
         ZStack {
             switch presentation {
             case .blank:
-                palette.background
-                    .ignoresSafeArea()
+                Color.clear
+                    .themedBackground()
             case .loading:
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(palette.background)
+                    .themedBackground()
             case .unavailable(let error):
                 PortfolioUnavailableScreen(error: error,
                                            action: error.requiresProviderSetup ? setUpProvider : retry)

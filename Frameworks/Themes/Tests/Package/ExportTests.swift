@@ -8,7 +8,7 @@ struct ExportTests {
         defer { fixture.remove() }
         try fixture.asset(Fixture.image(), path: "Assets/nested/texture.png")
         try fixture.asset(Fixture.image(type: "public.jpeg"), path: "Assets/background.jpg")
-        try fixture.manifest(##""tokens":{"colors":{"light":{"primary":{"srgb":"#12aB34"}}},"fontDesign":"monospaced"},"assets":{"texture":"Assets/nested/texture.png","background":"Assets/background.jpg","shared":"Assets/nested/texture.png"}"##)
+        try fixture.manifest(##""tokens":{"colors":{"light":{"primary":{"srgb":"#12aB34"}}},"fontDesign":"monospaced"},"assets":{"light":{"background":"Assets/background.jpg","sidebar":"Assets/nested/texture.png"},"dark":{"background":"Assets/nested/texture.png"}}"##)
         let service: any PackServicing = PackService()
         let original = try await service.read(from: fixture.source)
         try FileManager.default.removeItem(at: fixture.source)
@@ -17,7 +17,7 @@ struct ExportTests {
         let saved = try await service.read(from: destination)
         #expect(saved.id == Fixture.id)
         #expect(saved.name == original.name)
-        #expect(saved.assets == original.assets)
+        #expect(saved.images == original.images)
         let palette = Fixture.palette(.system(.systemRed))
         let different = Tokens(colors: Colors(light: palette, dark: palette), fontDesign: .rounded)
         let resolved = different.applying(saved)

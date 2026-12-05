@@ -18,7 +18,8 @@ struct ValidationTests {
         (#""tokens":{"fontDesign":1}"#, "tokens.fontDesign", .invalid),
         (#""tokens":{"fontDesign":"Menlo"}"#, "tokens.fontDesign", .unsupported),
         (#""assets":null"#, "assets", .invalid),
-        (#""assets":{"background":null}"#, "assets.background", .invalid)
+        (#""assets":{"light":null}"#, "assets.light", .invalid),
+        (#""assets":{"light":{"background":null}}"#, "assets.light.background", .invalid)
     ] as [(String, String, ValidationError.Kind)])
     func `Invalid fields identify their path and kind`(fields: String, path: String, kind: ValidationError.Kind) async throws {
         let fixture = try Fixture()

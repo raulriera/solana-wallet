@@ -36,7 +36,7 @@ To start, export a template from the app: it holds every default color, the defa
 | `id` | Required UUID string. Use a new one for each theme, and keep it when you update or rename the theme. |
 | `name` | Required, nonempty display name. |
 | `tokens` | Optional colors and font design. Omitted values use the app's defaults. |
-| `assets` | Optional map of asset names to paths inside `Assets/`. |
+| `assets` | Optional images by appearance and role, as paths inside `Assets/`. |
 
 ```json
 {
@@ -52,7 +52,9 @@ To start, export a template from the app: it holds every default color, the defa
     "fontDesign": "monospaced"
   },
   "assets": {
-    "background": "Assets/background.png"
+    "light": {
+      "background": "Assets/background.png"
+    }
   }
 }
 ```
@@ -70,6 +72,8 @@ To start, export a template from the app: it holds every default color, the defa
 
 ### Assets
 
+- Appearances under `assets`: `light` and `dark`. Roles in each appearance: `background` and `sidebar`. Several roles can share one file.
+- Each image repeats over its role's color at 3 pixels per point.
 - PNG or JPEG files inside `Assets/`, with no external URLs, absolute paths, or symbolic links.
 - Every declared asset must exist.
 - Limits: 1 MiB for the manifest, 16 MiB and 16,777,216 pixels for each image, and 64 MiB of images for each pack.

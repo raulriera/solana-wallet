@@ -81,7 +81,13 @@ struct AppearanceRenderingTests {
     func `Only a clear sidebar color keeps the system sidebar`(scheme: ColorScheme, replacesSidebar: Bool) {
         let light = Palette { $0 == .sidebar ? .srgb(red: 18, green: 18, blue: 18) : .system(.label) }
         let palette = RenderedPalette(Colors(light: light, dark: OriginalAppearance.palette))
-        #expect((palette.sidebar(scheme: scheme) != nil) == replacesSidebar)
+        #expect(palette.isClear(.sidebar, scheme: scheme) != replacesSidebar)
+    }
+
+    @Test func `Images decoded from the same data are equal`() {
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 3, height: 3)).pngData { _ in }
+        let images = Images(light: [.background: image], dark: [:])
+        #expect(RenderedImages(images) == RenderedImages(images))
     }
 
     @Test(

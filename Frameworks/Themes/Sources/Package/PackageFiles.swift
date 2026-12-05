@@ -27,28 +27,24 @@ enum PackageFiles {
         let manifest = try Manifest.decode(readFile(["manifest.json"], in: directory, path: "manifest.json",
                                                    byteLimit: manifestByteBudget, checkCancellation: checkCancellation))
         try validateExportSize(manifest, byteLimit: manifestByteBudget)
-        var assets: [String: Asset] = [:]
-        var files: [String: Asset] = [:]
+        var assets: [String: Data] = [:]
         var remainingBytes = assetByteBudget
-        for name in manifest.assets.keys.sorted() {
-            try checkCancellation()
-            guard let path = manifest.assets[name] else { continue }
-            if let existing = files[path] {
-                assets[name] = existing
-                continue
-            }
-            let components = try assetComponents(path, field: "assets.\(name)")
-            let asset = try autoreleasepool {
-                let data = try readFile(components, in: directory, path: path,
-                                        byteLimit: min(ResourceLimits.assetBytes, remainingBytes),
-                                        checkCancellation: checkCancellation)
+        for appearance in Appearance.allCases {
+            for role in Images.roles {
                 try checkCancellation()
-                try validateImage(data, path: path)
-                return Asset(data: data, path: path)
+                guard let path = manifest.assets[appearance]?[role], assets[path] == nil else { continue }
+                let components = try assetComponents(path, field: "assets.\(appearance.rawValue).\(role.rawValue)")
+                let data = try autoreleasepool {
+                    let data = try readFile(components, in: directory, path: path,
+                                            byteLimit: min(ResourceLimits.assetBytes, remainingBytes),
+                                            checkCancellation: checkCancellation)
+                    try checkCancellation()
+                    try validateImage(data, path: path)
+                    return data
+                }
+                remainingBytes -= data.count
+                assets[path] = data
             }
-            remainingBytes -= asset.data.count
-            files[path] = asset
-            assets[name] = asset
         }
         try checkCancellation()
         return Pack(manifest: manifest, assets: assets)
@@ -74,18 +70,17 @@ enum PackageFiles {
     ///
     /// - Parameters:
     ///   - manifest: The validated manifest.
-    ///   - assets: The validated assets, keyed by declaration name.
+    ///   - assets: The validated image files the manifest declares, by package-relative path.
     ///   - checkCancellation: A closure that throws if the operation was cancelled.
     /// - Returns: The package's directory wrapper.
     /// - Throws: A serialization, path, or cancellation error.
-    static func wrapper(manifest: Manifest, assets: [String: Asset], checkCancellation: () throws -> Void) throws -> FileWrapper {
+    static func wrapper(manifest: Manifest, assets: [String: Data], checkCancellation: () throws -> Void) throws -> FileWrapper {
         let encoded = try manifest.encode()
         try ResourceLimits.checkBytes(Int64(encoded.count), limit: ResourceLimits.manifestBytes, path: "manifest.json")
         let root = FileWrapper(directoryWithFileWrappers: ["manifest.json": FileWrapper(regularFileWithContents: encoded)])
-        for name in assets.keys.sorted() {
+        for (path, data) in assets.sorted(by: { $0.key < $1.key }) {
             try checkCancellation()
-            guard let asset = assets[name] else { continue }
-            let components = try assetComponents(asset.path, field: "assets.\(name)")
+            let components = try assetComponents(path, field: path)
             var directory = root
             for component in components.dropLast() {
                 if let existing = directory.fileWrappers?[component] {
@@ -98,7 +93,7 @@ enum PackageFiles {
                 }
             }
             if let filename = components.last, directory.fileWrappers?[filename] == nil {
-                let file = FileWrapper(regularFileWithContents: asset.data)
+                let file = FileWrapper(regularFileWithContents: data)
                 file.preferredFilename = filename
                 directory.addFileWrapper(file)
             }

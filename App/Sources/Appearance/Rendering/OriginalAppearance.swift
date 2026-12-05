@@ -21,4 +21,5 @@ nonisolated enum OriginalAppearance {
         }
     }
     static let tokens = Tokens(colors: Colors(light: palette, dark: palette), fontDesign: .default)
+    static let images = Images(light: [:], dark: [:])
 }
