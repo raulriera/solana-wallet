@@ -4,11 +4,13 @@ import Themes
 
 /// A theme's colors as SwiftUI colors.
 nonisolated struct RenderedPalette: Equatable {
+    /// The original appearance's colors.
+    static let original = RenderedPalette(OriginalAppearance.palette)
+
     private let palette: Palette
 
     var background: SwiftUI.Color { self[.background] }
     var surface: SwiftUI.Color { self[.surface] }
-    var separator: SwiftUI.Color { self[.separator] }
     var primary: SwiftUI.Color { self[.primary] }
     var onPrimary: SwiftUI.Color { self[.onPrimary] }
     var secondary: SwiftUI.Color { self[.secondary] }

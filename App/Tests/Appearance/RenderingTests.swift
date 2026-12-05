@@ -70,6 +70,29 @@ struct AppearanceRenderingTests {
         #expect(rendered.fontDesign == .default)
     }
 
+    @Test(
+        arguments: [
+            (OriginalAppearance.palette, ColorScheme.light, SwiftUI.Color(uiColor: .separator)),
+            (OriginalAppearance.palette, .dark, SwiftUI.Color(uiColor: .separator)),
+            (
+                Palette { _ in .srgb(red: 0x12, green: 0x34, blue: 0x56) },
+                .light,
+                SwiftUI.Color(red: 0x12 / 255, green: 0x34 / 255, blue: 0x56 / 255)
+            ),
+        ]
+    )
+    func `Trait colors resolve from the palette in the environment`(
+        palette: Palette,
+        scheme: ColorScheme,
+        separator: SwiftUI.Color
+    ) {
+        var environment = EnvironmentValues()
+        environment.colorScheme = scheme
+        environment.paletteTrait = RenderedPalette(palette)
+        let resolved = PaletteTrait.color(.separator).resolve(in: environment)
+        #expect(resolved.description == separator.resolve(in: environment).description)
+    }
+
     @Test(arguments: [(Themes.Color.system(.clear), false), (.srgb(red: 18, green: 18, blue: 18), true)])
     func `Only a clear sidebar color keeps the system sidebar`(color: Themes.Color, replacesSidebar: Bool) {
         let palette = RenderedPalette(Palette { $0 == .sidebar ? color : .system(.label) })

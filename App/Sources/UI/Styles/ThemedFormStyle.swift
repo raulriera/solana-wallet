@@ -1,4 +1,5 @@
 import SwiftUI
+import Themes
 
 /// A grouped form style that draws a form in the theme's colors at a readable width.
 struct ThemedFormStyle: FormStyle {
@@ -8,12 +9,13 @@ struct ThemedFormStyle: FormStyle {
         Form {
             configuration.content
                 .listRowBackground(palette.surface)
-                .listRowSeparatorTint(palette.separator)
+                .listRowSeparatorTint(PaletteTrait.color(.separator))
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .readableContentWidth()
         .background(palette.background)
+        .environment(\.paletteTrait, palette)
     }
 }
 
