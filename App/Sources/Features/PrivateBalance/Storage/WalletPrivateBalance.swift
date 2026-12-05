@@ -148,7 +148,12 @@ final class WalletPrivateBalance {
         try await balances.enable(account, on: network)
         let settled = lastSettledMove?.settled
         let started = Date.now
-        receive(try await balances.refresh(account, on: network), settled: settled, started: started)
+        do {
+            receive(try await balances.refresh(account, on: network), settled: settled, started: started)
+        } catch {
+            isStale = true
+            throw error
+        }
     }
 
     /// Ends the poll loop and the running read, and forgets the balance.
@@ -189,7 +194,7 @@ final class WalletPrivateBalance {
             await transactions.load()
             for await _ in Observations({ [weak self] in self?.lastSettledMove?.id }).removeDuplicates() {
                 guard let self, !Task.isCancelled else { return }
-                startPolling(reading: !isOff)
+                startPolling(reading: !isOff || isStale)
             }
         }
         startWatchingCodes()

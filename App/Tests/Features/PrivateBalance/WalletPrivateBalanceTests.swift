@@ -386,6 +386,26 @@ struct WalletPrivateBalanceTests {
         #expect(await responses.requests.count == 1)
     }
 
+    @Test
+    func `A stale balance that's off is read again by the next observation`() async throws {
+        let account = try await PrivateBalanceFixtures.account()
+        let clock = ManualClock()
+        var waits = clock.waits.makeAsyncIterator()
+        let keys = StoredValue<PrivateBalances.Keys>()
+        let responses = HTTPResponses.privateNotes(error: .http(statusCode: 429, retryAfter: nil))
+        let store = try PrivateBalanceStore.fixture(responses, keys: keys, clock: clock)
+        let balance = try await PrivateBalanceFixtures.read(account, in: store)
+        try await keys.save([account.address.value: PrivateBalanceFixtures.keys(for: account)])
+        await balance.refresh()
+        let staleRequests = await responses.requests.count
+
+        let viewing = Task { await store.observe(account, on: .devnet) }
+        defer { viewing.cancel() }
+        #expect(try await clock.durationToNextWait(&waits) == .seconds(30))
+
+        #expect(await responses.requests.count > staleRequests)
+    }
+
     @Test(arguments: [false, true])
     func `Polls read nothing while private balances are off or unregistered`(hasKeys: Bool) async throws {
         let account = try await PrivateBalanceFixtures.account()
