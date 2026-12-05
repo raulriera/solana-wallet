@@ -1,5 +1,4 @@
 import SwiftUI
-import Themes
 
 /// A grouped form style that draws a form in the theme's colors at a readable width.
 struct ThemedFormStyle: FormStyle {

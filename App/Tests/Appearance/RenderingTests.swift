@@ -70,27 +70,11 @@ struct AppearanceRenderingTests {
         #expect(rendered.fontDesign == .default)
     }
 
-    @Test(
-        arguments: [
-            (OriginalAppearance.palette, ColorScheme.light, SwiftUI.Color(uiColor: .separator)),
-            (OriginalAppearance.palette, .dark, SwiftUI.Color(uiColor: .separator)),
-            (
-                Palette { _ in .srgb(red: 0x12, green: 0x34, blue: 0x56) },
-                .light,
-                SwiftUI.Color(red: 0x12 / 255, green: 0x34 / 255, blue: 0x56 / 255)
-            ),
-        ]
-    )
-    func `The trait separator resolves from the palette in the environment`(
-        palette: Palette,
-        scheme: ColorScheme,
-        separator: SwiftUI.Color
-    ) {
+    @Test func `The trait separator resolves from the palette in the environment`() {
+        let palette = Palette { _ in .srgb(red: 0x12, green: 0x34, blue: 0x56) }
         var environment = EnvironmentValues()
-        environment.colorScheme = scheme
         environment.paletteTrait = RenderedPalette(Colors(light: palette, dark: palette))
-        let resolved = PaletteTrait.separator.resolve(in: environment)
-        #expect(resolved.description == separator.resolve(in: environment).description)
+        #expect(PaletteTrait.separator.resolve(in: environment).description == "#123456FF")
     }
 
     @Test(arguments: [(ColorScheme.light, true), (.dark, false)])

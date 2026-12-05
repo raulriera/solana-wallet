@@ -2,12 +2,13 @@ import Observation
 import SwiftUI
 import Themes
 
-/// A theme's light and dark colors as SwiftUI colors that follow the color scheme and lift layers in dark sheets.
+/// A theme's light and dark colors as SwiftUI colors that follow the color scheme and lift layers in dark elevated
+/// content, such as sheets and popovers.
 nonisolated struct RenderedPalette: Equatable {
     /// The original appearance's colors.
     static let original = RenderedPalette(OriginalAppearance.tokens.colors)
 
-    /// The roles that dark sheets lift.
+    /// The roles that dark elevated content lifts.
     private static let layers: Set<Palette.Role> = [.background, .surface, .separator, .sidebar]
 
     private let colors: Colors
@@ -41,6 +42,15 @@ nonisolated struct RenderedPalette: Equatable {
         )
     }
 
+    /// Returns whether two palettes have the same light and dark colors.
+    ///
+    /// Rendered colors aren't compared: each wraps its own UIKit color provider, which never equals another, so
+    /// palettes made from the same colors would otherwise differ.
+    ///
+    /// - Parameters:
+    ///   - lhs: A palette to compare.
+    ///   - rhs: Another palette to compare.
+    /// - Returns: `true` when both palettes come from the same colors.
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.colors == rhs.colors
     }

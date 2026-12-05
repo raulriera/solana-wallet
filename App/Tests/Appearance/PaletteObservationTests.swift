@@ -1,7 +1,6 @@
 import Observation
 import Synchronization
 import Testing
-import Themes
 @testable import Pubkey
 
 @MainActor @Suite(.timeLimit(.minutes(1)))
