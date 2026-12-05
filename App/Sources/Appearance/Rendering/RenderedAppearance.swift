@@ -32,8 +32,9 @@ nonisolated struct RenderedPalette: Equatable {
             uniqueKeysWithValues: Palette.Role.allCases.map { role in
                 let color = UIColor { traits in
                     let dark = traits.userInterfaceStyle == .dark
-                    let raised = dark && traits.userInterfaceLevel == .elevated && Self.layers.contains(role)
-                    return (dark ? colors.dark : colors.light)[role].uiColor(raised: raised).resolvedColor(with: traits)
+                    let elevated = dark && traits.userInterfaceLevel == .elevated && Self.layers.contains(role)
+                    let palette = dark ? colors.dark : colors.light
+                    return palette[role].uiColor(elevated: elevated).resolvedColor(with: traits)
                 }
                 return (role, SwiftUI.Color(uiColor: color))
             }
@@ -62,13 +63,13 @@ nonisolated struct RenderedPalette: Equatable {
 nonisolated private extension Themes.Color {
     /// Returns the UIKit color for this theme color.
     ///
-    /// - Parameter raised: Whether to lift an sRGB color toward white, as dark sheets do.
+    /// - Parameter elevated: Whether the color is a dark elevated layer, which lifts an sRGB color toward white.
     /// - Returns: The UIKit color.
-    func uiColor(raised: Bool) -> UIColor {
+    func uiColor(elevated: Bool) -> UIColor {
         switch self {
         case .system(let name): return name.uiColor
         case .srgb(let red, let green, let blue):
-            let lift: CGFloat = raised ? 0.08 : 0
+            let lift: CGFloat = elevated ? 0.08 : 0
             func channel(_ value: UInt8) -> CGFloat { CGFloat(value) / 255 * (1 - lift) + lift }
             return UIColor(red: channel(red), green: channel(green), blue: channel(blue), alpha: 1)
         }

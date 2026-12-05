@@ -104,8 +104,8 @@ struct AppearanceRenderingTests {
         arguments: [
             (Palette.Role.background, UIUserInterfaceStyle.dark, UIUserInterfaceLevel.base, "#0D0C11FF"),
             (.background, .dark, .elevated, "#201F24FF"),
-            (.separator, .dark, .elevated, "#3F3B48FF"),
-            (.background, .light, .elevated, "#F3EFFBFF"),
+            (.background, .light, .elevated, "#0D0C11FF"),
+            (.surface, .dark, .elevated, "#1C1C1EFF"),
             (.primary, .dark, .elevated, "#9945FFFF"),
         ]
     )
@@ -115,19 +115,18 @@ struct AppearanceRenderingTests {
         level: UIUserInterfaceLevel,
         expected: String
     ) {
-        let dark = Palette { role in
-            switch role {
+        let palette = Palette {
+            switch $0 {
             case .background: .srgb(red: 0x0D, green: 0x0C, blue: 0x11)
-            case .separator: .srgb(red: 0x2E, green: 0x2A, blue: 0x38)
+            case .surface: .system(.systemGroupedBackground)
             default: .srgb(red: 0x99, green: 0x45, blue: 0xFF)
             }
         }
-        let light = Palette { _ in .srgb(red: 0xF3, green: 0xEF, blue: 0xFB) }
         let traits = UITraitCollection {
             $0.userInterfaceStyle = style
             $0.userInterfaceLevel = level
         }
-        let resolved = UIColor(RenderedPalette(Colors(light: light, dark: dark))[role]).resolvedColor(with: traits)
+        let resolved = UIColor(RenderedPalette(Colors(light: palette, dark: palette))[role]).resolvedColor(with: traits)
         #expect(SwiftUI.Color(uiColor: resolved).resolve(in: EnvironmentValues()).description == expected)
     }
 }
