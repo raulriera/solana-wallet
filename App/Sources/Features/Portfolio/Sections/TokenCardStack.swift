@@ -24,6 +24,10 @@ struct TokenCardStack: View {
             }
             .padding(.bottom, 24)
             .clipShape(PocketClip())
+            .overlay {
+                PocketLip().stroke(.black.opacity(0.35)).offset(y: -0.5)
+                PocketLip().stroke(.white.opacity(0.7)).offset(y: 0.5)
+            }
             .padding(.top, 20)
             .padding(.bottom, 120)
             .listRowInsets(EdgeInsets())
