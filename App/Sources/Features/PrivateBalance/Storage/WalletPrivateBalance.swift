@@ -55,6 +55,11 @@ final class WalletPrivateBalance {
 
     var isFollowingUp: Bool { followUpReadsLeft > 0 }
 
+    /// Whether the last read found private balances off, which only turning them on or another provider changes.
+    private var isOff: Bool {
+        if case .off? = status { true } else { false }
+    }
+
     /// Returns the available private amount of an asset.
     ///
     /// - Parameter asset: The asset.
@@ -102,7 +107,7 @@ final class WalletPrivateBalance {
     /// Restarts reading and polling the balance, and the watch of its open codes, while it has observers.
     func observeAgain() {
         guard !observers.isEmpty else { return }
-        startPolling()
+        startPolling(reading: true)
         startWatchingCodes()
     }
 
@@ -184,17 +189,19 @@ final class WalletPrivateBalance {
             await transactions.load()
             for await _ in Observations({ [weak self] in self?.lastSettledMove?.id }).removeDuplicates() {
                 guard let self, !Task.isCancelled else { return }
-                startPolling()
+                startPolling(reading: !isOff)
             }
         }
         startWatchingCodes()
     }
 
-    /// Restarts the loop that reads the balance and then polls it after each interval.
-    private func startPolling() {
+    /// Restarts the loop that polls the balance after each interval.
+    ///
+    /// - Parameter reading: Whether the loop reads the balance once before its first interval.
+    private func startPolling(reading: Bool) {
         polling?.cancel()
         polling = Task { [weak self, clock] in
-            await self?.readAfterSettling()
+            if reading { await self?.readAfterSettling() }
             while let interval = self.map({ $0.isFollowingUp ? Self.followUpInterval : Self.pollInterval }),
                   (try? await clock.sleep(for: interval)) != nil {
                 await self?.poll()
