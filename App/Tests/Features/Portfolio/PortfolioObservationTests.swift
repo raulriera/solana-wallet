@@ -42,24 +42,6 @@ struct PortfolioObservationTests {
         #expect(replacement.owner == shown.account.address.value)
     }
 
-    @Test
-    func `A settled transaction reads the balances again`() async throws {
-        let account = try Account.fixture(index: 1)
-        let record = TransactionRecord.fixture(.payment, account: account.id)
-        let sending = try LocalSending(pending: StoredValue([record]))
-        let window = try await Window(showing: ShownWallet(account), transactions: sending.store)
-        defer { window.hosted.close() }
-        var requests = window.service.requests.makeAsyncIterator()
-        _ = try #require(await requests.next())
-        #expect(await window.service.calls.map(\.kind) == [.observation])
-
-        #expect(try await sending.settle(record) == .succeeded)
-
-        let reload = try #require(await requests.next())
-        #expect(reload.kind == .reload)
-        #expect(reload.owner == account.address.value)
-    }
-
     enum Change: CaseIterable {
         case network
         case account
@@ -70,9 +52,8 @@ struct PortfolioObservationTests {
         let service = PortfolioResponses()
         let hosted: HostedWindow<PortfolioObservationRoot>
 
-        init(showing shown: ShownWallet, transactions: TransactionStore = .unused) async throws {
-            hosted = try HostedWindow(PortfolioObservationRoot(portfolios: .serving(service), shown: shown,
-                                                               transactions: transactions))
+        init(showing shown: ShownWallet) async throws {
+            hosted = try HostedWindow(PortfolioObservationRoot(portfolios: .serving(service), shown: shown))
             try #require(try await hosted.appears())
         }
     }

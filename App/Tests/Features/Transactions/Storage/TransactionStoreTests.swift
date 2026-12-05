@@ -137,9 +137,8 @@ struct TransactionStoreTests {
         _ = try await sending.settle(record)
         #expect(try await sending.settle(record) == .succeeded)
 
-        let expected = RecordingSettling.Call(status: .succeeded, isKept: true, saved: [], settledCount: 0)
+        let expected = RecordingSettling.Call(status: .succeeded, isKept: true, saved: [])
         #expect(await settling.calls == [expected])
-        #expect(sending.store.settledCount(for: sending.key) == 1)
     }
 
     @Test
@@ -153,7 +152,6 @@ struct TransactionStoreTests {
         await #expect(throws: refusal) { try await sending.store.watch(record.id, for: sending.key) }
         let saved = await sending.pending.value
         #expect(saved == [record])
-        #expect(sending.store.settledCount(for: sending.key) == 0)
 
         #expect(try await sending.settle(record) == .succeeded)
         #expect(sockets.sockets.count == 2)
@@ -307,7 +305,6 @@ private actor RecordingSettling: TransactionSettling {
         let status: TransactionOutcome.Status
         let isKept: Bool
         let saved: [TransactionRecord]?
-        let settledCount: Int
     }
 
     private let pending: StoredValue<[TransactionRecord]>
@@ -323,7 +320,6 @@ private actor RecordingSettling: TransactionSettling {
 
     func settle(_ outcome: TransactionOutcome) async {
         let isKept = await store.record(outcome.signature, for: key)?.outcome == outcome
-        calls.append(Call(status: outcome.status, isKept: isKept, saved: await pending.value,
-                          settledCount: await store.settledCount(for: key)))
+        calls.append(Call(status: outcome.status, isKept: isKept, saved: await pending.value))
     }
 }

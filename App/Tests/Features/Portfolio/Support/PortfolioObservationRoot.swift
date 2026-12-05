@@ -4,14 +4,12 @@ import SwiftUI
 struct PortfolioObservationRoot: View {
     let portfolios: PortfolioStore
     let shown: ShownWallet
-    var transactions = TransactionStore.unused
     var rpcStore = RPCStore.inMemory()
 
     var body: some View {
         Color.clear
-            .portfolioObservation(of: shown.account, on: shown.network)
+            .observation(of: shown.account, on: shown.network, in: PortfolioStore.self)
             .environment(portfolios)
-            .environment(transactions)
             .environment(rpcStore)
             .task { await rpcStore.load() }
             .environment(\.scenePhase, shown.phase)
