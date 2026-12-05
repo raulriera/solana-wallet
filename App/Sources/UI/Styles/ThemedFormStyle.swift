@@ -9,7 +9,7 @@ struct ThemedFormStyle: FormStyle {
         Form {
             configuration.content
                 .listRowBackground(palette.surface)
-                .listRowSeparatorTint(PaletteTrait.color(.separator))
+                .listRowSeparatorTint(PaletteTrait.separator)
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)

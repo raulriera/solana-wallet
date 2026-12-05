@@ -81,7 +81,7 @@ struct AppearanceRenderingTests {
             ),
         ]
     )
-    func `Trait colors resolve from the palette in the environment`(
+    func `The trait separator resolves from the palette in the environment`(
         palette: Palette,
         scheme: ColorScheme,
         separator: SwiftUI.Color
@@ -89,7 +89,7 @@ struct AppearanceRenderingTests {
         var environment = EnvironmentValues()
         environment.colorScheme = scheme
         environment.paletteTrait = RenderedPalette(Colors(light: palette, dark: palette))
-        let resolved = PaletteTrait.color(.separator).resolve(in: environment)
+        let resolved = PaletteTrait.separator.resolve(in: environment)
         #expect(resolved.description == separator.resolve(in: environment).description)
     }
 
