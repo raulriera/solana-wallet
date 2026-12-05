@@ -89,14 +89,6 @@ final class TransactionStore: Erasable {
         records(for: key).first { $0.id == id }
     }
 
-    /// Returns how many of an account's transactions on a network settled since launch.
-    ///
-    /// - Parameter key: The account and network.
-    /// - Returns: The number of settled transactions.
-    func settledCount(for key: TransactionRecord.Key) -> Int {
-        entry(for: key).settledCount
-    }
-
     /// Signs and sends an approved transaction, records it as pending, and starts watching it.
     ///
     /// - Parameters:
@@ -261,7 +253,6 @@ final class TransactionStore: Erasable {
         await save()
         try Task.checkCancellation()
         if let settling = entry.settlings.removeValue(forKey: record.id) { await settling.settle(outcome) }
-        entry.settledCount += 1
         return outcome
     }
 
@@ -271,8 +262,6 @@ final class TransactionStore: Erasable {
     fileprivate final class Entry {
         /// The pending records and those that settled since launch, newest first.
         var records: [TransactionRecord] = []
-        /// How many of the key's transactions settled since launch.
-        var settledCount = 0
         /// The watch of each pending record, kept after it ends until a caller reads its result.
         @ObservationIgnored var watches: [TransactionRecord.ID: TransactionWatch] = [:]
         @ObservationIgnored var settlings: [TransactionRecord.ID: any TransactionSettling] = [:]
