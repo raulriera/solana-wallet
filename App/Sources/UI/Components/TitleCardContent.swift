@@ -23,7 +23,6 @@ struct TitleCardContent<Icon: View>: View {
                 .font(.body)
                 .foregroundStyle(.secondary)
         }
-        .padding(.vertical, 8)
     }
 }
 
