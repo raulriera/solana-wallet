@@ -1,6 +1,6 @@
 import Encoding
 import Testing
-@testable import Attestation
+@testable import RPC
 
 struct DERValuesTests {
     @Test(arguments: [

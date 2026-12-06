@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import Attestation
+@testable import RPC
 
 struct NitroCertificateFixtures: Decodable, Sendable {
     let date: Int

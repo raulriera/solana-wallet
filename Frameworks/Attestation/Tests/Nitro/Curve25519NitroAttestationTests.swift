@@ -2,7 +2,7 @@ import CryptoKit
 import Encoding
 import Foundation
 import Testing
-@testable import Attestation
+@testable import RPC
 
 struct Curve25519NitroAttestationTests {
     private struct Attempt {

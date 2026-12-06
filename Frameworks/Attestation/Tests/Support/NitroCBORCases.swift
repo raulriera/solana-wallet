@@ -1,7 +1,7 @@
 import CryptoKit
 import Encoding
 import Testing
-@testable import Attestation
+@testable import RPC
 
 struct NitroCBORCases: Decodable, Sendable {
     let now: Int

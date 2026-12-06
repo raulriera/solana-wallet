@@ -1,6 +1,6 @@
-import Attestation
 import CryptoKit
 import Foundation
+@testable import RPC
 
 struct RecordedNitroAttestation: Decodable, Sendable {
     let capturedAt: Int

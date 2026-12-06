@@ -1,5 +1,3 @@
-import Attestation
-
 extension NitroPolicy {
     /// The enclave images of the devnet Solana Rings prover.
     static let devnet = NitroPolicy(

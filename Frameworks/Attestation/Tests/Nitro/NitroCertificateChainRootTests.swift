@@ -1,6 +1,6 @@
 import CryptoKit
 import Testing
-@testable import Attestation
+@testable import RPC
 
 struct NitroCertificateChainRootTests {
     @Test

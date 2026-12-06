@@ -1,5 +1,5 @@
 import Encoding
-@testable import Attestation
+@testable import RPC
 
 extension RecordedNitroAttestation {
     func decoded() throws -> (message: COSESign1, certificate: [UInt8], bundle: [[UInt8]]) {

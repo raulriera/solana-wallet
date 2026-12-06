@@ -27,13 +27,6 @@
     {
       "target" : {
         "containerPath" : "container:Pubkey.xcodeproj",
-        "identifier" : "AD0000000000000000000015",
-        "name" : "AttestationTests"
-      }
-    },
-    {
-      "target" : {
-        "containerPath" : "container:Pubkey.xcodeproj",
         "identifier" : "AE0000000000000000000015",
         "name" : "AlgorithmsTests"
       }

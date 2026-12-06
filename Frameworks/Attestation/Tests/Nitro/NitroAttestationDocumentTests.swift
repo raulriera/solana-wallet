@@ -1,6 +1,6 @@
 import Encoding
 import Testing
-@testable import Attestation
+@testable import RPC
 
 struct NitroAttestationDocumentTests {
     private static let pcr = CBOR.bytes([UInt8](repeating: 0x0f, count: 48))

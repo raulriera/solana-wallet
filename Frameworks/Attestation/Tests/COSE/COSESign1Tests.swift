@@ -1,7 +1,7 @@
 import CryptoKit
 import Encoding
 import Testing
-@testable import Attestation
+@testable import RPC
 
 struct COSESign1Tests {
     private static let protectedHeader = CBOR.map([.integer(1): .integer(-35)]).encoded

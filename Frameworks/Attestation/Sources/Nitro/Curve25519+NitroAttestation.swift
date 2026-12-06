@@ -1,5 +1,5 @@
-public import CryptoKit
-public import Foundation
+import CryptoKit
+import Foundation
 
 extension Curve25519.KeyAgreement.PublicKey {
     private static let nonceByteCount = 32
@@ -17,7 +17,7 @@ extension Curve25519.KeyAgreement.PublicKey {
     /// - Throws: `CryptoKitError.incorrectKeySize` unless the key has 32 bytes,
     ///   `CryptoKitError.incorrectParameterSize` unless the nonce has 32 bytes, or a validation error for a document
     ///   that fails a check.
-    public init(
+    init(
         rawRepresentation: some ContiguousBytes,
         attestedBy bytes: some DataProtocol,
         nonce: some DataProtocol,
