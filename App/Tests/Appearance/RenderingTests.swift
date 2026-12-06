@@ -77,17 +77,31 @@ struct AppearanceRenderingTests {
         #expect(PaletteTrait.separator.resolve(in: environment).description == "#123456FF")
     }
 
-    @Test(arguments: [(ColorScheme.light, true), (.dark, false)])
-    func `Only a clear sidebar color keeps the system sidebar`(scheme: ColorScheme, replacesSidebar: Bool) {
+    @Test(arguments: [(ColorScheme.light, false), (.dark, true)])
+    func `A role is clear only in the appearance where its color is clear`(scheme: ColorScheme, isClear: Bool) {
         let light = Palette { $0 == .sidebar ? .srgb(red: 18, green: 18, blue: 18) : .system(.label) }
         let palette = RenderedPalette(Colors(light: light, dark: OriginalAppearance.palette))
-        #expect(palette.isClear(.sidebar, scheme: scheme) != replacesSidebar)
+        #expect(palette.isClear(.sidebar, scheme: scheme) == isClear)
     }
 
-    @Test func `Images decoded from the same data are equal`() {
+    @Test(arguments: [(Palette.Role.background, true), (.sidebar, false)])
+    func `Images are equal only when their data is equal`(role: Palette.Role, isEqual: Bool) {
         let image = UIGraphicsImageRenderer(size: CGSize(width: 3, height: 3)).pngData { _ in }
-        let images = Images(light: [.background: image], dark: [:])
-        #expect(RenderedImages(images) == RenderedImages(images))
+        let background = RenderedImages(Images(light: [.background: image], dark: [:]))
+        #expect((background == RenderedImages(Images(light: [role: image], dark: [:]))) == isEqual)
+    }
+
+    @Test(arguments: [
+        (Palette.Role.background, ColorScheme.light, true), (.background, .dark, false), (.sidebar, .light, false)
+    ])
+    func `A role has an image only in the appearance that provides one`(
+        role: Palette.Role,
+        scheme: ColorScheme,
+        hasImage: Bool
+    ) {
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 3, height: 3)).pngData { _ in }
+        let images = RenderedImages(Images(light: [.background: image], dark: [:]))
+        #expect((images.image(role, scheme: scheme) != nil) == hasImage)
     }
 
     @Test(

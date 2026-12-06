@@ -14,7 +14,7 @@ private struct ThemedBackground: ViewModifier {
         content
             .scrollContentBackground(palette.isClear(role, scheme: colorScheme) && image == nil ? .automatic : .hidden)
             .environment(\.backgroundStyle, image == nil ? nil : AnyShapeStyle(palette[role]))
-            .background { image?.resizable(resizingMode: .tile).ignoresSafeArea() }
+            .background { image?.resizable(resizingMode: .tile).accessibilityHidden(true).ignoresSafeArea() }
             .background(palette[role])
     }
 }
