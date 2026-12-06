@@ -2,7 +2,6 @@ import SwiftUI
 
 /// Introduces wallet setup with buttons that create or import a wallet.
 struct WelcomeScreen: View {
-    @Environment(\.palette) private var palette
     let createWallet: () -> Void
     let importWallet: () -> Void
 
@@ -25,6 +24,6 @@ struct WelcomeScreen: View {
             .defaultScrollAnchor(.center, for: .alignment)
         }
         .arrangementViewStyle(.adaptive)
-        .background(palette.background)
+        .themedBackground()
     }
 }

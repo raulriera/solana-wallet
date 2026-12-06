@@ -23,7 +23,7 @@ struct AssetTests {
         try fixture.manifest(#""assets":{"background":"Assets/nested/image"}"#)
         let pack = try await PackService().read(from: fixture.source)
         try FileManager.default.removeItem(at: fixture.source)
-        #expect(pack.assets["background"]?.data == bytes)
+        #expect(pack.images == [.background: bytes])
         #expect(pack.assets["background"]?.path == "Assets/nested/image")
     }
 

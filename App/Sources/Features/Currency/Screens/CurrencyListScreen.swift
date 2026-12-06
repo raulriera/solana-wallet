@@ -2,7 +2,6 @@ import SwiftUI
 
 /// Lists the rate source's currencies to choose from.
 struct CurrencyListScreen: View {
-    @Environment(\.palette) private var palette
     /// The currency choice, or `nil` until it's read.
     let settings: CurrencySettings?
     let choice: CurrencySettingsModel
@@ -58,6 +57,6 @@ struct CurrencyListScreen: View {
         .navigationTitle("Currency")
         .toolbarTitleDisplayMode(.inline)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(palette.background)
+        .themedBackground()
     }
 }

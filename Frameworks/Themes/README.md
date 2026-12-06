@@ -70,6 +70,7 @@ To start, export a template from the app: it holds every default color, the defa
 
 ### Assets
 
+- The `background` and `sidebar` images repeat over those roles' colors, in light and dark, at 3 pixels per point. Images with other names aren't shown.
 - PNG or JPEG files inside `Assets/`, with no external URLs, absolute paths, or symbolic links.
 - Every declared asset must exist.
 - Limits: 1 MiB for the manifest, 16 MiB and 16,777,216 pixels for each image, and 64 MiB of images for each pack.

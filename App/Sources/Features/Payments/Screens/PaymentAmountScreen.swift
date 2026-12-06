@@ -2,7 +2,6 @@ import SwiftUI
 
 /// Types a payment's amount on a keypad and commits it with a button, such as Send.
 struct PaymentAmountScreen<Action: View>: View {
-    @Environment(\.palette) private var palette
     @Environment(\.locale) private var locale
     let payment: PaymentModel
     let title: Text
@@ -46,7 +45,7 @@ struct PaymentAmountScreen<Action: View>: View {
         .arrangementViewStyle(.adaptive)
         .contentMargins(for: .container)
         .scenePadding(.bottom)
-        .background(palette.background)
+        .themedBackground()
         .navigationTitle(title)
         .navigationSubtitle(subtitle)
         .toolbarTitleDisplayMode(.inline)

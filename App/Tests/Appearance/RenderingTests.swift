@@ -77,11 +77,11 @@ struct AppearanceRenderingTests {
         #expect(PaletteTrait.separator.resolve(in: environment).description == "#123456FF")
     }
 
-    @Test(arguments: [(ColorScheme.light, true), (.dark, false)])
-    func `Only a clear sidebar color keeps the system sidebar`(scheme: ColorScheme, replacesSidebar: Bool) {
+    @Test(arguments: [(ColorScheme.light, false), (.dark, true)])
+    func `A role is clear only in the appearance where its color is clear`(scheme: ColorScheme, isClear: Bool) {
         let light = Palette { $0 == .sidebar ? .srgb(red: 18, green: 18, blue: 18) : .system(.label) }
         let palette = RenderedPalette(Colors(light: light, dark: OriginalAppearance.palette))
-        #expect((palette.sidebar(scheme: scheme) != nil) == replacesSidebar)
+        #expect(palette.isClear(.sidebar, scheme: scheme) == isClear)
     }
 
     @Test(

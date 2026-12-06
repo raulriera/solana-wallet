@@ -13,6 +13,7 @@ private struct WindowAppearance: ViewModifier {
         content
             .alert(error: $error)
             .environment(\.palette, rendered.palette)
+            .environment(\.images, rendered.images)
             .environment(\.cardStyle.layout, services.appearance.preferences.tokenLayout)
             .tint(rendered.palette.primary)
             .fontDesign(rendered.fontDesign)

@@ -61,12 +61,14 @@ nonisolated struct RenderedPalette: Equatable {
         rendered[role]!
     }
 
-    /// Returns the sidebar's color for an appearance.
+    /// Returns whether a role's color is clear in an appearance.
     ///
-    /// - Parameter scheme: The light or dark appearance.
-    /// - Returns: The sidebar's color, or `nil` for the system sidebar.
-    func sidebar(scheme: ColorScheme) -> SwiftUI.Color? {
-        (scheme == .dark ? colors.dark : colors.light)[.sidebar] == .system(.clear) ? nil : self[.sidebar]
+    /// - Parameters:
+    ///   - role: The role.
+    ///   - scheme: The light or dark appearance.
+    /// - Returns: `true` when the role's color is clear.
+    func isClear(_ role: Palette.Role, scheme: ColorScheme) -> Bool {
+        (scheme == .dark ? colors.dark : colors.light)[role] == .system(.clear)
     }
 }
 
@@ -137,6 +139,7 @@ nonisolated private extension Themes.Color.System {
 /// A window's theme, ready to render.
 @MainActor @Observable final class RenderedAppearance {
     private(set) var palette = RenderedPalette.original
+    private(set) var images: [Palette.Role: Image] = [:]
     private(set) var fontDesign = Font.Design(OriginalAppearance.tokens.fontDesign)
 
     /// Loads a theme, falling back to the original appearance on failure.
@@ -147,27 +150,31 @@ nonisolated private extension Themes.Color.System {
     /// - Throws: A package read or cancellation error.
     func load(_ entry: ThemeEntry?, catalog: any ThemeCatalogProviding) async throws {
         do {
-            let tokens: Tokens
+            var tokens = OriginalAppearance.tokens
+            var images: [Palette.Role: Data] = [:]
             if let entry, entry.id != OriginalAppearance.id {
-                tokens = OriginalAppearance.tokens.applying(try await catalog.pack(for: entry))
-            } else {
-                tokens = OriginalAppearance.tokens
+                let pack = try await catalog.pack(for: entry)
+                tokens = tokens.applying(pack)
+                images = pack.images
             }
             try Task.checkCancellation()
-            apply(tokens)
+            apply(tokens, images: images)
         } catch {
             if !Task.isCancelled {
-                apply(OriginalAppearance.tokens)
+                apply(OriginalAppearance.tokens, images: [:])
             }
             throw error
         }
     }
 
-    /// Sets the palette and the font design from resolved tokens.
+    /// Sets the palette, the images, and the font design.
     ///
-    /// - Parameter tokens: The resolved theme tokens.
-    private func apply(_ tokens: Tokens) {
+    /// - Parameters:
+    ///   - tokens: The resolved theme tokens.
+    ///   - images: The theme's PNG or JPEG data, by role.
+    private func apply(_ tokens: Tokens, images: [Palette.Role: Data]) {
         palette = RenderedPalette(tokens.colors)
+        self.images = images.compactMapValues { UIImage(data: $0, scale: 3).map(Image.init(uiImage:)) }
         fontDesign = Font.Design(tokens.fontDesign)
     }
 }

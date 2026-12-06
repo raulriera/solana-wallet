@@ -7,6 +7,13 @@ public struct Pack: Sendable, Equatable {
     let assets: [String: Asset]
     let manifest: Manifest
 
+    /// The PNG or JPEG data of the images named after a role, by role.
+    public var images: [Palette.Role: Data] {
+        var images: [Palette.Role: Data] = [:]
+        for role in Palette.Role.allCases { images[role] = assets[role.rawValue]?.data }
+        return images
+    }
+
     /// Creates a pack from a validated manifest and its assets.
     ///
     /// - Parameters:

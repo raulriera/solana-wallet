@@ -11,9 +11,8 @@ struct ThemedFormStyle: FormStyle {
                 .listRowSeparatorTint(PaletteTrait.separator)
         }
         .formStyle(.grouped)
-        .scrollContentBackground(.hidden)
         .readableContentWidth()
-        .background(palette.background)
+        .themedBackground()
         .environment(\.paletteTrait, palette)
     }
 }

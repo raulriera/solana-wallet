@@ -2,7 +2,6 @@ import SwiftUI
 
 /// A screen that explains why its content is unavailable, with an optional action.
 struct UnavailableScreen<Action: View>: View {
-    @Environment(\.palette) private var palette
     private let title: LocalizedStringResource
     private let message: LocalizedStringResource
     private let systemImage: String?
@@ -42,6 +41,6 @@ struct UnavailableScreen<Action: View>: View {
         }
         .defaultScrollAnchor(.center, for: .alignment)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(palette.background)
+        .themedBackground()
     }
 }
