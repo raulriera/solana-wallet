@@ -84,26 +84,6 @@ struct AppearanceRenderingTests {
         #expect(palette.isClear(.sidebar, scheme: scheme) == isClear)
     }
 
-    @Test(arguments: [(Palette.Role.background, true), (.sidebar, false)])
-    func `Images are equal only when their data is equal`(role: Palette.Role, isEqual: Bool) {
-        let image = UIGraphicsImageRenderer(size: CGSize(width: 3, height: 3)).pngData { _ in }
-        let background = RenderedImages(Images(light: [.background: image], dark: [:]))
-        #expect((background == RenderedImages(Images(light: [role: image], dark: [:]))) == isEqual)
-    }
-
-    @Test(arguments: [
-        (Palette.Role.background, ColorScheme.light, true), (.background, .dark, false), (.sidebar, .light, false)
-    ])
-    func `A role has an image only in the appearance that provides one`(
-        role: Palette.Role,
-        scheme: ColorScheme,
-        hasImage: Bool
-    ) {
-        let image = UIGraphicsImageRenderer(size: CGSize(width: 3, height: 3)).pngData { _ in }
-        let images = RenderedImages(Images(light: [.background: image], dark: [:]))
-        #expect((images.image(role, scheme: scheme) != nil) == hasImage)
-    }
-
     @Test(
         arguments: [
             (Palette.Role.background, UIUserInterfaceStyle.dark, UIUserInterfaceLevel.base, "#0D0C11FF"),

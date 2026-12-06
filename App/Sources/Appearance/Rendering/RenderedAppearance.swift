@@ -72,45 +72,6 @@ nonisolated struct RenderedPalette: Equatable {
     }
 }
 
-/// A theme's light and dark images as SwiftUI images.
-nonisolated struct RenderedImages: Equatable {
-    /// The original appearance's images.
-    static let original = RenderedImages(OriginalAppearance.images)
-
-    private let data: Images
-    private let images: [ColorScheme: [Palette.Role: Image]]
-
-    /// Creates SwiftUI images from a theme's image data.
-    ///
-    /// - Parameter data: The PNG or JPEG data of the theme's images, by appearance and role.
-    init(_ data: Images) {
-        self.data = data
-        images = [.light: data.light, .dark: data.dark].mapValues { roles in
-            roles.compactMapValues { UIImage(data: $0, scale: 3).map(Image.init(uiImage:)) }
-        }
-    }
-
-    /// Returns whether two sets of images come from the same data.
-    ///
-    /// - Parameters:
-    ///   - lhs: Images to compare.
-    ///   - rhs: Other images to compare.
-    /// - Returns: `true` when both come from the same image data.
-    static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.data == rhs.data
-    }
-
-    /// Returns a role's image for an appearance.
-    ///
-    /// - Parameters:
-    ///   - role: The role.
-    ///   - scheme: The light or dark appearance.
-    /// - Returns: The role's image at three pixels per point, or `nil` when the role has none.
-    func image(_ role: Palette.Role, scheme: ColorScheme) -> Image? {
-        images[scheme]?[role]
-    }
-}
-
 nonisolated private extension Themes.Color {
     /// Returns the UIKit color for this theme color.
     ///
@@ -178,7 +139,7 @@ nonisolated private extension Themes.Color.System {
 /// A window's theme, ready to render.
 @MainActor @Observable final class RenderedAppearance {
     private(set) var palette = RenderedPalette.original
-    private(set) var images = RenderedImages.original
+    private(set) var images: [Palette.Role: Image] = [:]
     private(set) var fontDesign = Font.Design(OriginalAppearance.tokens.fontDesign)
 
     /// Loads a theme, falling back to the original appearance on failure.
@@ -190,7 +151,7 @@ nonisolated private extension Themes.Color.System {
     func load(_ entry: ThemeEntry?, catalog: any ThemeCatalogProviding) async throws {
         do {
             var tokens = OriginalAppearance.tokens
-            var images = OriginalAppearance.images
+            var images: [Palette.Role: Data] = [:]
             if let entry, entry.id != OriginalAppearance.id {
                 let pack = try await catalog.pack(for: entry)
                 tokens = tokens.applying(pack)
@@ -200,20 +161,20 @@ nonisolated private extension Themes.Color.System {
             apply(tokens, images: images)
         } catch {
             if !Task.isCancelled {
-                apply(OriginalAppearance.tokens, images: OriginalAppearance.images)
+                apply(OriginalAppearance.tokens, images: [:])
             }
             throw error
         }
     }
 
-    /// Sets the palette, the images, and the font design from resolved tokens and the theme's images.
+    /// Sets the palette, the images, and the font design.
     ///
     /// - Parameters:
     ///   - tokens: The resolved theme tokens.
-    ///   - images: The theme's images.
-    private func apply(_ tokens: Tokens, images: Images) {
+    ///   - images: The theme's PNG or JPEG data, by role.
+    private func apply(_ tokens: Tokens, images: [Palette.Role: Data]) {
         palette = RenderedPalette(tokens.colors)
-        self.images = RenderedImages(images)
+        self.images = images.compactMapValues { UIImage(data: $0, scale: 3).map(Image.init(uiImage:)) }
         fontDesign = Font.Design(tokens.fontDesign)
     }
 }

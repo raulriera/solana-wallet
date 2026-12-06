@@ -4,46 +4,39 @@ public import Foundation
 public struct Pack: Sendable, Equatable {
     public var id: UUID { manifest.id }
     public var name: String { manifest.name }
-    /// Every image file's complete PNG or JPEG data, by package-relative path.
-    let assets: [String: Data]
+    let assets: [String: Asset]
     let manifest: Manifest
 
-    /// The images the manifest declares, by appearance and role.
-    public var images: Images {
-        Images(
-            light: manifest.assets[.light, default: [:]].compactMapValues { assets[$0] },
-            dark: manifest.assets[.dark, default: [:]].compactMapValues { assets[$0] }
-        )
+    /// The PNG or JPEG data of the images named after a role, by role.
+    public var images: [Palette.Role: Data] {
+        var images: [Palette.Role: Data] = [:]
+        for role in Palette.Role.allCases { images[role] = assets[role.rawValue]?.data }
+        return images
     }
 
     /// Creates a pack from a validated manifest and its assets.
     ///
     /// - Parameters:
     ///   - manifest: The validated manifest.
-    ///   - assets: The image files the manifest declares, by package-relative path.
-    init(manifest: Manifest, assets: [String: Data]) {
+    ///   - assets: The images, keyed by declaration name.
+    init(manifest: Manifest, assets: [String: Asset]) {
         self.manifest = manifest
         self.assets = assets
     }
 }
 
-/// A theme's images for each appearance.
-public struct Images: Sendable, Equatable {
-    /// The roles that can show an image.
-    static let roles: [Palette.Role] = [.background, .sidebar]
+/// A validated image in a theme package.
+struct Asset: Sendable, Equatable {
+    let data: Data
+    let path: String
 
-    /// The light appearance's PNG or JPEG data, by role.
-    public let light: [Palette.Role: Data]
-    /// The dark appearance's PNG or JPEG data, by role.
-    public let dark: [Palette.Role: Data]
-
-    /// Creates images from each appearance's image data.
+    /// Creates an asset.
     ///
     /// - Parameters:
-    ///   - light: The light appearance's image data, by role.
-    ///   - dark: The dark appearance's image data, by role.
-    public init(light: [Palette.Role: Data], dark: [Palette.Role: Data]) {
-        self.light = light
-        self.dark = dark
+    ///   - data: Complete PNG or JPEG data.
+    ///   - path: The package-relative path inside the Assets directory.
+    init(data: Data, path: String) {
+        self.data = data
+        self.path = path
     }
 }

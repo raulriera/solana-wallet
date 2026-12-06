@@ -32,7 +32,7 @@ public struct PackService: PackServicing {
     ///   - url: The local destination package URL.
     ///   - manifest: A closure that creates the manifest.
     /// - Throws: A file-access, serialization, or cancellation error.
-    private static func write(assets: [String: Data], to url: URL,
+    private static func write(assets: [String: Asset], to url: URL,
                               manifest: @escaping @Sendable () throws -> Manifest) async throws {
         try await FileAccess.perform(at: url, writing: true) { destination, access in
             let wrapper = try PackageFiles.wrapper(manifest: manifest(), assets: assets,
