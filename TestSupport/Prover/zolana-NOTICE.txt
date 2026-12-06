@@ -4,7 +4,7 @@ The test vectors and values below come from zolana, copied unchanged except wher
 https://github.com/helius-labs/privacy-rings
 Licensed under the Apache License, Version 2.0; a copy is in zolana-LICENSE.txt, identical to
 upstream LICENSE at every revision below. zolana ships no NOTICE file at any of them.
-Paths are relative to Frameworks.
+Paths are relative to Frameworks, except TestSupport, which is at the repository root.
 
 Fixtures
 - Attestation/Tests/Support/NitroCBORCases.json: AWS Nitro attestation CBOR cases

@@ -53,7 +53,8 @@ Use Xcode's skills for their concerns, alongside the ones named here.
 
 Group files by concern in real folders that Xcode mirrors.
 
-- `Frameworks/<Module>`: `Sources`, `Tests`, and a short, factual `README.md` for outside readers, with no history, progress, or agent-only guidance. Add a Mermaid diagram of a flow, states, or an exchange between parts only where it explains more than a few sentences: a short heading, one or two plain sentences, standard symbols, about 14 nodes at most, and a label on every arrow out of a decision. `Frameworks/TestSupport` holds test helpers that frameworks share.
+- `Frameworks/<Module>`: `Sources`, `Tests`, and a short, factual `README.md` for outside readers, with no history, progress, or agent-only guidance. Add a Mermaid diagram of a flow, states, or an exchange between parts only where it explains more than a few sentences: a short heading, one or two plain sentences, standard symbols, about 14 nodes at most, and a label on every arrow out of a decision.
+- `TestSupport`: test helpers that test bundles share, compiled into each one; not a framework.
 - `App/Sources`: `Application` (entry and windows, with `Composition`, `Routing`, and `Startup`), `Features/<Feature>` (subfolders only as needed; shared ones move up), `Appearance` (shared theme services and per-window rendering; editing UI and workflows go in `Features/AppearanceSettings`), `UI` (shared `Components`, `Modifiers`, `Styles`, and `Environment`), `Extensions`, `Resources`, and `Configuration`.
 - `UI/Environment` declares every custom environment value, one per file; the value's type stays with its owner.
 - An extension of a system type is private to its file or lives in `Extensions`, one file per type and concern, such as `Decimal+Rounding.swift`; fluent conveniences stay with their modifier or style. Search there before writing one.

@@ -124,73 +124,6 @@
           ],
         }, {
           "kind": "group",
-          "path": "TestSupport",
-          "children": [
-            { "kind": "folder", "path": "Concurrency", "target-membership": [ "PortfolioTests", "PubkeyTests", "RPCTests", "StorageTests", "VaultTests" ] },
-            { "kind": "folder", "path": "Fields", "target-membership": [ "ModularArithmeticTests", "PrivacyTests" ] },
-            { "kind": "folder", "path": "Fixtures", "target-membership": [ "AttestationTests", "ModularArithmeticTests", "PrivacyTests", "PubkeyTests", "RPCTests", "TransactionsTests", "WalletTests" ] },
-            {
-              "kind": "folder",
-              "path": "Networking",
-              "target-membership": [
-                "PortfolioTests",
-                "PrivacyTests",
-                "PubkeyTests",
-                "RPCTests",
-              ],
-              "membership-exceptions": [
-                {
-                  "target": "PubkeyTests",
-                  "exclusions": [
-                    "SilentWebSocketServer.swift",
-                  ],
-                },
-              ],
-            },
-            { "kind": "folder", "path": "Proofs", "target-membership": [ "PrivacyTests", "PubkeyTests" ] },
-            {
-              "kind": "folder",
-              "path": "Prover",
-              "target-membership": [
-                "AttestationTests",
-                "PrivacyTests",
-                "PubkeyTests",
-                "RPCTests",
-              ],
-              "membership-exceptions": [
-                {
-                  "target": "PubkeyTests",
-                  "exclusions": [
-                    "DevnetNitroPolicy.json",
-                    "MainnetNitroPolicy.json",
-                    "NitroPolicyFixture.swift",
-                    "RecordedDevnetNitroAttestation.json",
-                    "RecordedMainnetNitroAttestation.json",
-                    "RecordedNitroAttestation.swift",
-                  ],
-                }, {
-                  "target": "AttestationTests",
-                  "exclusions": [
-                    "StubProver.swift",
-                    "TestProver.swift",
-                  ],
-                }, {
-                  "target": "PrivacyTests",
-                  "exclusions": [
-                    "DevnetNitroPolicy.json",
-                    "MainnetNitroPolicy.json",
-                    "NitroPolicyFixture.swift",
-                    "RecordedDevnetNitroAttestation.json",
-                    "RecordedMainnetNitroAttestation.json",
-                    "RecordedNitroAttestation.swift",
-                  ],
-                },
-              ],
-            },
-            { "kind": "folder", "path": "Storage", "target-membership": [ "PubkeyTests", "StorageTests" ] },
-          ],
-        }, {
-          "kind": "group",
           "path": "Themes",
           "children": [
             { "kind": "folder", "path": "Sources", "target-membership": [ "Themes" ] },
@@ -222,6 +155,73 @@
             { "path": "README.md" },
           ],
         },
+      ],
+    }, {
+      "kind": "group",
+      "path": "TestSupport",
+      "children": [
+        { "kind": "folder", "path": "Concurrency", "target-membership": [ "PortfolioTests", "PubkeyTests", "RPCTests", "StorageTests", "VaultTests" ] },
+        { "kind": "folder", "path": "Fields", "target-membership": [ "ModularArithmeticTests", "PrivacyTests" ] },
+        { "kind": "folder", "path": "Fixtures", "target-membership": [ "AttestationTests", "ModularArithmeticTests", "PrivacyTests", "PubkeyTests", "RPCTests", "TransactionsTests", "WalletTests" ] },
+        {
+          "kind": "folder",
+          "path": "Networking",
+          "target-membership": [
+            "PortfolioTests",
+            "PrivacyTests",
+            "PubkeyTests",
+            "RPCTests",
+          ],
+          "membership-exceptions": [
+            {
+              "target": "PubkeyTests",
+              "exclusions": [
+                "SilentWebSocketServer.swift",
+              ],
+            },
+          ],
+        },
+        { "kind": "folder", "path": "Proofs", "target-membership": [ "PrivacyTests", "PubkeyTests" ] },
+        {
+          "kind": "folder",
+          "path": "Prover",
+          "target-membership": [
+            "AttestationTests",
+            "PrivacyTests",
+            "PubkeyTests",
+            "RPCTests",
+          ],
+          "membership-exceptions": [
+            {
+              "target": "PubkeyTests",
+              "exclusions": [
+                "DevnetNitroPolicy.json",
+                "MainnetNitroPolicy.json",
+                "NitroPolicyFixture.swift",
+                "RecordedDevnetNitroAttestation.json",
+                "RecordedMainnetNitroAttestation.json",
+                "RecordedNitroAttestation.swift",
+              ],
+            }, {
+              "target": "AttestationTests",
+              "exclusions": [
+                "StubProver.swift",
+                "TestProver.swift",
+              ],
+            }, {
+              "target": "PrivacyTests",
+              "exclusions": [
+                "DevnetNitroPolicy.json",
+                "MainnetNitroPolicy.json",
+                "NitroPolicyFixture.swift",
+                "RecordedDevnetNitroAttestation.json",
+                "RecordedMainnetNitroAttestation.json",
+                "RecordedNitroAttestation.swift",
+              ],
+            },
+          ],
+        },
+        { "kind": "folder", "path": "Storage", "target-membership": [ "PubkeyTests", "StorageTests" ] },
       ],
     }, {
       "kind": "group",
