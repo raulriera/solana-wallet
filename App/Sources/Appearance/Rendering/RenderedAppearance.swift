@@ -92,8 +92,6 @@ nonisolated struct RenderedImages: Equatable {
 
     /// Returns whether two sets of images come from the same data.
     ///
-    /// Decoded images aren't compared: each decode makes a new image, which never equals another.
-    ///
     /// - Parameters:
     ///   - lhs: Images to compare.
     ///   - rhs: Other images to compare.
@@ -107,7 +105,7 @@ nonisolated struct RenderedImages: Equatable {
     /// - Parameters:
     ///   - role: The role.
     ///   - scheme: The light or dark appearance.
-    /// - Returns: The image that repeats over the role's color, at three pixels per point, or `nil` when the role has none.
+    /// - Returns: The role's image at three pixels per point, or `nil` when the role has none.
     func image(_ role: Palette.Role, scheme: ColorScheme) -> Image? {
         images[scheme]?[role]
     }

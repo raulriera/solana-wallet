@@ -75,7 +75,7 @@ To start, export a template from the app: it holds every default color, the defa
 - Appearances under `assets`: `light` and `dark`. Roles in each appearance: `background` and `sidebar`. Several roles can share one file.
 - Each image repeats over its role's color at 3 pixels per point.
 - PNG or JPEG files inside `Assets/`, with no external URLs, absolute paths, or symbolic links.
-- Every declared asset must exist.
+- Every declared `background` and `sidebar` image must exist. Images of other roles are ignored.
 - Limits: 1 MiB for the manifest, 16 MiB and 16,777,216 pixels for each image, and 64 MiB of images for each pack.
 
 Import ignores keys it doesn't know. It rejects invalid assets, and explicit `null` values, wrong types, and unsupported values in the keys it reads.
