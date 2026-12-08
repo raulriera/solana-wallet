@@ -29,6 +29,11 @@ extension Zolana {
             try await Self.page(GetEncryptedUtxosByTags(tags: tags), at: checkpoint, limit: limit, from: indexer)
         }
         let (transactions, outputs) = try await (transactionReads, outputReads)
+        let hasRows = transactions.contains { !$0.items.isEmpty } || outputs.contains { !$0.items.isEmpty }
+        let resumesPage = (start.transactionCheckpoints + start.outputCheckpoints).contains { $0.paginationToken != nil }
+        let isIdle = !hasRows && !resumesPage
+        let advanced = NoteSyncPosition(tags: tags, transactionCheckpoints: transactions.map(\.resume),
+                                        outputCheckpoints: outputs.map(\.resume))
 
         let confidential = transactions.flatMap(\.items).filter { !$0.isInRing }.map(\.value)
             .filter { !$0.isProofless }
@@ -38,8 +43,7 @@ extension Zolana {
             transactions: Self.ordered(confidential + deposits),
             outputTreeID: transactions.lazy.compactMap(\.outputTreeID).first
                 ?? outputs.lazy.compactMap(\.outputTreeID).first,
-            position: NoteSyncPosition(tags: tags, transactionCheckpoints: transactions.map(\.resume),
-                                       outputCheckpoints: outputs.map(\.resume)),
+            position: isIdle ? start : advanced,
             moreComing: !transactions.allSatisfy(\.isComplete) || !outputs.allSatisfy(\.isComplete)
         )
     }

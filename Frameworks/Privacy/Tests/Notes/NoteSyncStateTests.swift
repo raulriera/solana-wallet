@@ -139,6 +139,15 @@ struct NoteSyncStateTests {
     }
 
     @Test
+    func `A sync that finds nothing new returns an equal state`() async throws {
+        let (first, _) = try await sync(NoteSyncState(), with: Indexer(deposits: [deposit]))
+
+        let (state, _) = try await sync(first, with: Indexer(contextSlot: 2))
+
+        #expect(state == first)
+    }
+
+    @Test
     func `Resumed syncs read after the stored position`() async throws {
         let (first, _) = try await sync(NoteSyncState(), with: Indexer(deposits: [deposit]))
 

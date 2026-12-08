@@ -77,6 +77,24 @@ struct ZolanaPrivateNotesTests {
         #expect(filters == Array(repeating: ["slot": ["gt": 5]], count: 4))
     }
 
+    @Test(arguments: [(String?.none, UInt64(5)), ("AQ==", 9)])
+    func `A read that finds no row moves its position only past a pagination token`(
+        token: String?, resumeSlot: UInt64
+    ) async throws {
+        let transport = StubTransport { request in
+            try reply(to: request, payload: Fixture.page(in: rows(for: request), contextSlot: 9))
+        }
+        let tags = [Fixture.bytes(1)]
+        let start = IndexerCheckpoint(afterSlot: 5, paginationToken: token)
+        let position = NoteSyncPosition(tags: tags, transactionCheckpoints: [start], outputCheckpoints: [start])
+
+        let batch = try await Zolana.devnet(transport: transport).shieldedTransactions(taggedWith: tags, after: position)
+
+        let resume = IndexerCheckpoint(afterSlot: resumeSlot, paginationToken: nil)
+        #expect(batch.position == NoteSyncPosition(tags: tags, transactionCheckpoints: [resume],
+                                                   outputCheckpoints: [resume]))
+    }
+
     @Test
     func `Deposits come only from unkeyed outputs of the deposit stream`() async throws {
         let deposit = Fixture.output(tag: 1, hash: 7, leafIndex: 4, payload: "AAID")
