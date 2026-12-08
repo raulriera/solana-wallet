@@ -1,12 +1,12 @@
 import Foundation
 import Synchronization
 
-/// Runs theme catalog file operations one at a time on a background queue.
+/// Runs theme catalog file operations one at a time on a serial queue.
 nonisolated enum CatalogIO {
     /// Synchronous file work that receives a cancellation check.
     typealias Operation<Value: Sendable> = @Sendable (_ checkCancellation: () throws -> Void) throws -> Value
 
-    private static let queue = DispatchQueue(label: "ThemeCatalog.IO", qos: .background)
+    private static let queue = DispatchQueue(label: "ThemeCatalog.IO", qos: .userInitiated)
 
     /// Runs file work on the catalog's queue.
     ///
