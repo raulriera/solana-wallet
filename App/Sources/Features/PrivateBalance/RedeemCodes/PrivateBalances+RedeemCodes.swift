@@ -284,16 +284,17 @@ extension PrivateBalances {
     /// - Throws: A derivation, sync, or provider error.
     private func discovered(from keys: PrivateBalanceKeyRecord, client: Client) async throws
         -> (ledger: RedeemCodeLedger, statuses: [UInt32: RedeemCodeScan.Status], lamports: [UInt32: UInt64]) {
-        var fundings: [RedeemCodeScan.Funding] = []
+        var paid: [RedeemCodeScan.Funding] = []
         var checked: [UInt32] = []
         var candidates = RedeemCodeScan.candidates(from: 0, count: RedeemCodeScan.discoveryBatchSize)
         while let last = candidates.last {
             let found = try await RedeemCodeScan.fundings(of: candidates, from: keys, using: client)
             checked += candidates
             guard !found.isEmpty else { break }
-            fundings += found
+            paid += found
             candidates = RedeemCodeScan.candidates(from: last + 1, count: RedeemCodeScan.discoveryBatchSize)
         }
+        let fundings = paid
         async let found = RedeemCodeScan.statuses(of: checked, funded: fundings, from: keys, rpc: client,
                                                   indexer: client)
         async let balances = Self.lamports(of: fundings.map(\.address), using: client)
