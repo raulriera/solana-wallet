@@ -1,7 +1,7 @@
 import Encoding
 import Foundation
 import Testing
-@testable import Attestation
+@testable import RPC
 
 struct NitroCertificateTests {
     @Test(arguments: try NitroCertificateFixtures.load().certificates)

@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 import Testing
-@testable import Attestation
+@testable import RPC
 
 struct NitroCertificateChainTests {
     private struct Chain {

@@ -2,7 +2,7 @@ import CryptoKit
 import Encoding
 import Foundation
 import Testing
-@testable import Attestation
+@testable import RPC
 
 struct Curve25519NitroAttestationTests {
     private struct Attempt {
@@ -46,6 +46,7 @@ struct Curve25519NitroAttestationTests {
         attempt.policy = NitroPolicy(
             measurements: attempt.policy.measurements,
             publicKey: nil,
+            root: NitroCertificateChain.awsNitroEnclavesRoot,
             maximumAge: attempt.policy.maximumAge
         )
 

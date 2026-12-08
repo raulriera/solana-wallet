@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import Attestation
+@testable import RPC
 
 struct NitroPolicyFixture: Decodable, Sendable {
     let platform: String

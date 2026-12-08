@@ -1,5 +1,5 @@
 import Testing
-@testable import Attestation
+@testable import RPC
 
 struct NitroPolicyTests {
     private static let other = [UInt8](repeating: 0x0f, count: 48)

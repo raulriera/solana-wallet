@@ -1,4 +1,3 @@
-import Attestation
 import Foundation
 
 /// A client that reads a Solana Rings indexer and proves transfers with its prover at an endpoint.

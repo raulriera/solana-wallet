@@ -1,4 +1,3 @@
-import Attestation
 import CryptoKit
 import Encoding
 import Foundation
