@@ -26,7 +26,7 @@ struct NitroPolicyProverTests {
     ) throws {
         let recorded = try RecordedNitroAttestation.load(named: file)
 
-        let key = try Self.publicKey(of: recorded, under: policy)
+        let key = try recorded.publicKey(under: policy)
 
         #expect(Array(key.rawRepresentation) == (try recorded.hpkePublicKey))
     }
@@ -39,16 +39,7 @@ struct NitroPolicyProverTests {
         let recorded = try RecordedNitroAttestation.load(named: file)
 
         #expect(throws: NitroPolicy.ValidationError.unexpectedMeasurement) {
-            try Self.publicKey(of: recorded, under: policy)
+            try recorded.publicKey(under: policy)
         }
-    }
-
-    private static func publicKey(
-        of recorded: RecordedNitroAttestation,
-        under policy: NitroPolicy
-    ) throws -> Curve25519.KeyAgreement.PublicKey {
-        let nonce = try fixtureBytes(recorded.nonce)
-        let reportData = try ProverAttestation.reportData(nonce: nonce, key: recorded.hpkePublicKey)
-        return try recorded.publicKey(under: policy, userData: reportData)
     }
 }

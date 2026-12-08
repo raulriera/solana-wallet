@@ -66,20 +66,3 @@ struct NitroPolicy: Sendable {
         if let pinned = self.publicKey, pinned != publicKey { throw ValidationError.unexpectedPublicKey }
     }
 }
-
-extension NitroPolicy {
-    /// Creates a policy whose certificate chains start at the AWS Nitro Enclaves root.
-    ///
-    /// - Parameters:
-    ///   - measurements: The enclave images the policy allows.
-    ///   - publicKey: The only public key the policy allows, or `nil` to allow any key.
-    ///   - maximumAge: How long a passed attestation is reused, in seconds.
-    init(measurements: [Measurement], publicKey: [UInt8]?, maximumAge: TimeInterval) {
-        self.init(
-            measurements: measurements,
-            publicKey: publicKey,
-            root: NitroCertificateChain.awsNitroEnclavesRoot,
-            maximumAge: maximumAge
-        )
-    }
-}

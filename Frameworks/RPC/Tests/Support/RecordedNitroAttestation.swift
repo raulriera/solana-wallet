@@ -1,4 +1,5 @@
 import CryptoKit
+import Encoding
 import Foundation
 @testable import RPC
 
@@ -54,18 +55,28 @@ struct RecordedNitroAttestation: Decodable, Sendable {
         String(decoding: try JSONSerialization.data(withJSONObject: responseObject), as: UTF8.self)
     }
 
-    func publicKey(
-        under policy: NitroPolicy,
-        userData: [UInt8],
-        at date: Date? = nil
-    ) throws -> Curve25519.KeyAgreement.PublicKey {
-        try Curve25519.KeyAgreement.PublicKey(
+    func publicKey(under policy: NitroPolicy) throws -> Curve25519.KeyAgreement.PublicKey {
+        let nonce = try fixtureBytes(nonce)
+        return try Curve25519.KeyAgreement.PublicKey(
             rawRepresentation: hpkePublicKey,
             attestedBy: fixtureBytes(attestation.evidence.document),
-            nonce: fixtureBytes(nonce),
-            userData: userData,
+            nonce: nonce,
+            userData: ProverAttestation.reportData(nonce: nonce, key: hpkePublicKey),
             policy: policy,
-            at: date ?? capturedDate
+            at: capturedDate
         )
+    }
+
+    func decoded() throws -> (message: COSESign1, certificate: [UInt8], bundle: [[UInt8]]) {
+        let message = try COSESign1(decoding: fixtureBytes(attestation.evidence.document))
+        guard case .map(let document) = try CBOR(decoding: message.payload),
+            case .bytes(let certificate)? = document[.text("certificate")],
+            case .array(let items)? = document[.text("cabundle")]
+        else { throw CBOR.ValidationError.malformed }
+        let bundle = try items.map { item in
+            guard case .bytes(let bytes) = item else { throw CBOR.ValidationError.malformed }
+            return bytes
+        }
+        return (message, certificate, bundle)
     }
 }

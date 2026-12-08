@@ -38,6 +38,7 @@ extension NitroPolicy {
             )
         ],
         publicKey: nil,
+        root: NitroCertificateChain.awsNitroEnclavesRoot,
         maximumAge: 600
     )
 
@@ -80,6 +81,7 @@ extension NitroPolicy {
             )
         ],
         publicKey: nil,
+        root: NitroCertificateChain.awsNitroEnclavesRoot,
         maximumAge: 600
     )
 }
