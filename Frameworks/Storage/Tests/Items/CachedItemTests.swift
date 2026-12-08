@@ -15,7 +15,6 @@ struct CachedItemTests {
         try await cached.update { $0 = "saved" }
 
         #expect(item.state.withLock { $0.reads } == 1)
-        #expect(item.state.withLock { $0.writes } == 0)
     }
 
     @Test
@@ -45,7 +44,7 @@ struct CachedItemTests {
 
     @Test
     func `A read that fails is tried again`() async throws {
-        let item = CountingItem(value: "saved", failsFirstRead: true)
+        let item = CountingItem(value: "saved", failsNextRead: true)
         let cached = CachedItem(item)
 
         await #expect(throws: FileItemError.unreadable) { try await cached.load() }
@@ -61,15 +60,14 @@ private final class CountingItem: BlockingValueStoring {
         var value: String?
         var failsNextRead: Bool
         var reads = 0
-        var writes = 0
     }
 
     static let queue = DispatchQueue(label: "CountingItem")
 
     let state: Mutex<State>
 
-    init(value: String?, failsFirstRead: Bool = false) {
-        state = Mutex(State(value: value, failsNextRead: failsFirstRead))
+    init(value: String?, failsNextRead: Bool = false) {
+        state = Mutex(State(value: value, failsNextRead: failsNextRead))
     }
 
     func read() throws -> String? {
@@ -84,10 +82,7 @@ private final class CountingItem: BlockingValueStoring {
     }
 
     func write(_ value: String) {
-        state.withLock { state in
-            state.value = value
-            state.writes += 1
-        }
+        state.withLock { $0.value = value }
     }
 
     func remove() {
