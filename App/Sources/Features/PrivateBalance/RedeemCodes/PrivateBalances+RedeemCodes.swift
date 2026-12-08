@@ -284,17 +284,7 @@ extension PrivateBalances {
     /// - Throws: A derivation, sync, or provider error.
     private func discovered(from keys: PrivateBalanceKeyRecord, client: Client) async throws
         -> (ledger: RedeemCodeLedger, statuses: [UInt32: RedeemCodeScan.Status], lamports: [UInt32: UInt64]) {
-        var paid: [RedeemCodeScan.Funding] = []
-        var checked: [UInt32] = []
-        var candidates = RedeemCodeScan.candidates(from: 0, count: RedeemCodeScan.discoveryBatchSize)
-        while let last = candidates.last {
-            let found = try await RedeemCodeScan.fundings(of: candidates, from: keys, using: client)
-            checked += candidates
-            guard !found.isEmpty else { break }
-            paid += found
-            candidates = RedeemCodeScan.candidates(from: last + 1, count: RedeemCodeScan.discoveryBatchSize)
-        }
-        let fundings = paid
+        let (fundings, checked) = try await fundings(from: keys, client: client)
         async let found = RedeemCodeScan.statuses(of: checked, funded: fundings, from: keys, rpc: client,
                                                   indexer: client)
         async let balances = Self.lamports(of: fundings.map(\.address), using: client)
@@ -307,6 +297,28 @@ extension PrivateBalances {
         let ledger = RedeemCodeLedger(records: records, nextIndex: fundings.last.map { $0.index + 1 } ?? 0,
                                       isDiscovered: !statuses.values.contains(.unconfirmed))
         return (ledger, statuses, Dictionary(uniqueKeysWithValues: zip(fundings.map(\.index), reserves)))
+    }
+
+    /// Reads the paid one-time accounts from index 0, in batches, up to the first batch without one.
+    ///
+    /// - Parameters:
+    ///   - keys: The account's keys.
+    ///   - client: The network's client.
+    /// - Returns: The paid one-time accounts, and every index that was checked.
+    /// - Throws: A derivation or provider error.
+    private func fundings(from keys: PrivateBalanceKeyRecord, client: Client) async throws
+        -> (fundings: [RedeemCodeScan.Funding], checked: [UInt32]) {
+        var fundings: [RedeemCodeScan.Funding] = []
+        var checked: [UInt32] = []
+        var candidates = RedeemCodeScan.candidates(from: 0, count: RedeemCodeScan.discoveryBatchSize)
+        while let last = candidates.last {
+            let found = try await RedeemCodeScan.fundings(of: candidates, from: keys, using: client)
+            checked += candidates
+            guard !found.isEmpty else { break }
+            fundings += found
+            candidates = RedeemCodeScan.candidates(from: last + 1, count: RedeemCodeScan.discoveryBatchSize)
+        }
+        return (fundings, checked)
     }
 
     /// Reads accounts' finalized lamports.
