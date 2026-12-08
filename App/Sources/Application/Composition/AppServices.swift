@@ -65,8 +65,13 @@ struct AppServices {
                                                              unusable: .unreadable)).cached()
         let rpcStore = RPCStore(service: rpcService)
         self.rpcStore = rpcStore
+        let mainnetRPC = SelectedRPCProvider(network: .mainnet, rpcStore: rpcStore)
+        let devnetRPC = SelectedRPCProvider(network: .devnet, rpcStore: rpcStore)
         let rpcProvider: @Sendable (Network) -> SelectedRPCProvider = { network in
-            SelectedRPCProvider(network: network, rpcStore: rpcStore)
+            switch network {
+            case .mainnet: mainnetRPC
+            case .devnet: devnetRPC
+            }
         }
         rpcConnection = HeliusConnection(rpcStore: rpcStore)
         customRPCConnection = CustomRPCConnection(rpcStore: rpcStore)
