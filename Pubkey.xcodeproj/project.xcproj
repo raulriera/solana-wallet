@@ -174,38 +174,7 @@
           ],
         },
         { "kind": "folder", "path": "Proofs", "target-membership": [ "PrivacyTests", "PubkeyTests" ] },
-        {
-          "kind": "folder",
-          "path": "Prover",
-          "target-membership": [
-            "PrivacyTests",
-            "PubkeyTests",
-            "RPCTests",
-          ],
-          "membership-exceptions": [
-            {
-              "target": "PubkeyTests",
-              "exclusions": [
-                "DevnetNitroPolicy.json",
-                "MainnetNitroPolicy.json",
-                "NitroPolicyFixture.swift",
-                "RecordedDevnetNitroAttestation.json",
-                "RecordedMainnetNitroAttestation.json",
-                "RecordedNitroAttestation.swift",
-              ],
-            }, {
-              "target": "PrivacyTests",
-              "exclusions": [
-                "DevnetNitroPolicy.json",
-                "MainnetNitroPolicy.json",
-                "NitroPolicyFixture.swift",
-                "RecordedDevnetNitroAttestation.json",
-                "RecordedMainnetNitroAttestation.json",
-                "RecordedNitroAttestation.swift",
-              ],
-            },
-          ],
-        },
+        { "kind": "folder", "path": "Prover", "target-membership": [ "PrivacyTests", "PubkeyTests", "RPCTests" ] },
         { "kind": "folder", "path": "Storage", "target-membership": [ "PubkeyTests", "StorageTests" ] },
       ],
     }, {
