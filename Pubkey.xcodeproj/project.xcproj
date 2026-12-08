@@ -155,24 +155,7 @@
         { "kind": "folder", "path": "Concurrency", "target-membership": [ "PortfolioTests", "PubkeyTests", "RPCTests", "StorageTests", "VaultTests" ] },
         { "kind": "folder", "path": "Fields", "target-membership": [ "ModularArithmeticTests", "PrivacyTests" ] },
         { "kind": "folder", "path": "Fixtures", "target-membership": [ "ModularArithmeticTests", "PrivacyTests", "PubkeyTests", "RPCTests", "TransactionsTests", "WalletTests" ] },
-        {
-          "kind": "folder",
-          "path": "Networking",
-          "target-membership": [
-            "PortfolioTests",
-            "PrivacyTests",
-            "PubkeyTests",
-            "RPCTests",
-          ],
-          "membership-exceptions": [
-            {
-              "target": "PubkeyTests",
-              "exclusions": [
-                "SilentWebSocketServer.swift",
-              ],
-            },
-          ],
-        },
+        { "kind": "folder", "path": "Networking", "target-membership": [ "PortfolioTests", "PrivacyTests", "PubkeyTests", "RPCTests" ] },
         { "kind": "folder", "path": "Proofs", "target-membership": [ "PrivacyTests", "PubkeyTests" ] },
         { "kind": "folder", "path": "Prover", "target-membership": [ "PrivacyTests", "PubkeyTests", "RPCTests" ] },
         { "kind": "folder", "path": "Storage", "target-membership": [ "PubkeyTests", "StorageTests" ] },
