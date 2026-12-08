@@ -60,13 +60,6 @@
           ],
         }, {
           "kind": "group",
-          "path": "Attestation",
-          "children": [
-            { "kind": "folder", "path": "Sources", "target-membership": [ "RPC" ] },
-            { "kind": "folder", "path": "Tests", "target-membership": [ "RPCTests" ] },
-          ],
-        }, {
-          "kind": "group",
           "path": "Encoding",
           "children": [
             { "kind": "folder", "path": "Sources", "target-membership": [ "Encoding" ] },
