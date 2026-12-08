@@ -1,13 +1,12 @@
 import Dispatch
-import Synchronization
 
 /// A saved value that reads its item once and then answers reads from memory, for an item that nothing else writes.
-final class CachedItem<Item: BlockingValueStoring>: BlockingValueStoring {
-    typealias Value = Item.Value
-
+///
+/// It runs on the item's serial queue, so its work keeps its order with the item's other work.
+actor CachedItem<Item: BlockingValueStoring>: ValueStoring {
     private let item: Item
     /// The item's value, or `nil` before the first read.
-    private let cached = Mutex<Item.Value??>(nil)
+    private var cached: Item.Value??
 
     /// Creates a cached storage of an item's value, without reading it.
     ///
@@ -16,23 +15,32 @@ final class CachedItem<Item: BlockingValueStoring>: BlockingValueStoring {
         self.item = item
     }
 
-    static var queue: DispatchQueue { Item.queue }
+    nonisolated var unownedExecutor: UnownedSerialExecutor { Item.queue.asUnownedSerialExecutor() }
 
-    func read() throws -> Item.Value? {
-        if let value = cached.withLock({ $0 }) { return value }
+    func load() throws -> Item.Value? {
+        try Task.checkCancellation()
+        if let cached { return cached }
         let value = try item.read()
-        cached.withLock { $0 = .some(value) }
+        cached = .some(value)
         return value
     }
 
-    func write(_ value: Item.Value) throws {
+    func save(_ value: Item.Value) throws {
+        try Task.checkCancellation()
         try item.write(value)
-        cached.withLock { $0 = .some(value) }
+        cached = .some(value)
     }
 
-    func remove() throws {
+    func delete() throws {
+        try Task.checkCancellation()
         try item.remove()
-        cached.withLock { $0 = .some(nil) }
+        cached = .some(nil)
+    }
+
+    func update<Result: Sendable>(
+        _ change: @escaping @Sendable (inout Item.Value?) throws -> Result
+    ) throws -> Result {
+        try apply(change, to: load(), write: save, remove: delete)
     }
 }
 

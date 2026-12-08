@@ -43,6 +43,24 @@ struct CachedItemTests {
     }
 
     @Test
+    func `Concurrent updates and loads lose no change and read the item once`() async throws {
+        let item = CountingItem(value: nil)
+        let cached = CachedItem(item)
+
+        try await withThrowingTaskGroup { group in
+            for _ in 0..<500 {
+                group.addTask { try await cached.update { $0 = ($0 ?? "") + "x" } }
+                group.addTask { _ = try await cached.load() }
+            }
+            try await group.waitForAll()
+        }
+
+        #expect(item.state.withLock { $0.value }?.count == 500)
+        #expect(try await cached.load()?.count == 500)
+        #expect(item.state.withLock { $0.reads } == 1)
+    }
+
+    @Test
     func `A read that fails is tried again`() async throws {
         let item = CountingItem(value: "saved", failsNextRead: true)
         let cached = CachedItem(item)
@@ -62,7 +80,7 @@ private final class CountingItem: BlockingValueStoring {
         var reads = 0
     }
 
-    static let queue = DispatchQueue(label: "CountingItem")
+    static let queue = DispatchSerialQueue(label: "CountingItem")
 
     let state: Mutex<State>
 

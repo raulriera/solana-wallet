@@ -21,7 +21,7 @@ public struct FileItem<Coding: ValueCoding>: BlockingValueStoring {
         self.protection = protection
     }
 
-    static var queue: DispatchQueue { FileQueue.shared }
+    static var queue: DispatchSerialQueue { FileQueue.shared }
 
     /// Reads the saved value.
     ///
@@ -76,5 +76,5 @@ extension Data.WritingOptions {
 
 /// The serial queue that every file item shares.
 private enum FileQueue {
-    static let shared = DispatchQueue(label: "FileItem.Files", qos: .userInitiated)
+    static let shared = DispatchSerialQueue(label: "FileItem.Files", qos: .userInitiated)
 }

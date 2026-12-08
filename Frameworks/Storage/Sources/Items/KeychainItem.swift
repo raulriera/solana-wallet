@@ -22,7 +22,7 @@ public struct KeychainItem<Coding: ValueCoding>: BlockingValueStoring {
         self.coding = coding
     }
 
-    static var queue: DispatchQueue { KeychainQueue.shared }
+    static var queue: DispatchSerialQueue { KeychainQueue.shared }
 
     /// Reads the saved value.
     ///
@@ -88,5 +88,5 @@ private func check(_ status: OSStatus) throws {
 
 /// The serial queue that every Keychain item shares.
 private enum KeychainQueue {
-    static let shared = DispatchQueue(label: "KeychainItem.Keychain", qos: .userInitiated)
+    static let shared = DispatchSerialQueue(label: "KeychainItem.Keychain", qos: .userInitiated)
 }
