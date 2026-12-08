@@ -59,10 +59,10 @@ struct AppServices {
                                                             unusable: .unreadable))
         let privateBalanceNotes = KeychainItem(service: privateBalanceService, account: "notes",
                                                coding: .json(PrivateBalances.Notes.self, version: 1,
-                                                             unusable: .unreadable))
+                                                             unusable: .unreadable)).cached()
         let privateBalanceCodes = KeychainItem(service: privateBalanceService, account: "codes",
                                                coding: .json(PrivateBalances.Codes.self, version: 1,
-                                                             unusable: .unreadable))
+                                                             unusable: .unreadable)).cached()
         let rpcStore = RPCStore(service: rpcService)
         self.rpcStore = rpcStore
         let rpcProvider: @Sendable (Network) -> SelectedRPCProvider = { network in
