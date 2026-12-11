@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Shows how a sent balance move settled, with its explorer link, a retry for a dropped move, and a close button.
 struct BalanceMoveResultScreen: TransactionResultContent {
+    @Environment(\.locale) private var locale
     @AccessibilityFocusState private var isFocused: Bool
     let review: TransactionReviewModel<BalanceMoveProposal>
     let outcome: TransactionOutcome
@@ -11,9 +12,12 @@ struct BalanceMoveResultScreen: TransactionResultContent {
         let card = card
         Form {
             Section {
-                TitleCardContent(title: card.title, message: card.message, systemImage: card.systemImage)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityFocused($isFocused)
+                TitleCardContent(title: card.title, message: card.message) {
+                    Image(systemName: card.systemImage)
+                        .takeoverAnchor(\.target)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityFocused($isFocused)
             }
 
             Section {
@@ -28,6 +32,11 @@ struct BalanceMoveResultScreen: TransactionResultContent {
         .navigationTitle(Text(review.proposal.title))
         .toolbarTitleDisplayMode(.inline)
         .onChange(of: outcome, initial: true) { isFocused = true }
+        .takeover(
+            isPresented: outcome.status == .succeeded, systemImage: card.systemImage, title: card.title,
+            amount: ReviewAmount.headline(
+                sent: review.proposal.sent, asset: review.proposal.asset, value: nil, currencyCode: nil,
+                locale: locale))
     }
 
     /// The result's title, message, and symbol.

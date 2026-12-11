@@ -61,6 +61,7 @@ struct BalanceMoveReviewScreen: TransactionReviewContent {
                 }
                 .lineLimit(1)
                 .disabled(!review.canApprove)
+                .takeoverAnchor(\.source)
             }
         }
         .monospacedDigit()
