@@ -7,6 +7,7 @@ import Transactions
 /// redeem another code after a redeem, and a way to close it.
 struct RedeemCodeResultScreen: TransactionResultContent {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
     @AccessibilityFocusState private var isFocused: Bool
     let review: TransactionReviewModel<RedeemCodeProposal>
     let outcome: TransactionOutcome
@@ -15,9 +16,12 @@ struct RedeemCodeResultScreen: TransactionResultContent {
         let card = card
         Form {
             Section {
-                TitleCardContent(title: card.title, message: card.message, systemImage: card.systemImage)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityFocused($isFocused)
+                TitleCardContent(title: card.title, message: card.message) {
+                    Image(systemName: card.systemImage)
+                        .takeoverAnchor(\.target)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityFocused($isFocused)
             }
 
             Section {
@@ -35,6 +39,16 @@ struct RedeemCodeResultScreen: TransactionResultContent {
         .toolbarTitleDisplayMode(.inline)
         .cancellationAction(role: .close)
         .onChange(of: outcome, initial: true) { isFocused = true }
+        .takeover(isPresented: outcome.status == .succeeded, systemImage: card.systemImage, title: card.title,
+                  amount: amount)
+    }
+
+    /// The received amount in large digits, or nothing before the review knows it.
+    private var amount: String {
+        guard let received = review.review else { return "" }
+        let asset = received.asset.displayAsset
+        return ReviewAmount.headline(sent: TokenAmount(amount: received.amount, of: asset), asset: asset, value: nil,
+                                     currencyCode: nil, locale: locale)
     }
 
     /// The result's title, message, and symbol.

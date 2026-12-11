@@ -20,6 +20,7 @@ struct RedeemCodeReviewScreen: TransactionReviewContent {
                     TitleCardContent(title: "Redeeming Code", message: "Moving the code to your private balance.") {
                         Image(systemName: "shield.fill")
                             .symbolEffect(.breathe)
+                            .takeoverAnchor(\.source)
                     }
                 }
             } else {
@@ -56,6 +57,7 @@ struct RedeemCodeReviewScreen: TransactionReviewContent {
                     }
                     .lineLimit(1)
                     .disabled(!review.canApprove)
+                    .takeoverAnchor(\.source)
                 }
             }
         }
