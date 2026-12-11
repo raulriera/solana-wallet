@@ -6,8 +6,6 @@ private struct Takeover: ViewModifier {
     @Environment(TakeoverAnchors.self) private var anchors
     @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ScaledMetric(relativeTo: .largeTitle) private var symbolSize = 130
-    @ScaledMetric(relativeTo: .largeTitle) private var amountSize = 56
     /// Whether the takeover was triggered, which happens once.
     @State private var plays = false
     @State private var frame = CGRect.zero
@@ -39,25 +37,7 @@ private struct Takeover: ViewModifier {
                                 .scaleEffect(floodScale)
                                 .position(local(isLanding ? anchors.target : anchors.source))
 
-                            VStack(spacing: 12) {
-                                Color.clear
-                                    .frame(width: symbolSize, height: symbolSize)
-                                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { slot = $0 }
-                                Text(phase == .message ? amount : "")
-                                    .font(.system(size: amountSize, weight: .bold, design: .rounded))
-                                    .monospacedDigit()
-                                    .contentTransition(.numericText())
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.5)
-                                Text(title)
-                                    .font(.title2.weight(.semibold))
-                                    .multilineTextAlignment(.center)
-                            }
-                            .foregroundStyle(palette.onPrimary)
-                            .padding(.horizontal)
-                            .opacity(phase == .message ? 1 : 0)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .ignoresSafeArea(edges: .vertical)
+                            TakeoverMessage(amount: amount, title: title, isShown: phase == .message, slot: $slot)
 
                             if phase == .message || isLanding {
                                 Image(systemName: systemImage)
@@ -70,6 +50,7 @@ private struct Takeover: ViewModifier {
                             }
                         }
                         .accessibilityHidden(true)
+                        .allowsHitTesting(phase != .idle)
                     }
                     .toolbar {
                         if phase != .idle {
