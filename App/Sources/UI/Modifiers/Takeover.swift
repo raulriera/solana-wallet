@@ -8,7 +8,8 @@ private struct Takeover: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .largeTitle) private var symbolSize = 130
     @ScaledMetric(relativeTo: .largeTitle) private var amountSize = 56
-    @State private var phase = Phase.idle
+    /// Whether the takeover was triggered, which happens once.
+    @State private var plays = false
     @State private var frame = CGRect.zero
     @State private var slot = CGRect.zero
     let isPresented: Bool
@@ -17,67 +18,77 @@ private struct Takeover: ViewModifier {
     let amount: String
 
     func body(content: Content) -> some View {
-        let isActive = phase != .idle && phase != .done
-        let isLanding = phase == .landing
         let diameter = 2 * (frame.width + frame.height)
-        let floodScale = switch phase {
-        case .idle, .seed, .done: 0.001
-        case .flood, .message: 1.0
-        case .landing: anchors.target.width * 0.8 / diameter
-        }
         content
-            .opacity(phase == .seed || phase == .flood ? 0 : 1)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
-            .overlay {
-                if isActive {
-                    ZStack {
-                        Circle()
-                            .fill(palette.primary)
-                            .frame(width: diameter, height: diameter)
-                            .scaleEffect(floodScale)
-                            .position(local(isLanding ? anchors.target : anchors.source))
+            .phaseAnimator(Phase.allCases, trigger: plays) { content, phase in
+                let isLanding = phase == .landing
+                let floodScale = switch phase {
+                case .idle: 0.001
+                case .flood, .message: 1.0
+                case .landing: anchors.target.width * 0.8 / diameter
+                }
+                content
+                    .opacity(phase == .flood ? 0 : 1)
+                    .animation(nil, value: phase)
+                    .overlay {
+                        ZStack {
+                            Circle()
+                                .fill(palette.primary)
+                                .frame(width: diameter, height: diameter)
+                                .scaleEffect(floodScale)
+                                .position(local(isLanding ? anchors.target : anchors.source))
 
-                        VStack(spacing: 12) {
-                            Color.clear
-                                .frame(width: symbolSize, height: symbolSize)
-                                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { slot = $0 }
-                            Text(phase == .message ? amount : "")
-                                .font(.system(size: amountSize, weight: .bold, design: .rounded))
-                                .monospacedDigit()
-                                .contentTransition(.numericText())
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.5)
-                            Text(title)
-                                .font(.title2.weight(.semibold))
-                                .multilineTextAlignment(.center)
+                            VStack(spacing: 12) {
+                                Color.clear
+                                    .frame(width: symbolSize, height: symbolSize)
+                                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { slot = $0 }
+                                Text(phase == .message ? amount : "")
+                                    .font(.system(size: amountSize, weight: .bold, design: .rounded))
+                                    .monospacedDigit()
+                                    .contentTransition(.numericText())
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.5)
+                                Text(title)
+                                    .font(.title2.weight(.semibold))
+                                    .multilineTextAlignment(.center)
+                            }
+                            .foregroundStyle(palette.onPrimary)
+                            .padding(.horizontal)
+                            .opacity(phase == .message ? 1 : 0)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .ignoresSafeArea(edges: .vertical)
+
+                            if phase == .message || isLanding {
+                                Image(systemName: systemImage)
+                                    .font(.largeTitle)
+                                    .symbolRenderingMode(.palette)
+                                    .foregroundStyle(isLanding ? palette.surface : palette.onPrimary, palette.primary)
+                                    .drawOnAppear()
+                                    .scaleEffect(isLanding ? 1 : slot.width / max(anchors.target.width, 1))
+                                    .position(local(isLanding ? anchors.target : slot))
+                            }
                         }
-                        .foregroundStyle(palette.onPrimary)
-                        .padding(.horizontal)
-                        .opacity(phase == .message ? 1 : 0)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .ignoresSafeArea(edges: .vertical)
-
-                        if phase == .message || isLanding {
-                            Image(systemName: systemImage)
-                                .font(.largeTitle)
-                                .symbolRenderingMode(.palette)
-                                .foregroundStyle(isLanding ? palette.surface : palette.onPrimary, palette.primary)
-                                .drawOnAppear()
-                                .scaleEffect(isLanding ? 1 : slot.width / max(anchors.target.width, 1))
-                                .position(local(isLanding ? anchors.target : slot))
+                        .accessibilityHidden(true)
+                    }
+                    .toolbar {
+                        if phase != .idle {
+                            ToolbarItem(placement: .title) {
+                                Color.clear
+                            }
                         }
                     }
-                    .accessibilityHidden(true)
+            } animation: { phase in
+                switch phase {
+                case .idle: nil
+                case .flood: .smooth(duration: 0.55)
+                case .message: .smooth(duration: 0.5)
+                case .landing: .snappy(duration: 0.55).delay(1.8)
                 }
             }
-            .toolbar {
-                if isActive {
-                    ToolbarItem(placement: .title) {
-                        Color.clear
-                    }
-                }
+            .onChange(of: isPresented && !frame.isEmpty, initial: true) { _, isReady in
+                if isReady, !reduceMotion { plays = true }
             }
-            .task(id: isPresented) { await play() }
     }
 
     /// Returns the center of a global frame in the content's coordinates.
@@ -88,25 +99,9 @@ private struct Takeover: ViewModifier {
         CGPoint(x: global.midX - frame.minX, y: global.midY - frame.minY)
     }
 
-    /// Plays the takeover once, the first time it's presented, unless Reduce Motion is on.
-    private func play() async {
-        guard isPresented, phase == .idle, !reduceMotion else { return }
-        phase = .seed
-        do {
-            try await Task.sleep(for: .milliseconds(30))
-            withAnimation(.smooth(duration: 0.55)) { phase = .flood }
-            try await Task.sleep(for: .seconds(0.55))
-            withAnimation(.smooth(duration: 0.5)) { phase = .message }
-            try await Task.sleep(for: .seconds(1.8))
-            withAnimation(.snappy(duration: 0.55)) { phase = .landing } completion: { phase = .done }
-        } catch {
-            phase = .done
-        }
-    }
-
     /// The takeover's steps, in order.
-    private enum Phase {
-        case idle, seed, flood, message, landing, done
+    private enum Phase: CaseIterable {
+        case idle, flood, message, landing
     }
 }
 
