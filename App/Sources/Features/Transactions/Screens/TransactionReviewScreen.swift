@@ -8,6 +8,8 @@ struct TransactionReviewScreen<ReviewScreen: TransactionReviewContent, ResultScr
     let review: TransactionReviewModel<ReviewScreen.Proposal>
     /// The outcome on screen, which follows the review's outcome with an animation.
     @State private var shownOutcome: TransactionOutcome?
+    /// Where a takeover over the result grows from and lands.
+    @State private var takeoverAnchors = TakeoverAnchors()
 
     var body: some View {
         let canLeave = !review.isSent && review.needsApproval
@@ -20,6 +22,7 @@ struct TransactionReviewScreen<ReviewScreen: TransactionReviewContent, ResultScr
                     .transition(.opacity)
             }
         }
+        .environment(takeoverAnchors)
         .navigationBarBackButtonHidden(!canLeave)
         .interactiveDismissDisabled(!canLeave)
         .transactionReviewLifecycle(of: review)

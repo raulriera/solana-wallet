@@ -5,6 +5,7 @@ import SwiftUI
 /// start a new payment.
 struct PaymentResultScreen: TransactionResultContent {
     @Environment(\.newPayment) private var newPayment
+    @Environment(\.locale) private var locale
     @AccessibilityFocusState private var isFocused: Bool
     let review: TransactionReviewModel<PaymentProposal>
     let outcome: TransactionOutcome
@@ -13,9 +14,12 @@ struct PaymentResultScreen: TransactionResultContent {
         let card = card
         Form {
             Section {
-                TitleCardContent(title: card.title, message: card.message, systemImage: card.systemImage)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityFocused($isFocused)
+                TitleCardContent(title: card.title, message: card.message) {
+                    Image(systemName: card.systemImage)
+                        .takeoverAnchor(\.target)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityFocused($isFocused)
             }
 
             Section {
@@ -32,6 +36,11 @@ struct PaymentResultScreen: TransactionResultContent {
         .navigationTitle(Text(verbatim: review.proposal.recipient.title))
         .toolbarTitleDisplayMode(.inline)
         .onChange(of: outcome, initial: true) { isFocused = true }
+        .takeover(
+            isPresented: outcome.status == .succeeded, systemImage: card.systemImage, title: card.title,
+            amount: ReviewAmount.headline(
+                sent: review.proposal.sent, asset: review.proposal.asset, value: review.proposal.value,
+                currencyCode: review.proposal.currencyCode, locale: locale))
     }
 
     /// The result's symbol, title, and explanation.
